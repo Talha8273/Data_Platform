@@ -1,16 +1,23 @@
 services:
   wanderlog-consumer-app:
-    build: ./consumer_app
+    build:
+      context: ./consumer_app
     container_name: wanderlog-consumer-app
     depends_on:
-      - wanderlog-postgres-db
       - kafka-lab
-    networks:
-      - backend
-      - data
-    secrets:
-      - postgres_password
-    restart: always
+      - wanderlog-postgres-db
+    environment:
+      - DB_HOST=wanderlog-postgres-db
+      - KAFKA_BROKER=kafka-lab:29092
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 128M
 
   wanderlog-postgres-db:
     image: postgres:15
