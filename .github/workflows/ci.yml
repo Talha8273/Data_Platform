@@ -9,23 +9,29 @@ on:
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.11'   # Dockerfile'larla ayni surum
 
-      - name: Python Sözdizimi Kontrolü (Linting)
+      - name: Python Sozdizimi Kontrolu (Linting)
         run: |
           pip install flake8
-          # Sadece kritik hataları yakala (Crash edebilecek hatalar)
+          # Sadece kritik hatalari yakala (crash edebilecek hatalar)
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
 
-      - name: Docker Compose Doğrulaması (Dry-Run Build)
+      - name: Platform Tutarlilik Kontrolu (isimler, yollar, referanslar)
         run: |
-          # Bulutta imajların sorunsuz derlenip derlenmediğini test et
+          pip install pyyaml
+          python scripts/check_platform.py
+
+      - name: Docker Compose Dogrulamasi (Dry-Run Build)
+        run: |
+          cp .env.example .env
+          docker compose --profile analytics-heavy config -q
           docker compose build

@@ -1,12 +1,15 @@
-*_data/
+# sirlar ve calisma zamani ciktilari
+.env
+secrets/
 logs/
 plugins/
+*_data/
 
-secrets/
-.env
-
+# python
 __pycache__/
 *.pyc
 
-.env
-secrets/
+# editor yedekleri ve arac ciktilari
+*.save
+*.swp
+graphify-out/

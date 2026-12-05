@@ -11,9 +11,9 @@ scrape_configs:
 
   - job_name: 'cadvisor'
     static_configs:
-      - targets: ['cadvisor-lab:8080']
+      - targets: ['cadvisor:8080']
 
   - job_name: 'market_data_pipeline'
     scrape_interval: 5s
     static_configs:
-      - targets: ['wanderlog-python-app:8000', 'market-consumer:8001']
+      - targets: ['ingestor:8000', 'consumer:8001']

@@ -36,7 +36,7 @@ def _log_throttled(key: str, msg: str, interval: float = 5.0,
         log.log(level, msg)
 
 
-KAFKA_BROKER = os.getenv("KAFKA_BROKER", "kafka-lab:29092")
+KAFKA_BROKER = os.getenv("KAFKA_BROKER", "kafka:29092")
 MAIN_TOPIC = os.getenv("MAIN_TOPIC", "market.trades.live")
 CONSUMER_DLQ_TOPIC = os.getenv("CONSUMER_DLQ_TOPIC", "market.trades.consumer.dlq")
 GROUP_ID = os.getenv("CONSUMER_GROUP_ID", "market-trades-sink")
@@ -85,7 +85,7 @@ def _build_conninfo() -> str:
     if dsn:
         return make_conninfo(
             dsn, connect_timeout=5,
-            application_name="market-consumer", options=options,
+            application_name="dp-consumer", options=options,
             **_PG_NET_OPTS,
         )
     return make_conninfo(
@@ -95,7 +95,7 @@ def _build_conninfo() -> str:
         user=os.getenv("POSTGRES_USER", "postgres"),
         password=os.getenv("POSTGRES_PASSWORD") or None,
         connect_timeout=5,
-        application_name="market-consumer",
+        application_name="dp-consumer",
         options=options,
         **_PG_NET_OPTS,
     )
