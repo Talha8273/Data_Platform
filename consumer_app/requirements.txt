@@ -1,2 +1,5 @@
-kafka-python
-psycopg2-binary
+orjson==3.10.7
+confluent-kafka==2.5.3
+psycopg[binary]==3.2.3
+redis==5.1.1
+prometheus-client==0.21.0

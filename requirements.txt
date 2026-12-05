@@ -1,5 +1,6 @@
-redis
-schedule
-psycopg2-binary
-mariadb
-kafka-python
+orjson==3.10.7
+websockets==12.0
+confluent-kafka==2.5.3
+pydantic==2.9.2
+prometheus-client==0.21.0
+aiohttp==3.10.10

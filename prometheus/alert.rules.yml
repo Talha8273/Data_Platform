@@ -1,0 +1,15 @@
+groups:
+- name: predictive_alerts
+  rules:
+  - alert: ContainerMemoryWillFillIn2Hours
+    # Sadece RAM kullanımı %60'ı geçmişse VE 2 saat içinde sınırı aşacaksa alarm ver.
+    expr: >
+      predict_linear(container_memory_working_set_bytes{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
+      and
+      (container_memory_working_set_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.60
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Kritik: {{ $labels.name }} konteyneri belleği tükenmek üzere!"
+      description: "Son 1 saatlik tüketim trendine göre {{ $labels.name }} konteyneri 2 saat içinde bellek sınırını (OOM) aşacak."

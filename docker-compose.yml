@@ -1,82 +1,15 @@
+version: '3.8'
+
 services:
-  wanderlog-consumer-app:
-    build:
-      context: ./consumer_app
-    container_name: wanderlog-consumer-app
-    depends_on:
-      - kafka-lab
-      - wanderlog-postgres-db
-    environment:
-      - DB_HOST=wanderlog-postgres-db
-      - KAFKA_BROKER=kafka-lab:29092
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.50'
-          memory: 256M
-        reservations:
-          cpus: '0.10'
-          memory: 128M
-
-  wanderlog-postgres-db:
-    image: postgres:15
-    container_name: wanderlog-postgres-db
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-      POSTGRES_DB: postgres
-    networks:
-      - data
-    secrets:
-      - postgres_password
-    restart: always
-
-  wanderlog-mongodb:
-    image: mongo:6.0
-    container_name: wanderlog-mongodb
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
-    networks:
-      - data
-    secrets:
-      - mongo_password
-    restart: always
+  nginx-proxy:
+    image: nginx:latest
+    container_name: nginx-proxy
+    ports:
+      - "8888:80"
     volumes:
-      - mongo_data:/data/db
-
-  wanderlog-mariadb:
-    image: mariadb:10.11
-    container_name: wanderlog-mariadb
-    environment:
-      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
-      MARIADB_DATABASE: okul_sistemi
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
-      - data
-    secrets:
-      - mariadb_password
-    restart: always
-    volumes:
-      - mariadb_data:/var/lib/mysql
-
-  wanderlog-redis-cache:
-    image: redis:alpine
-    container_name: wanderlog-redis-cache
-    networks:
-      - data
-    restart: always
-
-  wanderlog-python-app:
-    build: .
-    container_name: wanderlog-python-app
-    depends_on:
-      - wanderlog-postgres-db
-      - wanderlog-redis-cache
-    networks:
-      - backend
-      - data
-    restart: always
+      - frontend
 
   portainer:
     image: portainer/portainer-ce:latest
@@ -90,75 +23,6 @@ services:
       - backend
     restart: always
 
-  airflow-standalone:
-    image: apache/airflow:2.7.0
-    container_name: airflow-standalone
-    restart: always
-    environment:
-      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-mysql redis
-    volumes:
-      - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-      - ./plugins:/opt/airflow/plugins
-    networks:
-      - frontend
-      - backend
-      - data
-    command: standalone
-
-  elasticsearch:
-    image: elasticsearch:8.10.2
-    container_name: elasticsearch-lab
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-    networks:
-      - data
-    volumes:
-      - es_data:/usr/share/elasticsearch/data
-
-  kibana:
-    image: kibana:8.10.2
-    container_name: kibana-lab
-    environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-    depends_on:
-      - elasticsearch
-    networks:
-      - frontend
-      - data
-
-  filebeat:
-    image: elastic/filebeat:8.10.2
-    container_name: filebeat-lab
-    user: root
-    volumes:
-      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    depends_on:
-      - elasticsearch
-      - kibana
-    networks:
-      - backend
-      - data
-
-  nginx-proxy:
-    image: nginx:latest
-    container_name: nginx-proxy
-    ports:
-      - "80:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - kibana
-      - airflow-standalone
-    networks:
-      - frontend
-
   kafka-lab:
     image: docker.redpanda.com/redpandadata/redpanda:latest
     container_name: kafka-lab
@@ -170,7 +34,7 @@ services:
       - --reserve-memory 0M
       - --overprovisioned
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
-      - --advertise-kafka-addr internal://kafka-lab:29092,external://192.168.10.200:9092
+      - --advertise-kafka-addr internal://kafka-lab:29092,external://localhost:9092
     ports:
       - "9092:9092"
     networks:
@@ -192,6 +56,136 @@ services:
       - kafka-lab
     restart: always
 
+  wanderlog-postgres-db:
+    image: postgres:15
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
+    container_name: wanderlog-postgres-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: postgres
+    networks:
+      - data
+    secrets:
+      - postgres_password
+    restart: always
+
+  wanderlog-redis-cache:
+    image: redis:alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    container_name: wanderlog-redis-cache
+    networks:
+      - data
+    restart: always
+
+  wanderlog-mongodb:
+    image: mongo:6.0
+    container_name: wanderlog-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
+    networks:
+      - data
+    secrets:
+      - mongo_password
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    profiles: ["analytics-heavy"]
+
+  wanderlog-mariadb:
+    image: mariadb:10.11
+    container_name: wanderlog-mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
+      MARIADB_DATABASE: okul_sistemi
+    networks:
+      - data
+    secrets:
+      - mariadb_password
+    restart: always
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    profiles: ["analytics-heavy"]
+
+  wanderlog-python-app:
+    build: .
+    container_name: wanderlog-python-app
+    mem_limit: 256m
+    mem_reservation: 128m
+    cpus: "0.5"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16M,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 25s
+    depends_on:
+      - kafka-lab
+    networks:
+      - backend
+      - data
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+
+  market-consumer:
+    build: ./consumer_app
+    container_name: market-consumer
+    mem_limit: 256m
+    mem_reservation: 128m
+    cpus: "0.5"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16M,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 30s
+    restart: unless-stopped
+    depends_on:
+      - kafka-lab
+      - wanderlog-postgres-db
+      - wanderlog-redis-cache
+    networks:
+      - data
+    environment:
+      KAFKA_BROKER: "kafka-lab:29092"
+      MAIN_TOPIC: "market.trades.live"
+      CONSUMER_DLQ_TOPIC: "market.trades.consumer.dlq"
+      CONSUMER_GROUP_ID: "market-trades-sink"
+      POSTGRES_HOST: "wanderlog-postgres-db"
+      POSTGRES_DB: "postgres"
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      REDIS_URL: "redis://wanderlog-redis-cache:6379/0"
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8001:8001"
+
+  airflow-standalone:
+    image: apache/airflow:2.7.0
+    container_name: airflow-standalone
+    restart: always
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-mysql redis
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./plugins:/opt/airflow/plugins
+    networks:
+      - frontend
+      - backend
+      - data
+    command: standalone
+
   prometheus-lab:
     image: prom/prometheus:latest
     container_name: prometheus-lab
@@ -199,6 +193,8 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     networks:
       - backend
+      - data
+      - frontend
     restart: always
 
   grafana-lab:
@@ -227,6 +223,47 @@ services:
     networks:
       - backend
     restart: always
+
+  elasticsearch:
+    image: elasticsearch:8.10.2
+    container_name: elasticsearch-lab
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    networks:
+      - data
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    profiles: ["analytics-heavy"]
+
+  kibana:
+    image: kibana:8.10.2
+    container_name: kibana-lab
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - frontend
+      - data
+    profiles: ["analytics-heavy"]
+
+  filebeat:
+    image: elastic/filebeat:8.10.2
+    container_name: filebeat-lab
+    user: root
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - elasticsearch
+      - kibana
+    networks:
+      - backend
+      - data
+    profiles: ["analytics-heavy"]
 
 networks:
   frontend:
