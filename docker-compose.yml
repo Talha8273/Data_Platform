@@ -1,6 +1,6 @@
 services:
   nginx:
-    image: nginx:latest
+    image: nginx:1.27-alpine
     container_name: dp-nginx
     ports:
       - "8888:80"
@@ -10,7 +10,7 @@ services:
       - frontend
 
   portainer:
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:2.21.4
     container_name: dp-portainer
     ports:
       - "9000:9000"
@@ -22,7 +22,7 @@ services:
     restart: always
 
   kafka:
-    image: docker.redpanda.com/redpandadata/redpanda:latest
+    image: redpandadata/redpanda:v24.2.7
     container_name: dp-kafka
     command:
       - redpanda
@@ -40,13 +40,34 @@ services:
       - data
     restart: always
 
+  kafka-init:
+    # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
+    image: redpandadata/redpanda:v24.2.7
+    container_name: dp-kafka-init
+    depends_on:
+      - kafka
+    networks:
+      - backend
+    restart: "no"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        until rpk cluster info -X brokers=kafka:29092 >/dev/null 2>&1; do sleep 2; done
+        for t in market.trades.live market.trades.dlq market.trades.consumer.dlq; do
+          out=$$(rpk topic create "$$t" -p 3 -X brokers=kafka:29092 2>&1)
+          echo "$$out"
+          echo "$$out" | grep -qE "OK|TOPIC_ALREADY_EXISTS" || exit 1
+        done
+
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2
     container_name: dp-kafka-ui
     environment:
       - DYNAMIC_CONFIG_ENABLED=true
       - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
+    ports:
+      - "8081:8080"
     networks:
       - frontend
       - backend
@@ -132,7 +153,8 @@ services:
       retries: 3
       start_period: 30s
     depends_on:
-      - kafka
+      kafka-init:
+        condition: service_completed_successfully
     networks:
       - backend
       - data
@@ -157,9 +179,12 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
     depends_on:
-      - kafka
-      - postgres
-      - redis
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
     networks:
       - data
     environment:
@@ -173,8 +198,6 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?.env icinde POSTGRES_PASSWORD tanimla}"
       REDIS_URL: "redis://redis:6379/0"
       PYTHONUNBUFFERED: "1"
-    ports:
-      - "8001:8001"
 
   airflow:
     image: apache/airflow:2.7.0
@@ -183,23 +206,28 @@ services:
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-mysql redis
+      - DB_HOST=postgres
     volumes:
       - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-      - ./plugins:/opt/airflow/plugins
+      - airflow_logs:/opt/airflow/logs   # host klasoru root'a ait olur, airflow (uid 50000) yazamaz
     networks:
       - frontend
       - backend
       - data
+    secrets:
+      - postgres_password
+    ports:
+      - "8080:8080"
     command: standalone
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.54.1
     container_name: dp-prometheus
     volumes:
       - ./config/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
     networks:
       - backend
       - data
@@ -207,12 +235,15 @@ services:
     restart: always
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:11.2.0
     container_name: dp-grafana
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?.env icinde GRAFANA_ADMIN_PASSWORD tanimla}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
     networks:
       - frontend
       - backend
@@ -251,6 +282,8 @@ services:
     container_name: dp-kibana
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
     depends_on:
       - elasticsearch
     networks:
@@ -260,6 +293,7 @@ services:
 
   filebeat:
     image: elastic/filebeat:8.10.2
+    command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
     user: root
     volumes:
@@ -289,6 +323,7 @@ volumes:
   mariadb_data:
   grafana_data:
   prometheus_data:
+  airflow_logs:
 
 secrets:
   postgres_password:

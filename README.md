@@ -16,7 +16,9 @@ Binance WebSocket
                                                   ▲
                                              cadvisor (container metrikleri)
 
- nginx ──► grafana, prometheus, kafka-ui, airflow, portainer
+ airflow (5 dk'da bir) : stock_ticks ──► candles_1m (1 dakikalık OHLCV)
+
+ nginx ──► grafana, kibana, prometheus, kafka-ui, airflow, portainer
 ```
 
 **Ağlar:** `frontend` (dışa açık arayüzler) · `backend` (servisler arası) · `data` (internal, internete kapalı).
@@ -30,8 +32,8 @@ services/
   ingestor/               Binance → Kafka  (producer.py, Dockerfile)
   consumer/               Kafka → Postgres + Redis  (consumer.py, Dockerfile)
 config/
-  nginx/  prometheus/  filebeat/    servislerin yapılandırması
-dags/                     Airflow DAG'leri
+  nginx/ prometheus/ grafana/ filebeat/   servislerin yapılandırması
+dags/                     Airflow DAG'leri (market_candles_1m: stock_ticks → candles_1m)
 scripts/check_platform.py tutarlılık kontrolü (CI'da da çalışır)
 ```
 
@@ -69,13 +71,25 @@ docker compose --profile analytics-heavy up -d
 
 ## Arayüzlere erişim
 
-nginx `8888` portunda, host adına göre yönlendirir. `/etc/hosts` dosyasına ekle:
+Doğrudan port (sunucunun IP'si ile, örn. `http://192.168.1.10:3000`):
 
-```
-127.0.0.1  grafana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local
-```
+| Arayüz | Adres | Giriş |
+|---|---|---|
+| Grafana | `:3000` | `admin` / `.env` içindeki `GRAFANA_ADMIN_PASSWORD` |
+| Kibana | `:5601` | yok (sadece `--profile analytics-heavy` ile açılır) |
+| Prometheus | `:9090` | yok |
+| Airflow | `:8080` | `admin` / `docker exec dp-airflow cat /opt/airflow/standalone_admin_password.txt` |
+| Kafka UI | `:8081` | yok |
+| Portainer | `:9000` | ilk girişte şifre belirlenir |
 
-Ardından `http://grafana.lab.local:8888` gibi aç.
+Grafana, Prometheus'a otomatik bağlanır (`config/grafana/provisioning`).
+Kibana'da logları görmek için: Discover → data view oluştur → `filebeat-*`.
+
+Alternatif: nginx (`:8888`) host adına göre yönlendirir. Bunun için istemcinin `/etc/hosts` dosyasına
+`<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local`
+ekle ve `http://grafana.lab.local:8888` aç.
+
+> Bu portlar herkese açıktır. Sunucu internete açıksa güvenlik duvarıyla kısıtla.
 
 ## Doğrulama
 
