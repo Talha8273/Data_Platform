@@ -1,0 +1,61 @@
+groups:
+- name: predictive_alerts
+  rules:
+  - alert: ContainerMemoryWillFillIn2Hours
+    # Sadece RAM kullanımı %60'ı geçmişse VE 2 saat içinde sınırı aşacaksa alarm ver.
+    expr: >
+      predict_linear(container_memory_working_set_bytes{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
+      and
+      (container_memory_working_set_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.60
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Kritik: {{ $labels.name }} konteyneri belleği tükenmek üzere!"
+      description: "Son 1 saatlik tüketim trendine göre {{ $labels.name }} konteyneri 2 saat içinde bellek sınırını (OOM) aşacak."
+
+- name: pipeline_alerts
+  rules:
+  - alert: ServiceDown
+    expr: up == 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "{{ $labels.instance }} metriklerine ulasilamiyor"
+      description: "Prometheus {{ $labels.job }} / {{ $labels.instance }} hedefini 2 dakikadir okuyamiyor; servis durmus olabilir."
+
+  - alert: IngestorDisconnected
+    expr: ws_connected == 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Binance WebSocket baglantisi kopuk"
+      description: "Ingestor 5 dakikadir Binance'e bagli degil; yeni veri gelmiyor."
+
+  - alert: NoRowsInserted
+    expr: increase(consumer_rows_inserted_total[10m]) == 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Postgres'e yeni veri yazilmiyor"
+      description: "Consumer son 15 dakikadir stock_ticks tablosuna hic satir yazmadi."
+
+  - alert: ConsumerLagHigh
+    expr: sum(consumer_lag_messages) > 10000
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Consumer geride kaliyor ({{ $value }} mesaj)"
+      description: "Kafka'da islenmeyi bekleyen mesaj sayisi 5 dakikadir 10.000'in uzerinde."
+
+  - alert: DLQGrowing
+    expr: sum(increase(consumer_dlq_total[10m])) + sum(increase(market_dlq_total[10m])) > 100
+    labels:
+      severity: warning
+    annotations:
+      summary: "DLQ'ya cok sayida hatali mesaj gidiyor"
+      description: "Son 10 dakikada 100'den fazla mesaj DLQ'ya yonlendirildi; veri formati bozulmus olabilir."

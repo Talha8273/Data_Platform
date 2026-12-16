@@ -1,21 +1,30 @@
-version: '3.8'
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
-  nginx-proxy:
-    image: nginx:latest
-    container_name: nginx-proxy
+  nginx:
+    logging: *default-logging
+    image: nginx:1.27-alpine
+    container_name: dp-nginx
+    mem_limit: 64m
+    restart: unless-stopped
     ports:
-      - "8888:80"
+      - "${BIND_ADDR:-127.0.0.1}:8888:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
       - frontend
 
   portainer:
-    image: portainer/portainer-ce:latest
-    container_name: portainer
+    logging: *default-logging
+    image: portainer/portainer-ce:2.21.4
+    container_name: dp-portainer
+    mem_limit: 128m
     ports:
-      - "9000:9000"
+      - "${BIND_ADDR:-127.0.0.1}:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
@@ -23,9 +32,11 @@ services:
       - backend
     restart: always
 
-  kafka-lab:
-    image: docker.redpanda.com/redpandadata/redpanda:latest
-    container_name: kafka-lab
+  kafka:
+    logging: *default-logging
+    image: redpandadata/redpanda:v24.2.7
+    container_name: dp-kafka
+    mem_limit: 1g
     command:
       - redpanda
       - start
@@ -34,32 +45,59 @@ services:
       - --reserve-memory 0M
       - --overprovisioned
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
-      - --advertise-kafka-addr internal://kafka-lab:29092,external://localhost:9092
+      - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
     ports:
-      - "9092:9092"
+      - "${BIND_ADDR:-127.0.0.1}:9092:9092"
     networks:
       - backend
       - data
     restart: always
 
-  kafka-ui-lab:
-    image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui-lab
+  kafka-init:
+    logging: *default-logging
+    # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
+    image: redpandadata/redpanda:v24.2.7
+    container_name: dp-kafka-init
+    mem_limit: 128m
+    depends_on:
+      - kafka
+    networks:
+      - backend
+    restart: "no"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        until rpk cluster info -X brokers=kafka:29092 >/dev/null 2>&1; do sleep 2; done
+        for t in market.trades.live market.trades.dlq market.trades.consumer.dlq; do
+          out=$$(rpk topic create "$$t" -p 3 -X brokers=kafka:29092 2>&1)
+          echo "$$out"
+          echo "$$out" | grep -qE "OK|TOPIC_ALREADY_EXISTS" || exit 1
+        done
+
+  kafka-ui:
+    logging: *default-logging
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: dp-kafka-ui
+    mem_limit: 512m
     environment:
       - DYNAMIC_CONFIG_ENABLED=true
       - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
-      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka-lab:29092
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8081:8080"
     networks:
       - frontend
       - backend
     depends_on:
-      - kafka-lab
+      - kafka
     restart: always
 
-  wanderlog-postgres-db:
-    image: postgres:15
+  postgres:
+    logging: *default-logging
+    image: postgres:15.20
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
-    container_name: wanderlog-postgres-db
+    container_name: dp-postgres
+    mem_limit: 512m
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
@@ -68,19 +106,35 @@ services:
       - data
     secrets:
       - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
 
-  wanderlog-redis-cache:
-    image: redis:alpine
+  redis:
+    logging: *default-logging
+    image: redis:8.12-alpine
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
-    container_name: wanderlog-redis-cache
+    container_name: dp-redis
+    mem_limit: 128m
     networks:
       - data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
 
-  wanderlog-mongodb:
+  mongodb:
+    logging: *default-logging
     image: mongo:6.0
-    container_name: wanderlog-mongodb
+    container_name: dp-mongodb
+    mem_limit: 512m
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
@@ -93,9 +147,11 @@ services:
       - mongo_data:/data/db
     profiles: ["analytics-heavy"]
 
-  wanderlog-mariadb:
+  mariadb:
+    logging: *default-logging
     image: mariadb:10.11
-    container_name: wanderlog-mariadb
+    container_name: dp-mariadb
+    mem_limit: 384m
     environment:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
       MARIADB_DATABASE: okul_sistemi
@@ -108,9 +164,10 @@ services:
       - mariadb_data:/var/lib/mysql
     profiles: ["analytics-heavy"]
 
-  wanderlog-python-app:
-    build: .
-    container_name: wanderlog-python-app
+  ingestor:
+    logging: *default-logging
+    build: ./services/ingestor
+    container_name: dp-ingestor
     mem_limit: 256m
     mem_reservation: 128m
     cpus: "0.5"
@@ -123,18 +180,30 @@ services:
     cap_drop:
       - ALL
     stop_grace_period: 25s
+    environment:
+      KAFKA_BROKER: "kafka:29092"
+      MAIN_TOPIC: "market.trades.live"
+      DLQ_TOPIC: "market.trades.dlq"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
-      - kafka-lab
+      kafka-init:
+        condition: service_completed_successfully
     networks:
       - backend
       - data
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BIND_ADDR:-127.0.0.1}:8000:8000"
 
-  market-consumer:
-    build: ./consumer_app
-    container_name: market-consumer
+  consumer:
+    logging: *default-logging
+    build: ./services/consumer
+    container_name: dp-consumer
     mem_limit: 256m
     mem_reservation: 128m
     cpus: "0.5"
@@ -149,71 +218,124 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
     depends_on:
-      - kafka-lab
-      - wanderlog-postgres-db
-      - wanderlog-redis-cache
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    secrets:
+      - postgres_password
     networks:
       - data
     environment:
-      KAFKA_BROKER: "kafka-lab:29092"
+      KAFKA_BROKER: "kafka:29092"
       MAIN_TOPIC: "market.trades.live"
       CONSUMER_DLQ_TOPIC: "market.trades.consumer.dlq"
       CONSUMER_GROUP_ID: "market-trades-sink"
-      POSTGRES_HOST: "wanderlog-postgres-db"
+      POSTGRES_HOST: "postgres"
       POSTGRES_DB: "postgres"
       POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      REDIS_URL: "redis://wanderlog-redis-cache:6379/0"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      REDIS_URL: "redis://redis:6379/0"
       PYTHONUNBUFFERED: "1"
-    ports:
-      - "8001:8001"
 
-  airflow-standalone:
+  airflow:
+    logging: *default-logging
     image: apache/airflow:2.7.0
-    container_name: airflow-standalone
+    container_name: dp-airflow
+    mem_limit: 2g
     restart: always
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-mysql redis
+      - DB_HOST=postgres
     volumes:
       - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
-      - ./plugins:/opt/airflow/plugins
+      - airflow_logs:/opt/airflow/logs   # host klasoru root'a ait olur, airflow (uid 50000) yazamaz
     networks:
       - frontend
       - backend
       - data
+    secrets:
+      - postgres_password
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     command: standalone
 
-  prometheus-lab:
-    image: prom/prometheus:latest
-    container_name: prometheus-lab
+  prometheus:
+    logging: *default-logging
+    image: prom/prometheus:v2.54.1
+    container_name: dp-prometheus
+    mem_limit: 512m
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./config/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:9090:9090"
     networks:
       - backend
       - data
       - frontend
     restart: always
 
-  grafana-lab:
-    image: grafana/grafana:latest
-    container_name: grafana-lab
+  alertmanager:
+    logging: *default-logging
+    image: prom/alertmanager:v0.27.0
+    container_name: dp-alertmanager
+    mem_limit: 64m
+    # Alertmanager config'te ortam degiskeni acmaz; sablonu .env degerleriyle doldurup baslatir.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        sed -e "s|__SMTP_SMARTHOST__|$$SMTP_SMARTHOST|"
+        -e "s|__SMTP_FROM__|$$SMTP_FROM|"
+        -e "s|__SMTP_USER__|$$SMTP_USER|"
+        -e "s|__SMTP_REQUIRE_TLS__|$$SMTP_REQUIRE_TLS|"
+        -e "s|__ALERT_EMAIL_TO__|$$ALERT_EMAIL_TO|"
+        /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
+        && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      SMTP_SMARTHOST: "${SMTP_SMARTHOST:?.env icinde SMTP_SMARTHOST tanimla}"
+      SMTP_FROM: "${SMTP_FROM:?.env icinde SMTP_FROM tanimla}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-true}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:?.env icinde ALERT_EMAIL_TO tanimla}"
+    volumes:
+      - ./config/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+    secrets:
+      - smtp_password
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:9093:9093"
+    networks:
+      - backend
+    restart: always
+
+  grafana:
+    logging: *default-logging
+    image: grafana/grafana:11.2.0
+    container_name: dp-grafana
+    mem_limit: 256m
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?.env icinde GRAFANA_ADMIN_PASSWORD tanimla}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
     networks:
       - frontend
       - backend
     depends_on:
-      - prometheus-lab
+      - prometheus
     restart: always
 
-  cadvisor-lab:
-    image: gcr.io/cadvisor/cadvisor:v0.47.0
-    container_name: cadvisor-lab
+  cadvisor:
+    logging: *default-logging
+    image: gcr.io/cadvisor/cadvisor:v0.54.1
+    container_name: dp-cadvisor
+    mem_limit: 256m
     privileged: true
     volumes:
       - /:/rootfs:ro
@@ -225,8 +347,11 @@ services:
     restart: always
 
   elasticsearch:
+    logging: *default-logging
     image: elasticsearch:8.10.2
-    container_name: elasticsearch-lab
+    container_name: dp-elasticsearch
+    mem_limit: 1536m
+    restart: unless-stopped
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -238,10 +363,15 @@ services:
     profiles: ["analytics-heavy"]
 
   kibana:
+    logging: *default-logging
     image: kibana:8.10.2
-    container_name: kibana-lab
+    container_name: dp-kibana
+    mem_limit: 1g
+    restart: unless-stopped
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:5601:5601"
     depends_on:
       - elasticsearch
     networks:
@@ -250,11 +380,15 @@ services:
     profiles: ["analytics-heavy"]
 
   filebeat:
+    logging: *default-logging
     image: elastic/filebeat:8.10.2
-    container_name: filebeat-lab
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    container_name: dp-filebeat
+    mem_limit: 256m
+    restart: unless-stopped
     user: root
     volumes:
-      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./config/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
@@ -279,6 +413,10 @@ volumes:
   mongo_data:
   mariadb_data:
   grafana_data:
+  postgres_data:
+  alertmanager_data:
+  prometheus_data:
+  airflow_logs:
 
 secrets:
   postgres_password:
@@ -287,3 +425,5 @@ secrets:
     file: ./secrets/mariadb_password.txt
   mongo_password:
     file: ./secrets/mongo_password.txt
+  smtp_password:
+    file: ./secrets/smtp_password.txt
