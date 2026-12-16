@@ -38,6 +38,6 @@ jobs:
       - name: Docker Compose Dogrulamasi (Dry-Run Build)
         run: |
           cp .env.example .env
-          mkdir -p secrets && for n in postgres mariadb mongo; do echo ci > secrets/${n}_password.txt; done
+          mkdir -p secrets && for n in postgres mariadb mongo smtp; do echo ci > secrets/${n}_password.txt; done
           docker compose --profile analytics-heavy config -q
           docker compose build

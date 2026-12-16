@@ -119,6 +119,8 @@ for key, svc in services.items():
     opts = (svc.get("logging") or {}).get("options") or {}
     if not opts.get("max-size") or not opts.get("max-file"):
         errors.append(f"log: '{key}' log boyut siniri yok (x-logging anchor'unu kullan)")
+    if "mem_limit" not in svc:
+        errors.append(f"kaynak: '{key}' mem_limit yok (tek servis tum makineyi yiyebilir)")
     if "restart" not in svc:
         errors.append(f"restart: '{key}' restart politikasi yok")
     for port in svc.get("ports", []):

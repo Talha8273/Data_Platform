@@ -55,6 +55,8 @@ git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
 # 1) Sırlar (git'e girmez)
 mkdir -p secrets
 for n in postgres mariadb mongo; do openssl rand -base64 24 > secrets/${n}_password.txt; done
+# Alarm e-postası için SMTP şifresi (Gmail'de "Uygulama şifresi"):
+echo 'BURAYA-UYGULAMA-SIFRESI' > secrets/smtp_password.txt
 
 # 2) .env: GRAFANA_ADMIN_PASSWORD ve BIND_ADDR değerlerini düzenle
 #    (postgres şifresi sadece secrets/postgres_password.txt dosyasındadır)
@@ -88,13 +90,51 @@ Portlar `.env` içindeki `BIND_ADDR` adresinde dinler:
 | Airflow | `:8080` | `admin` / `docker exec dp-airflow cat /opt/airflow/standalone_admin_password.txt` |
 | Kafka UI | `:8081` | yok |
 | Portainer | `:9000` | ilk girişte şifre belirlenir |
+| Alertmanager | `:9093` | yok |
 
-Grafana, Prometheus'a otomatik bağlanır (`config/grafana/provisioning`).
+Grafana, Prometheus'a otomatik bağlanır ve **Data Platform → Akış Sağlığı** panosu hazır gelir
+(`config/grafana/provisioning/dashboards`). Pano kodla yönetilir: değişikliği JSON dosyasında yap.
 Kibana'da logları görmek için: Discover → data view oluştur → `filebeat-*`.
 
 Alternatif: nginx (`:8888`) host adına göre yönlendirir. Bunun için istemcinin `/etc/hosts` dosyasına
 `<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local`
 ekle ve `http://grafana.lab.local:8888` aç.
+
+## Alarmlar (e-posta)
+
+Prometheus kuralları (`config/prometheus/alert.rules.yml`) tetiklenince Alertmanager e-posta atar;
+sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir hatırlatır.
+
+| Alarm | Ne zaman |
+|---|---|
+| ServiceDown | Bir servisin metriklerine 2 dk ulaşılamıyor |
+| IngestorDisconnected | Binance bağlantısı 5 dk kopuk |
+| NoRowsInserted | 15 dk boyunca Postgres'e hiç veri yazılmadı |
+| ConsumerLagHigh | 5 dk boyunca 10.000'den fazla bekleyen mesaj |
+| DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
+| ContainerMemoryWillFillIn2Hours | Bir container 2 saat içinde RAM sınırına ulaşacak |
+
+**Kurulum:** `.env` içinde `SMTP_SMARTHOST`, `SMTP_FROM`, `SMTP_USER`, `ALERT_EMAIL_TO` değerlerini doldur,
+şifreyi `secrets/smtp_password.txt` dosyasına yaz. Gmail için 2 adımlı doğrulama açıkken
+Google hesabı → Güvenlik → **Uygulama şifreleri** ile şifre oluştur (normal şifre çalışmaz).
+
+**Test e-postası:**
+
+```bash
+docker exec dp-alertmanager amtool alert add TestAlarm severity=info --alertmanager.url=http://127.0.0.1:9093
+```
+
+30 saniye içinde e-posta gelmezse: `docker logs dp-alertmanager`.
+
+## Kaynak sınırları
+
+Her servisin `mem_limit` değeri var (yük altında ölçülen kullanımın yaklaşık 2 katı). Tüm servisler
+(`--profile analytics-heavy` dahil) en fazla ~10 GB, varsayılan profil ~6 GB kullanabilir.
+Bir container sınıra yaklaşırsa `ContainerMemoryWillFillIn2Hours` alarmı gelir.
+
+> Container RAM paneli ve bu alarm cAdvisor'a bağlıdır. cAdvisor container adlarını
+> containerd soketinden (`/run/containerd/containerd.sock`) okur; standart Docker kurulumunda
+> burada bulunur. Panel boşsa `docker logs dp-cadvisor | grep "docker container factory"` ile kontrol et.
 
 ## Veri saklama ve yedek
 

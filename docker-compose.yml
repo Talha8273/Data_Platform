@@ -9,6 +9,7 @@ services:
     logging: *default-logging
     image: nginx:1.27-alpine
     container_name: dp-nginx
+    mem_limit: 64m
     restart: unless-stopped
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8888:80"
@@ -21,6 +22,7 @@ services:
     logging: *default-logging
     image: portainer/portainer-ce:2.21.4
     container_name: dp-portainer
+    mem_limit: 128m
     ports:
       - "${BIND_ADDR:-127.0.0.1}:9000:9000"
     volumes:
@@ -34,6 +36,7 @@ services:
     logging: *default-logging
     image: redpandadata/redpanda:v24.2.7
     container_name: dp-kafka
+    mem_limit: 1g
     command:
       - redpanda
       - start
@@ -55,6 +58,7 @@ services:
     # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
     image: redpandadata/redpanda:v24.2.7
     container_name: dp-kafka-init
+    mem_limit: 128m
     depends_on:
       - kafka
     networks:
@@ -74,6 +78,7 @@ services:
     logging: *default-logging
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: dp-kafka-ui
+    mem_limit: 512m
     environment:
       - DYNAMIC_CONFIG_ENABLED=true
       - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
@@ -92,6 +97,7 @@ services:
     image: postgres:15.20
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
     container_name: dp-postgres
+    mem_limit: 512m
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
@@ -114,6 +120,7 @@ services:
     image: redis:8.12-alpine
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     container_name: dp-redis
+    mem_limit: 128m
     networks:
       - data
     healthcheck:
@@ -127,6 +134,7 @@ services:
     logging: *default-logging
     image: mongo:6.0
     container_name: dp-mongodb
+    mem_limit: 512m
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
@@ -143,6 +151,7 @@ services:
     logging: *default-logging
     image: mariadb:10.11
     container_name: dp-mariadb
+    mem_limit: 384m
     environment:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
       MARIADB_DATABASE: okul_sistemi
@@ -235,6 +244,7 @@ services:
     logging: *default-logging
     image: apache/airflow:2.7.0
     container_name: dp-airflow
+    mem_limit: 2g
     restart: always
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
@@ -257,6 +267,7 @@ services:
     logging: *default-logging
     image: prom/prometheus:v2.54.1
     container_name: dp-prometheus
+    mem_limit: 512m
     volumes:
       - ./config/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
@@ -268,10 +279,44 @@ services:
       - frontend
     restart: always
 
+  alertmanager:
+    logging: *default-logging
+    image: prom/alertmanager:v0.27.0
+    container_name: dp-alertmanager
+    mem_limit: 64m
+    # Alertmanager config'te ortam degiskeni acmaz; sablonu .env degerleriyle doldurup baslatir.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        sed -e "s|__SMTP_SMARTHOST__|$$SMTP_SMARTHOST|"
+        -e "s|__SMTP_FROM__|$$SMTP_FROM|"
+        -e "s|__SMTP_USER__|$$SMTP_USER|"
+        -e "s|__SMTP_REQUIRE_TLS__|$$SMTP_REQUIRE_TLS|"
+        -e "s|__ALERT_EMAIL_TO__|$$ALERT_EMAIL_TO|"
+        /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
+        && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+    environment:
+      SMTP_SMARTHOST: "${SMTP_SMARTHOST:?.env icinde SMTP_SMARTHOST tanimla}"
+      SMTP_FROM: "${SMTP_FROM:?.env icinde SMTP_FROM tanimla}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-true}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:?.env icinde ALERT_EMAIL_TO tanimla}"
+    volumes:
+      - ./config/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+    secrets:
+      - smtp_password
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:9093:9093"
+    networks:
+      - backend
+    restart: always
+
   grafana:
     logging: *default-logging
     image: grafana/grafana:11.2.0
     container_name: dp-grafana
+    mem_limit: 256m
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?.env icinde GRAFANA_ADMIN_PASSWORD tanimla}
     volumes:
@@ -288,8 +333,9 @@ services:
 
   cadvisor:
     logging: *default-logging
-    image: gcr.io/cadvisor/cadvisor:v0.47.0
+    image: gcr.io/cadvisor/cadvisor:v0.54.1
     container_name: dp-cadvisor
+    mem_limit: 256m
     privileged: true
     volumes:
       - /:/rootfs:ro
@@ -304,6 +350,7 @@ services:
     logging: *default-logging
     image: elasticsearch:8.10.2
     container_name: dp-elasticsearch
+    mem_limit: 1536m
     restart: unless-stopped
     environment:
       - discovery.type=single-node
@@ -319,6 +366,7 @@ services:
     logging: *default-logging
     image: kibana:8.10.2
     container_name: dp-kibana
+    mem_limit: 1g
     restart: unless-stopped
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
@@ -336,6 +384,7 @@ services:
     image: elastic/filebeat:8.10.2
     command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
+    mem_limit: 256m
     restart: unless-stopped
     user: root
     volumes:
@@ -365,6 +414,7 @@ volumes:
   mariadb_data:
   grafana_data:
   postgres_data:
+  alertmanager_data:
   prometheus_data:
   airflow_logs:
 
@@ -375,3 +425,5 @@ secrets:
     file: ./secrets/mariadb_password.txt
   mongo_password:
     file: ./secrets/mongo_password.txt
+  smtp_password:
+    file: ./secrets/smtp_password.txt
