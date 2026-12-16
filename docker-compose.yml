@@ -2,8 +2,9 @@ services:
   nginx:
     image: nginx:1.27-alpine
     container_name: dp-nginx
+    restart: unless-stopped
     ports:
-      - "8888:80"
+      - "${BIND_ADDR:-127.0.0.1}:8888:80"
     volumes:
       - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
@@ -13,7 +14,7 @@ services:
     image: portainer/portainer-ce:2.21.4
     container_name: dp-portainer
     ports:
-      - "9000:9000"
+      - "${BIND_ADDR:-127.0.0.1}:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
@@ -34,7 +35,7 @@ services:
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
     ports:
-      - "9092:9092"
+      - "${BIND_ADDR:-127.0.0.1}:9092:9092"
     networks:
       - backend
       - data
@@ -67,7 +68,7 @@ services:
       - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
     ports:
-      - "8081:8080"
+      - "${BIND_ADDR:-127.0.0.1}:8081:8080"
     networks:
       - frontend
       - backend
@@ -76,7 +77,7 @@ services:
     restart: always
 
   postgres:
-    image: postgres:15
+    image: postgres:15.20
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
     container_name: dp-postgres
     environment:
@@ -87,14 +88,26 @@ services:
       - data
     secrets:
       - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
 
   redis:
-    image: redis:alpine
+    image: redis:8.12-alpine
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     container_name: dp-redis
     networks:
       - data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: always
 
   mongodb:
@@ -160,7 +173,7 @@ services:
       - data
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BIND_ADDR:-127.0.0.1}:8000:8000"
 
   consumer:
     build: ./services/consumer
@@ -182,9 +195,11 @@ services:
       kafka-init:
         condition: service_completed_successfully
       postgres:
-        condition: service_started
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
+    secrets:
+      - postgres_password
     networks:
       - data
     environment:
@@ -195,7 +210,7 @@ services:
       POSTGRES_HOST: "postgres"
       POSTGRES_DB: "postgres"
       POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?.env icinde POSTGRES_PASSWORD tanimla}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       REDIS_URL: "redis://redis:6379/0"
       PYTHONUNBUFFERED: "1"
 
@@ -217,7 +232,7 @@ services:
     secrets:
       - postgres_password
     ports:
-      - "8080:8080"
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     command: standalone
 
   prometheus:
@@ -227,7 +242,7 @@ services:
       - ./config/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
     ports:
-      - "9090:9090"
+      - "${BIND_ADDR:-127.0.0.1}:9090:9090"
     networks:
       - backend
       - data
@@ -243,7 +258,7 @@ services:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
-      - "3000:3000"
+      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
     networks:
       - frontend
       - backend
@@ -267,6 +282,7 @@ services:
   elasticsearch:
     image: elasticsearch:8.10.2
     container_name: dp-elasticsearch
+    restart: unless-stopped
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -280,10 +296,11 @@ services:
   kibana:
     image: kibana:8.10.2
     container_name: dp-kibana
+    restart: unless-stopped
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     ports:
-      - "5601:5601"
+      - "${BIND_ADDR:-127.0.0.1}:5601:5601"
     depends_on:
       - elasticsearch
     networks:
@@ -295,6 +312,7 @@ services:
     image: elastic/filebeat:8.10.2
     command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
+    restart: unless-stopped
     user: root
     volumes:
       - ./config/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
@@ -322,6 +340,7 @@ volumes:
   mongo_data:
   mariadb_data:
   grafana_data:
+  postgres_data:
   prometheus_data:
   airflow_logs:
 

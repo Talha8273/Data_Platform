@@ -76,6 +76,14 @@ _PG_NET_OPTS = dict(
 )
 
 
+def _pg_password() -> str | None:
+    # Docker secret dosyasi (postgres ile ayni kaynak) tercih edilir; yoksa env.
+    path = os.getenv("POSTGRES_PASSWORD_FILE")
+    if path:
+        return Path(path).read_text().strip()
+    return os.getenv("POSTGRES_PASSWORD") or None
+
+
 def _build_conninfo() -> str:
     options = (
         f"-c statement_timeout={STATEMENT_TIMEOUT_MS} "
@@ -93,7 +101,7 @@ def _build_conninfo() -> str:
         port=int(os.getenv("POSTGRES_PORT", "5432")),
         dbname=os.getenv("POSTGRES_DB", "market"),
         user=os.getenv("POSTGRES_USER", "postgres"),
-        password=os.getenv("POSTGRES_PASSWORD") or None,
+        password=_pg_password(),
         connect_timeout=5,
         application_name="dp-consumer",
         options=options,

@@ -55,9 +55,9 @@ git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
 mkdir -p secrets
 for n in postgres mariadb mongo; do openssl rand -base64 24 > secrets/${n}_password.txt; done
 
-# 2) .env: consumer, postgres şifresini buradan okur, secrets dosyasıyla AYNI olmalı
-sed "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(tr -d '\n' < secrets/postgres_password.txt)|" .env.example > .env
-# GRAFANA_ADMIN_PASSWORD değerini .env içinde değiştir
+# 2) .env: GRAFANA_ADMIN_PASSWORD ve BIND_ADDR değerlerini düzenle
+#    (postgres şifresi sadece secrets/postgres_password.txt dosyasındadır)
+cp .env.example .env
 
 # 3) Çalıştır
 docker compose up -d --build
@@ -71,7 +71,13 @@ docker compose --profile analytics-heavy up -d
 
 ## Arayüzlere erişim
 
-Doğrudan port (sunucunun IP'si ile, örn. `http://192.168.1.10:3000`):
+Portlar `.env` içindeki `BIND_ADDR` adresinde dinler:
+
+- `BIND_ADDR=127.0.0.1` (varsayılan): sadece sunucunun kendisinden erişilir → `http://127.0.0.1:3000`.
+- Başka bilgisayardan girmek için: `BIND_ADDR=<sunucu-ip>` (ya da `0.0.0.0`), sonra `docker compose up -d`.
+  Bu durumda o ağdaki herkes arayüzlere ulaşabilir; Prometheus, Kibana ve Kafka-UI'nin şifresi yoktur.
+- Daha güvenli uzak erişim: `BIND_ADDR`'ı `127.0.0.1` bırakıp SSH tüneli aç:
+  `ssh -L 3000:127.0.0.1:3000 -L 5601:127.0.0.1:5601 kullanici@sunucu` → kendi bilgisayarında `http://localhost:3000`.
 
 | Arayüz | Adres | Giriş |
 |---|---|---|
@@ -88,8 +94,6 @@ Kibana'da logları görmek için: Discover → data view oluştur → `filebeat-
 Alternatif: nginx (`:8888`) host adına göre yönlendirir. Bunun için istemcinin `/etc/hosts` dosyasına
 `<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local`
 ekle ve `http://grafana.lab.local:8888` aç.
-
-> Bu portlar herkese açıktır. Sunucu internete açıksa güvenlik duvarıyla kısıtla.
 
 ## Doğrulama
 

@@ -113,8 +113,14 @@ for py in ROOT.rglob("*.py"):
 # uyarilar
 for key, svc in services.items():
     img = svc.get("image", "")
-    if img and (":" not in img or img.endswith(":latest")):
-        warnings.append(f"imaj sabitlenmemis: {key} -> {img}")
+    tag = img.rsplit(":", 1)[1] if ":" in img.split("/")[-1] else ""
+    if img and not re.search(r"\d+\.\d+", tag):  # en az major.minor: postgres:15, redis:alpine, :latest yakalanir
+        errors.append(f"imaj: {key} -> '{img}' hareketli etiket; en az major.minor sabitle")
+    if "restart" not in svc:
+        errors.append(f"restart: '{key}' restart politikasi yok")
+    for port in svc.get("ports", []):
+        if str(port).count(":") < 2:
+            errors.append(f"port: {key} '{port}' tum arayuzlere acik; '${{BIND_ADDR:-127.0.0.1}}:...' kullan")
     if svc.get("ports") and set(svc.get("networks", [])) <= {"data"} and compose["networks"]["data"].get("internal"):
         warnings.append(f"port: {key} sadece internal 'data' agında; ports: host'a yayinlanmaz")
 

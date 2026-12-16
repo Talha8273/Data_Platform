@@ -41,7 +41,7 @@ SELECT symbol,
        sum(quantity),
        count(*)
 FROM stock_ticks
-WHERE event_time >= now() - interval '15 minutes'
+WHERE event_time >= date_trunc('minute', now()) - interval '15 minutes'  -- tam dakikadan kes: yarim mum yazilmasin
 GROUP BY symbol, bucket
 ON CONFLICT (symbol, bucket) DO UPDATE SET
     open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
