@@ -116,6 +116,9 @@ for key, svc in services.items():
     tag = img.rsplit(":", 1)[1] if ":" in img.split("/")[-1] else ""
     if img and not re.search(r"\d+\.\d+", tag):  # en az major.minor: postgres:15, redis:alpine, :latest yakalanir
         errors.append(f"imaj: {key} -> '{img}' hareketli etiket; en az major.minor sabitle")
+    opts = (svc.get("logging") or {}).get("options") or {}
+    if not opts.get("max-size") or not opts.get("max-file"):
+        errors.append(f"log: '{key}' log boyut siniri yok (x-logging anchor'unu kullan)")
     if "restart" not in svc:
         errors.append(f"restart: '{key}' restart politikasi yok")
     for port in svc.get("ports", []):

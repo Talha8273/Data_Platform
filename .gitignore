@@ -1,4 +1,5 @@
 # sirlar ve calisma zamani ciktilari
+backups/
 .env
 secrets/
 logs/

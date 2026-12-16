@@ -33,8 +33,9 @@ services/
   consumer/               Kafka → Postgres + Redis  (consumer.py, Dockerfile)
 config/
   nginx/ prometheus/ grafana/ filebeat/   servislerin yapılandırması
-dags/                     Airflow DAG'leri (market_candles_1m: stock_ticks → candles_1m)
+dags/                     Airflow DAG'leri (mumlar: market_candles_1m, 7 gün saklama: market_retention)
 scripts/check_platform.py tutarlılık kontrolü (CI'da da çalışır)
+scripts/backup_postgres.sh günlük Postgres yedeği
 ```
 
 ## İsimlendirme kuralı
@@ -94,6 +95,42 @@ Kibana'da logları görmek için: Discover → data view oluştur → `filebeat-
 Alternatif: nginx (`:8888`) host adına göre yönlendirir. Bunun için istemcinin `/etc/hosts` dosyasına
 `<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local`
 ekle ve `http://grafana.lab.local:8888` aç.
+
+## Veri saklama ve yedek
+
+**Ham veri:** `market_retention` DAG'i her gün `stock_ticks` tablosundan 7 günden eski satırları siler.
+`candles_1m` (dakikalık mumlar) silinmez. Airflow arayüzünde DAG'i bir kez **unpause** etmeyi unutma.
+
+**Loglar:** her container'ın logu en fazla 3 × 10 MB tutulur (`docker-compose.yml` → `x-logging`).
+
+**Yedek:** `scripts/backup_postgres.sh` sıkıştırılmış yedeği host'taki `./backups/` klasörüne yazar,
+7 günden eskileri siler. Yedek, `docker compose down -v` ile silinmez (volume'de değil). Her gün otomatik
+çalışması için sunucuda `crontab -e` ile ekle:
+
+```bash
+17 3 * * * cd /path/to/Data_Platform && bash scripts/backup_postgres.sh >> backups/backup.log 2>&1
+```
+
+> `./backups` aynı diskte durur: disk bozulursa yedek de gider. Önemli veri için dosyaları
+> düzenli olarak başka bir makineye kopyala.
+
+**Geri yükleme testi** (yedeğin gerçekten çalıştığını ayrı bir veritabanında doğrular, canlı veriye dokunmaz):
+
+```bash
+F=$(ls -t backups/postgres_*.dump | head -1)
+docker exec dp-postgres createdb -U postgres restore_test
+docker exec -i dp-postgres pg_restore -U postgres -d restore_test --no-owner < "$F"
+docker exec dp-postgres psql -U postgres -d restore_test -c "select count(*) from stock_ticks"
+docker exec dp-postgres dropdb -U postgres restore_test
+```
+
+**Gerçek geri yükleme** (canlı veritabanının üzerine yazar; önce consumer'ı durdur):
+
+```bash
+docker compose stop consumer airflow
+docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner < "$F"
+docker compose start consumer airflow
+```
 
 ## Doğrulama
 

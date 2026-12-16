@@ -1,5 +1,12 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   nginx:
+    logging: *default-logging
     image: nginx:1.27-alpine
     container_name: dp-nginx
     restart: unless-stopped
@@ -11,6 +18,7 @@ services:
       - frontend
 
   portainer:
+    logging: *default-logging
     image: portainer/portainer-ce:2.21.4
     container_name: dp-portainer
     ports:
@@ -23,6 +31,7 @@ services:
     restart: always
 
   kafka:
+    logging: *default-logging
     image: redpandadata/redpanda:v24.2.7
     container_name: dp-kafka
     command:
@@ -42,6 +51,7 @@ services:
     restart: always
 
   kafka-init:
+    logging: *default-logging
     # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
     image: redpandadata/redpanda:v24.2.7
     container_name: dp-kafka-init
@@ -61,6 +71,7 @@ services:
         done
 
   kafka-ui:
+    logging: *default-logging
     image: provectuslabs/kafka-ui:v0.7.2
     container_name: dp-kafka-ui
     environment:
@@ -77,6 +88,7 @@ services:
     restart: always
 
   postgres:
+    logging: *default-logging
     image: postgres:15.20
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
     container_name: dp-postgres
@@ -98,6 +110,7 @@ services:
     restart: always
 
   redis:
+    logging: *default-logging
     image: redis:8.12-alpine
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     container_name: dp-redis
@@ -111,6 +124,7 @@ services:
     restart: always
 
   mongodb:
+    logging: *default-logging
     image: mongo:6.0
     container_name: dp-mongodb
     environment:
@@ -126,6 +140,7 @@ services:
     profiles: ["analytics-heavy"]
 
   mariadb:
+    logging: *default-logging
     image: mariadb:10.11
     container_name: dp-mariadb
     environment:
@@ -141,6 +156,7 @@ services:
     profiles: ["analytics-heavy"]
 
   ingestor:
+    logging: *default-logging
     build: ./services/ingestor
     container_name: dp-ingestor
     mem_limit: 256m
@@ -176,6 +192,7 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:8000:8000"
 
   consumer:
+    logging: *default-logging
     build: ./services/consumer
     container_name: dp-consumer
     mem_limit: 256m
@@ -215,6 +232,7 @@ services:
       PYTHONUNBUFFERED: "1"
 
   airflow:
+    logging: *default-logging
     image: apache/airflow:2.7.0
     container_name: dp-airflow
     restart: always
@@ -236,6 +254,7 @@ services:
     command: standalone
 
   prometheus:
+    logging: *default-logging
     image: prom/prometheus:v2.54.1
     container_name: dp-prometheus
     volumes:
@@ -250,6 +269,7 @@ services:
     restart: always
 
   grafana:
+    logging: *default-logging
     image: grafana/grafana:11.2.0
     container_name: dp-grafana
     environment:
@@ -267,6 +287,7 @@ services:
     restart: always
 
   cadvisor:
+    logging: *default-logging
     image: gcr.io/cadvisor/cadvisor:v0.47.0
     container_name: dp-cadvisor
     privileged: true
@@ -280,6 +301,7 @@ services:
     restart: always
 
   elasticsearch:
+    logging: *default-logging
     image: elasticsearch:8.10.2
     container_name: dp-elasticsearch
     restart: unless-stopped
@@ -294,6 +316,7 @@ services:
     profiles: ["analytics-heavy"]
 
   kibana:
+    logging: *default-logging
     image: kibana:8.10.2
     container_name: dp-kibana
     restart: unless-stopped
@@ -309,6 +332,7 @@ services:
     profiles: ["analytics-heavy"]
 
   filebeat:
+    logging: *default-logging
     image: elastic/filebeat:8.10.2
     command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
