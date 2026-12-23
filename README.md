@@ -21,7 +21,7 @@ Binance WebSocket
  nginx ──► grafana, kibana, prometheus, kafka-ui, airflow, portainer
 ```
 
-**Ağlar:** `frontend` (dışa açık arayüzler) · `backend` (servisler arası) · `monitoring` (izleme) · `data` (internal, internete kapalı).
+**Ağlar:** `frontend` (dışa açık arayüzler) · `backend` (servisler arası) · `monitoring` (izleme) · `metrics` (internal, sadece metrik okuma) · `data` (internal, internete kapalı).
 
 ## Klasör yapısı
 
@@ -62,6 +62,7 @@ echo 'BURAYA-UYGULAMA-SIFRESI' > secrets/smtp_password.txt
 # 2) .env: ADMIN_PASSWORD (Grafana + Airflow + Kafka UI ortak şifresi, en az 12 karakter) ve BIND_ADDR değerlerini düzenle
 #    (postgres şifresi sadece secrets/postgres_password.txt dosyasındadır)
 cp .env.example .env && chmod 600 .env
+nano .env   # ADMIN_PASSWORD boşken compose açılmaz
 
 # 3) Çalıştır
 docker compose up -d --build
@@ -126,6 +127,8 @@ sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir 
 | NoRowsInserted | 15 dk boyunca Postgres'e hiç veri yazılmadı |
 | ConsumerLagHigh | 5 dk boyunca 10.000'den fazla bekleyen mesaj |
 | DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
+| MessagesDropped | Kafka'ya ya da DLQ'ya yazılamayıp kaybolan mesaj var |
+| AirflowDown | Airflow 15 dk'dır çalışmıyor (mum ve eski veri silme durur) |
 | DiskAlmostFull | Sunucu diski %80'i geçti |
 | ContainerMemoryWillFillIn2Hours | Bir container 2 saat içinde RAM sınırına ulaşacak |
 
@@ -199,7 +202,7 @@ docker exec dp-postgres dropdb -U postgres restore_test
 
 ```bash
 docker compose stop consumer airflow
-docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner < "$F"
+docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner --single-transaction < "$F"
 docker compose up postgres-init   # tablolari market_app rolune geri verir
 docker compose start consumer airflow
 ```

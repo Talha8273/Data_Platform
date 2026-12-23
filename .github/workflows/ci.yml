@@ -12,6 +12,13 @@ permissions:
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15.20
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
 
     steps:
       - name: Checkout Repository
@@ -33,10 +40,15 @@ jobs:
           pip install pyyaml
           python scripts/check_platform.py
 
-      - name: Birim Testleri (consumer)
+      - name: Testler (consumer + mum SQL'i)
+        env:
+          PG_TEST_DSN: host=localhost user=postgres password=ci dbname=postgres
         run: |
           pip install -r services/consumer/requirements.txt pytest
-          python -m pytest -q services/consumer/tests
+          python -m pytest -q tests services/consumer/tests
+
+      - name: Alarm Kurallari
+        run: docker run --rm -v "$PWD/config/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.17.0 check config /p/prometheus.yml
 
       - name: Bagimliliklarda Bilinen Acik Taramasi
         run: |

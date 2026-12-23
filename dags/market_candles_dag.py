@@ -1,7 +1,7 @@
 """stock_ticks -> candles_1m: ham islemlerden 1 dakikalik OHLCV mumlari uretir.
 
-Her 5 dakikada son 15 dakikayi yeniden hesaplar (UPSERT), yani gec gelen
-veya tekrar calisan isler mumlari bozmaz (idempotent).
+Her 5 dakikada, her sembolu son mumundan 15 dakika geriden baslayarak yeniden hesaplar
+(UPSERT). Tekrar calismak mumlari bozmaz; kesinti sonrasi bosluklar kendiliginden dolar.
 """
 import logging
 import os
@@ -31,18 +31,35 @@ CREATE TABLE IF NOT EXISTS candles_1m (
 """
 
 UPSERT_SQL = """
+WITH RECURSIVE symbols AS (  -- indeksle atlayarak: tum tabloyu taramadan sembol listesi
+    (SELECT symbol FROM stock_ticks ORDER BY symbol LIMIT 1)
+    UNION ALL
+    SELECT (SELECT t.symbol FROM stock_ticks t WHERE t.symbol > s.symbol ORDER BY t.symbol LIMIT 1)
+    FROM symbols s WHERE s.symbol IS NOT NULL
+)
 INSERT INTO candles_1m (symbol, bucket, open, high, low, close, volume, trades)
-SELECT symbol,
-       date_trunc('minute', event_time) AS bucket,
-       (array_agg(price ORDER BY event_time, trade_id))[1],
-       max(price),
-       min(price),
-       (array_agg(price ORDER BY event_time DESC, trade_id DESC))[1],
-       sum(quantity),
-       count(*)
-FROM stock_ticks
-WHERE event_time >= date_trunc('minute', now()) - interval '15 minutes'  -- tam dakikadan kes: yarim mum yazilmasin
-GROUP BY symbol, bucket
+SELECT s.symbol, c.*
+FROM symbols s
+CROSS JOIN LATERAL (
+    -- Sembolun son mumundan 15 dk geriden basla: Airflow kapali kaldiysa bosluk da dolar.
+    -- En fazla 6 gun: 7 gunluk silme sinirindaki yarim dakikalar tam mumu ezmesin.
+    SELECT GREATEST((SELECT max(bucket) FROM candles_1m WHERE symbol = s.symbol) - interval '15 minutes',
+                    date_trunc('minute', now()) - interval '6 days') AS start
+) w
+CROSS JOIN LATERAL (
+    SELECT date_trunc('minute', event_time) AS bucket,
+           (array_agg(price ORDER BY event_time, trade_id))[1],
+           max(price),
+           min(price),
+           (array_agg(price ORDER BY event_time DESC, trade_id DESC))[1],
+           sum(quantity),
+           count(*)
+    FROM stock_ticks
+    WHERE symbol = s.symbol
+      AND event_time >= w.start
+      AND event_time < date_trunc('minute', now())  -- icinde bulunulan yarim dakika yazilmaz
+    GROUP BY 1
+) c
 ON CONFLICT (symbol, bucket) DO UPDATE SET
     open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
     close = EXCLUDED.close, volume = EXCLUDED.volume, trades = EXCLUDED.trades

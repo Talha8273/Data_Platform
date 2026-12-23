@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 import psycopg2
 from airflow import DAG
+from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
 
 DB_HOST = os.getenv("DB_HOST", "postgres")
@@ -15,6 +16,11 @@ DB_NAME = os.getenv("DB_NAME", "postgres")
 DB_USER = os.getenv("DB_USER", "market_app")
 SECRET_FILE = os.getenv("DB_PASSWORD_FILE", "/run/secrets/market_db_password")
 RETENTION = "7 days"
+BATCH = 50_000
+DELETE_SQL = f"""
+DELETE FROM stock_ticks WHERE ctid = ANY(ARRAY(
+    SELECT ctid FROM stock_ticks WHERE event_time < now() - interval '{RETENTION}' LIMIT {BATCH}))
+"""
 
 # CONCURRENTLY: dolu tabloda yazmalari kilitlemez (consumer durmaz).
 INDEX_SQL = "CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_stock_ticks_event_time ON stock_ticks (event_time)"
@@ -41,9 +47,14 @@ def purge_old_ticks():
             if cur.fetchone():
                 cur.execute("DROP INDEX CONCURRENTLY ix_stock_ticks_event_time")
             cur.execute(INDEX_SQL)
-            # shortcut: tek DELETE; gunluk silinen satir milyonlari bulursa partilere bol.
-            cur.execute(f"DELETE FROM stock_ticks WHERE event_time < now() - interval '{RETENTION}'")
-            logging.info("stock_ticks: %d eski satir silindi.", cur.rowcount)
+            # Gunde ~4 milyon satir: kucuk partiler halinde, her parti ayri transaction (autocommit).
+            total = 0
+            while True:
+                cur.execute(DELETE_SQL)
+                total += cur.rowcount
+                if cur.rowcount < BATCH:
+                    break
+            logging.info("stock_ticks: %d eski satir silindi.", total)
     finally:
         conn.close()
 
@@ -59,3 +70,5 @@ with DAG(
     max_active_runs=1,
 ) as dag:
     PythonOperator(task_id="purge_old_ticks", python_callable=purge_old_ticks)
+    BashOperator(task_id="purge_old_airflow_logs",
+                 bash_command="find /opt/airflow/logs -type f -mtime +7 -delete")
