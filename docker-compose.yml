@@ -7,8 +7,17 @@ x-logging: &default-logging
 services:
   nginx:
     logging: *default-logging
-    image: nginx:1.27-alpine
+    image: nginx:1.31.11-alpine
     container_name: dp-nginx
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
     mem_limit: 64m
     restart: unless-stopped
     ports:
@@ -20,22 +29,29 @@ services:
 
   portainer:
     logging: *default-logging
-    image: portainer/portainer-ce:2.21.4
+    image: portainer/portainer-ce:2.45.6
     container_name: dp-portainer
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 128m
     ports:
       - "${BIND_ADDR:-127.0.0.1}:9000:9000"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock   # sunucuda root yetkisi demek
+      - portainer_data:/data
     networks:
       - frontend
-      - backend
     restart: always
+    profiles: ["admin-tools"]   # varsayilan kapali; ilk acilista hemen sifre belirle
 
   kafka:
     logging: *default-logging
-    image: redpandadata/redpanda:v24.2.7
+    image: redpandadata/redpanda:v26.3.2
     container_name: dp-kafka
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 1g
     command:
       - redpanda
@@ -46,6 +62,12 @@ services:
       - --overprovisioned
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
+      # sifresiz yonetim API'leri sadece container icinden
+      - --pandaproxy-addr 127.0.0.1:8082
+      - --schema-registry-addr 127.0.0.1:8081
+      - --set redpanda.admin=[{"address":"127.0.0.1","port":9644}]
+    volumes:
+      - kafka_data:/var/lib/redpanda/data
     ports:
       - "${BIND_ADDR:-127.0.0.1}:9092:9092"
     networks:
@@ -56,8 +78,12 @@ services:
   kafka-init:
     logging: *default-logging
     # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
-    image: redpandadata/redpanda:v24.2.7
+    image: redpandadata/redpanda:v26.3.2
     container_name: dp-kafka-init
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 128m
     depends_on:
       - kafka
@@ -76,11 +102,18 @@ services:
 
   kafka-ui:
     logging: *default-logging
-    image: provectuslabs/kafka-ui:v0.7.2
+    image: kafbat/kafka-ui:v1.5.1
     container_name: dp-kafka-ui
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 512m
     environment:
-      - DYNAMIC_CONFIG_ENABLED=true
+      - AUTH_TYPE=LOGIN_FORM
+      - SPRING_SECURITY_USER_NAME=admin
+      - SPRING_SECURITY_USER_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
+      - KAFKA_CLUSTERS_0_READONLY=true
       - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
     ports:
@@ -97,6 +130,8 @@ services:
     image: postgres:15.20
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
     container_name: dp-postgres
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 512m
     environment:
       POSTGRES_USER: postgres
@@ -115,16 +150,51 @@ services:
       retries: 5
     restart: always
 
+  postgres-init:
+    logging: *default-logging
+    # Uygulamalar superuser yerine yetkisi sinirli market_app rolunu kullanir. Her 'up'ta guvenle tekrar calisir.
+    image: postgres:15.20
+    container_name: dp-postgres-init
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: postgres
+    mem_limit: 128m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data
+    secrets:
+      - postgres_password
+      - market_db_password
+    volumes:
+      - ./config/postgres/app_role.sql:/app_role.sql:ro
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - PGPASSWORD="$$(cat /run/secrets/postgres_password)" exec psql -h postgres -U postgres -d postgres -v ON_ERROR_STOP=1 -qf /app_role.sql
+
   redis:
     logging: *default-logging
-    image: redis:8.12-alpine
-    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    image: redis:8.12.2-alpine
+    user: redis
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - exec redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru --requirepass "$$(cat /run/secrets/redis_password)"
+    secrets:
+      - redis_password
     container_name: dp-redis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 128m
     networks:
       - data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -132,8 +202,10 @@ services:
 
   mongodb:
     logging: *default-logging
-    image: mongo:6.0
+    image: mongo:6.0.28
     container_name: dp-mongodb
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 512m
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
@@ -149,8 +221,10 @@ services:
 
   mariadb:
     logging: *default-logging
-    image: mariadb:10.11
+    image: mariadb:10.11.20
     container_name: dp-mariadb
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 384m
     environment:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
@@ -195,7 +269,6 @@ services:
         condition: service_completed_successfully
     networks:
       - backend
-      - data
     restart: unless-stopped
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8000:8000"
@@ -220,12 +293,13 @@ services:
     depends_on:
       kafka-init:
         condition: service_completed_successfully
-      postgres:
-        condition: service_healthy
+      postgres-init:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     secrets:
-      - postgres_password
+      - market_db_password
+      - redis_password
     networks:
       - data
     environment:
@@ -235,21 +309,28 @@ services:
       CONSUMER_GROUP_ID: "market-trades-sink"
       POSTGRES_HOST: "postgres"
       POSTGRES_DB: "postgres"
-      POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_USER: "market_app"
+      POSTGRES_PASSWORD_FILE: /run/secrets/market_db_password
       REDIS_URL: "redis://redis:6379/0"
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
       PYTHONUNBUFFERED: "1"
 
   airflow:
     logging: *default-logging
-    image: apache/airflow:2.7.0
+    image: apache/airflow:2.11.2-python3.11
     container_name: dp-airflow
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 2g
     restart: always
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
       - DB_HOST=postgres
+      - DB_USER=market_app
+      - DB_PASSWORD_FILE=/run/secrets/market_db_password
       - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False   # DAG'ler elle acmadan calissin
       # admin kullanicisi .env'deki ortak sifreyle olusturulur (sadece kullanici yoksa)
       - _AIRFLOW_DB_MIGRATE=true
@@ -257,24 +338,28 @@ services:
       - _AIRFLOW_WWW_USER_USERNAME=admin
       - _AIRFLOW_WWW_USER_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
     volumes:
-      - ./dags:/opt/airflow/dags
+      - ./dags:/opt/airflow/dags:ro
       # airflow.db (kullanici, DAG durumu) + loglar kalici; host klasoru kullanilmaz
       # cunku root'a ait olur ve airflow (uid 50000) yazamaz
       - airflow_home:/opt/airflow
     networks:
       - frontend
-      - backend
       - data
     secrets:
-      - postgres_password
+      - market_db_password
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8080:8080"
-    command: standalone
+    # Kalici klasorde kalan eski pid dosyasi, yeniden baslatmada web arayuzunun acilmasini engelliyor
+    command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver*.pid && exec airflow standalone"]
 
   prometheus:
     logging: *default-logging
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.17.0
     container_name: dp-prometheus
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 512m
     volumes:
       - ./config/prometheus:/etc/prometheus:ro
@@ -283,14 +368,19 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:9090:9090"
     networks:
       - backend
+      - monitoring
       - data
       - frontend
     restart: always
 
   alertmanager:
     logging: *default-logging
-    image: prom/alertmanager:v0.27.0
+    image: prom/alertmanager:v0.35.1
     container_name: dp-alertmanager
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 64m
     # Alertmanager config'te ortam degiskeni acmaz; sablonu .env degerleriyle doldurup baslatir.
     entrypoint: ["/bin/sh", "-c"]
@@ -317,14 +407,18 @@ services:
     ports:
       - "${BIND_ADDR:-127.0.0.1}:9093:9093"
     networks:
-      - backend
+      - monitoring
     restart: always
 
   grafana:
     logging: *default-logging
-    image: grafana/grafana:11.2.0
+    image: grafana/grafana:13.4.1
     container_name: dp-grafana
-    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
     volumes:
@@ -334,30 +428,35 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:3000:3000"
     networks:
       - frontend
-      - backend
+      - monitoring
     depends_on:
       - prometheus
     restart: always
 
   cadvisor:
     logging: *default-logging
-    image: gcr.io/cadvisor/cadvisor:v0.54.1
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: dp-cadvisor
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 256m
-    privileged: true
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:rw
+      - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
     networks:
-      - backend
+      - monitoring
     restart: always
 
   elasticsearch:
     logging: *default-logging
-    image: elasticsearch:8.10.2
+    image: elasticsearch:8.19.26
     container_name: dp-elasticsearch
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 1536m
     restart: unless-stopped
     environment:
@@ -372,8 +471,12 @@ services:
 
   kibana:
     logging: *default-logging
-    image: kibana:8.10.2
+    image: kibana:8.19.26
     container_name: dp-kibana
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 1g
     restart: unless-stopped
     environment:
@@ -389,16 +492,19 @@ services:
 
   filebeat:
     logging: *default-logging
-    image: elastic/filebeat:8.10.2
+    image: elastic/filebeat:8.19.26
     command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: 256m
     restart: unless-stopped
     user: root
     volumes:
       - ./config/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - elasticsearch
       - kibana
@@ -411,6 +517,8 @@ networks:
   frontend:
     driver: bridge
   backend:
+    driver: bridge
+  monitoring:   # sifresiz izleme servisleri uygulama aglarindan gorunmesin
     driver: bridge
   data:
     driver: bridge
@@ -425,8 +533,14 @@ volumes:
   alertmanager_data:
   prometheus_data:
   airflow_home:
+  kafka_data:
+  portainer_data:
 
 secrets:
+  market_db_password:   # uygulama rolu (market_app)
+    file: ./secrets/market_db_password.txt
+  redis_password:
+    file: ./secrets/redis_password.txt
   postgres_password:
     file: ./secrets/postgres_password.txt
   mariadb_password:

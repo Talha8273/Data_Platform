@@ -121,6 +121,12 @@ for key, svc in services.items():
         errors.append(f"log: '{key}' log boyut siniri yok (x-logging anchor'unu kullan)")
     if "mem_limit" not in svc:
         errors.append(f"kaynak: '{key}' mem_limit yok (tek servis tum makineyi yiyebilir)")
+    if "no-new-privileges:true" not in (svc.get("security_opt") or []):
+        errors.append(f"guvenlik: '{key}' security_opt no-new-privileges:true yok")
+    if svc.get("privileged"):
+        errors.append(f"guvenlik: '{key}' privileged calisiyor")
+    if any("docker.sock" in str(v) for v in svc.get("volumes", [])) and "admin-tools" not in svc.get("profiles", []):
+        errors.append(f"guvenlik: '{key}' docker.sock kullaniyor (sunucuda root demek); sadece admin-tools profilinde olabilir")
     if "restart" not in svc:
         errors.append(f"restart: '{key}' restart politikasi yok")
     for port in svc.get("ports", []):

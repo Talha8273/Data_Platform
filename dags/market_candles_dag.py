@@ -13,8 +13,8 @@ from airflow.operators.python import PythonOperator
 
 DB_HOST = os.getenv("DB_HOST", "postgres")
 DB_NAME = os.getenv("DB_NAME", "postgres")
-DB_USER = os.getenv("DB_USER", "postgres")
-SECRET_FILE = "/run/secrets/postgres_password"
+DB_USER = os.getenv("DB_USER", "market_app")
+SECRET_FILE = os.getenv("DB_PASSWORD_FILE", "/run/secrets/market_db_password")
 
 CREATE_SQL = """
 CREATE TABLE IF NOT EXISTS candles_1m (

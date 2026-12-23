@@ -8,6 +8,7 @@
 # Sifre: container icindeki /run/secrets/postgres_password dosyasindan okunur;
 # host'ta komut satirina veya bu dosyaya yazilmaz.
 set -euo pipefail
+umask 077   # yedekleri sadece sahibi okuyabilsin
 
 cd "$(dirname "$0")/.."
 BACKUP_DIR="${BACKUP_DIR:-./backups}"   # host klasoru: 'docker compose down -v' silmez

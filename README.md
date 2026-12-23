@@ -21,7 +21,7 @@ Binance WebSocket
  nginx ──► grafana, kibana, prometheus, kafka-ui, airflow, portainer
 ```
 
-**Ağlar:** `frontend` (dışa açık arayüzler) · `backend` (servisler arası) · `data` (internal, internete kapalı).
+**Ağlar:** `frontend` (dışa açık arayüzler) · `backend` (servisler arası) · `monitoring` (izleme) · `data` (internal, internete kapalı).
 
 ## Klasör yapısı
 
@@ -54,13 +54,14 @@ git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
 
 # 1) Sırlar (git'e girmez)
 mkdir -p secrets
-for n in postgres mariadb mongo; do openssl rand -base64 24 > secrets/${n}_password.txt; done
+chmod 700 secrets
+for n in postgres market_db redis mariadb mongo; do openssl rand -base64 24 > secrets/${n}_password.txt; done
 # Alarm e-postası için SMTP şifresi (Gmail'de "Uygulama şifresi"):
 echo 'BURAYA-UYGULAMA-SIFRESI' > secrets/smtp_password.txt
 
-# 2) .env: ADMIN_PASSWORD (Grafana + Airflow ortak şifresi) ve BIND_ADDR değerlerini düzenle
+# 2) .env: ADMIN_PASSWORD (Grafana + Airflow + Kafka UI ortak şifresi, en az 12 karakter) ve BIND_ADDR değerlerini düzenle
 #    (postgres şifresi sadece secrets/postgres_password.txt dosyasındadır)
-cp .env.example .env
+cp .env.example .env && chmod 600 .env
 
 # 3) Çalıştır
 docker compose up -d --build
@@ -78,7 +79,7 @@ Portlar `.env` içindeki `BIND_ADDR` adresinde dinler:
 
 - `BIND_ADDR=127.0.0.1` (varsayılan): sadece sunucunun kendisinden erişilir → `http://127.0.0.1:3000`.
 - Başka bilgisayardan girmek için: `BIND_ADDR=<sunucu-ip>` (ya da `0.0.0.0`), sonra `docker compose up -d`.
-  Bu durumda o ağdaki herkes arayüzlere ulaşabilir; Prometheus, Kibana ve Kafka-UI'nin şifresi yoktur.
+  Bu durumda o ağdaki herkes arayüzlere ulaşabilir; Prometheus, Alertmanager ve Kibana'nın şifresi yoktur.
 - Daha güvenli uzak erişim: `BIND_ADDR`'ı `127.0.0.1` bırakıp SSH tüneli aç:
   `ssh -L 3000:127.0.0.1:3000 -L 5601:127.0.0.1:5601 kullanici@sunucu` → kendi bilgisayarında `http://localhost:3000`.
 
@@ -88,8 +89,8 @@ Portlar `.env` içindeki `BIND_ADDR` adresinde dinler:
 | Kibana | `:5601` | yok (sadece `--profile analytics-heavy` ile açılır) |
 | Prometheus | `:9090` | yok |
 | Airflow | `:8080` | `admin` / `.env` içindeki `ADMIN_PASSWORD` |
-| Kafka UI | `:8081` | yok |
-| Portainer | `:9000` | ilk girişte şifre belirlenir |
+| Kafka UI | `:8081` | `admin` / `.env` içindeki `ADMIN_PASSWORD` (salt okunur) |
+| Portainer | `:9000` | varsayılan kapalı: `docker compose --profile admin-tools up -d portainer`, açınca hemen şifre belirle |
 | Alertmanager | `:9093` | yok |
 
 Grafana, Prometheus'a otomatik bağlanır ve **Data Platform → Akış Sağlığı** panosu hazır gelir
@@ -107,7 +108,7 @@ Yeni şifreyi `.env` içindeki `ADMIN_PASSWORD` satırına yazdıktan sonra:
 
 ```bash
 docker exec dp-grafana grafana cli admin reset-admin-password 'YENI-SIFRE'
-docker exec dp-airflow airflow users delete -u admin && docker compose up -d --force-recreate airflow
+docker exec dp-airflow airflow users delete -u admin && docker compose up -d --force-recreate airflow kafka-ui
 ```
 
 Airflow kullanıcısı, container açılırken `.env`'deki şifreyle yeniden oluşturulur. DAG'ler ve geçmişi
@@ -139,10 +140,21 @@ docker exec dp-alertmanager amtool alert add TestAlarm severity=info --alertmana
 
 30 saniye içinde e-posta gelmezse: `docker logs dp-alertmanager`.
 
+## Güvenlik
+
+- **Veritabanı:** consumer ve Airflow superuser değil, sadece market tablolarının sahibi olan `market_app` rolünü kullanır (`postgres-init` her açılışta kurar).
+- **Şifreler:** Postgres, uygulama rolü ve Redis ayrı `secrets/*.txt` dosyalarından okunur.
+- **Container'lar:** hepsinde `no-new-privileges`, çoğunda `cap_drop: ALL`; `privileged` yok. `check_platform.py` denetler.
+- **Docker soketi:** Portainer'a erişen sunucuda root olur, bu yüzden varsayılan kapalıdır. cAdvisor da container adları için `/var/run`'ı görür; ayrı ağdadır ve portu yoktur.
+- **Güncellemeler:** CI `pip-audit` çalıştırır, Dependabot haftalık PR açar.
+
+**Bilinen kalanlar:** Prometheus, Alertmanager, Kibana ve Elasticsearch'te giriş yok; Kafka ağ içinde şifresiz. Portları `127.0.0.1` dışına açma.
+Airflow 2.x imajında kütüphane açıkları kalıyor; kalıcı çözüm Airflow 3'e geçiş.
+
 ## Kaynak sınırları
 
 Her servisin `mem_limit` değeri var (yük altında ölçülen kullanımın yaklaşık 2 katı). Tüm servisler
-(`--profile analytics-heavy` dahil) en fazla ~10 GB, varsayılan profil ~6 GB kullanabilir.
+(`--profile analytics-heavy` dahil) en fazla ~10 GB, varsayılan profil ~6,5 GB kullanabilir.
 Bir container sınıra yaklaşırsa `ContainerMemoryWillFillIn2Hours` alarmı gelir.
 
 > Container RAM paneli ve bu alarm cAdvisor'a bağlıdır. cAdvisor container adlarını
@@ -182,6 +194,7 @@ docker exec dp-postgres dropdb -U postgres restore_test
 ```bash
 docker compose stop consumer airflow
 docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner < "$F"
+docker compose up postgres-init   # tablolari market_app rolune geri verir
 docker compose start consumer airflow
 ```
 

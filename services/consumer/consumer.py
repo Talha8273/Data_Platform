@@ -76,12 +76,12 @@ _PG_NET_OPTS = dict(
 )
 
 
-def _pg_password() -> str | None:
-    # Docker secret dosyasi (postgres ile ayni kaynak) tercih edilir; yoksa env.
-    path = os.getenv("POSTGRES_PASSWORD_FILE")
+def _password(name: str) -> str | None:
+    # Docker secret dosyasi (<name>_FILE) tercih edilir; yoksa env.
+    path = os.getenv(f"{name}_FILE")
     if path:
         return Path(path).read_text().strip()
-    return os.getenv("POSTGRES_PASSWORD") or None
+    return os.getenv(name) or None
 
 
 def _build_conninfo() -> str:
@@ -101,7 +101,7 @@ def _build_conninfo() -> str:
         port=int(os.getenv("POSTGRES_PORT", "5432")),
         dbname=os.getenv("POSTGRES_DB", "market"),
         user=os.getenv("POSTGRES_USER", "postgres"),
-        password=_pg_password(),
+        password=_password("POSTGRES_PASSWORD"),
         connect_timeout=5,
         application_name="dp-consumer",
         options=options,
@@ -381,6 +381,7 @@ class SinkConsumer:
         if self._redis is None:
             self._redis = redis.Redis.from_url(
                 REDIS_URL,
+                password=_password("REDIS_PASSWORD"),
                 socket_timeout=5,
                 socket_connect_timeout=5,
                 socket_keepalive=True,
