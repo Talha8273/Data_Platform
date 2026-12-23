@@ -327,11 +327,13 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    mem_limit: 2g
+    mem_limit: 2560m
     restart: always
     environment:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__WORKERS=1   # varsayilan 4; sayfa acildikca her biri ~250 MB yiyor
+      - AIRFLOW__SCHEDULER__PARSING_PROCESSES=1
       - DB_HOST=postgres
       - DB_USER=market_app
       - DB_PASSWORD_FILE=/run/secrets/market_db_password

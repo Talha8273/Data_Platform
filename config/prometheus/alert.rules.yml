@@ -2,14 +2,14 @@ groups:
 - name: predictive_alerts
   rules:
   - alert: ContainerMemoryWillFillIn2Hours
-    # RAM %80'i geçmişse VE 2 saat içinde sınırı aşacaksa VE container en az 1 saattir açıksa
-    # (açılıştaki ısınma, düz çizgiyle uzatılınca yanlış alarm veriyordu).
+    # RAM %80'i geçmişse VE 2 saat içinde sınırı aşacaksa VE container en az 1 saattir açıksa.
+    # rss: gerektiğinde boşaltılabilen dosya önbelleğini saymaz.
     expr: >
-      predict_linear(container_memory_working_set_bytes{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
+      predict_linear(container_memory_rss{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
       and
-      (container_memory_working_set_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.80
+      (container_memory_rss{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.80
       and
-      container_memory_working_set_bytes{name!=""} offset 1h
+      (time() - container_start_time_seconds{name!=""}) > 3600
     for: 5m
     labels:
       severity: critical
@@ -45,6 +45,16 @@ groups:
     annotations:
       summary: "Postgres'e yeni veri yazilmiyor"
       description: "Consumer son 15 dakikadir stock_ticks tablosuna hic satir yazmadi."
+
+  - alert: ClockSkew
+    # Binance islem zamani sunucu saatinden ileride olamaz; olursa sunucu saati geri kalmistir
+    expr: max(market_last_event_timestamp_seconds) - time() > 30
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Sunucu saati {{ $value | humanizeDuration }} geri"
+      description: "Mumlar gecikir. Duzeltme: README -> Sunucu saati"
 
   - alert: ConsumerLagHigh
     expr: sum(consumer_lag_messages) > 10000

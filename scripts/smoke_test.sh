@@ -29,7 +29,8 @@ done
 
 echo "--- Veri akisi"
 age=$(q "select coalesce(extract(epoch from now() - max(event_time))::int, 999999) from stock_ticks where symbol='BTCUSDT'")
-if num "$age" && [ "$age" -lt 120 ]; then ok "Postgres'e canli veri geliyor (son BTCUSDT islemi ${age} sn once)"; else bad "Postgres'e yeni veri gelmiyor (son kayit: ${age:-okunamadi} sn)"; fi
+if [[ "$age" =~ ^-[0-9]+$ ]] && [ "$age" -lt -5 ]; then bad "sunucu saati ${age#-} sn geri (veri akiyor ama mumlar gecikir): README -> Sunucu saati"
+elif [[ "$age" =~ ^-?[0-9]+$ ]] && [ "$age" -lt 120 ]; then ok "Postgres'e canli veri geliyor (son BTCUSDT islemi ${age} sn once)"; else bad "Postgres'e yeni veri gelmiyor (son kayit: ${age:-okunamadi} sn)"; fi
 age=$(q "select coalesce(extract(epoch from now() - max(bucket))::int, 999999) from candles_1m")
 if num "$age" && [ "$age" -lt 900 ]; then ok "mumlar guncel (son mum ${age} sn once)"; else bad "mumlar guncel degil (${age:-okunamadi} sn); ilk kurulumda 10 dk bekle"; fi
 gaps=$(q "select count(*) from (select bucket - lag(bucket) over (order by bucket) d from candles_1m where symbol='BTCUSDT' and bucket > now() - interval '6 hours') x where d > interval '1 minute'")

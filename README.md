@@ -126,6 +126,7 @@ sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir 
 | ServiceDown | Bir servisin metriklerine 2 dk ulaşılamıyor |
 | IngestorDisconnected | Binance bağlantısı 5 dk kopuk |
 | NoRowsInserted | 15 dk boyunca Postgres'e hiç veri yazılmadı |
+| ClockSkew | Sunucu saati Binance'ten 30 sn'den fazla geri |
 | ConsumerLagHigh | 5 dk boyunca 10.000'den fazla bekleyen mesaj |
 | DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
 | MessagesDropped | Kafka'ya ya da DLQ'ya yazılamayıp kaybolan mesaj var |
@@ -157,10 +158,19 @@ docker exec dp-alertmanager amtool alert add TestAlarm severity=info --alertmana
 **Bilinen kalanlar:** Prometheus, Alertmanager, Kibana ve Elasticsearch'te giriş yok; Kafka ağ içinde şifresiz. Portları `127.0.0.1` dışına açma.
 Airflow 2.x imajında kütüphane açıkları kalıyor; kalıcı çözüm Airflow 3'e geçiş.
 
+## Sunucu saati
+
+Sanal makine duraklatılınca (bilgisayar uyku moduna girince) saati geri kalabilir. Veri kaybolmaz, ama mumlar gecikir.
+Ubuntu'daki `chrony` büyük farkı varsayılan olarak yalnızca açılışta düzeltir. Her zaman düzeltmesi için bir kez:
+
+```bash
+echo 'makestep 1 -1' | sudo tee /etc/chrony/conf.d/makestep.conf && sudo systemctl restart chrony && sudo chronyc makestep
+```
+
 ## Kaynak sınırları
 
 Her servisin `mem_limit` değeri var (yük altında ölçülen kullanımın yaklaşık 2 katı). Tüm servisler
-(`--profile analytics-heavy` dahil) en fazla ~10 GB, varsayılan profil ~6,5 GB kullanabilir.
+(`--profile analytics-heavy` dahil) en fazla ~10,5 GB, varsayılan profil ~7 GB kullanabilir.
 Bir container sınıra yaklaşırsa `ContainerMemoryWillFillIn2Hours` alarmı gelir.
 
 > Container RAM paneli ve bu alarm cAdvisor'a bağlıdır. cAdvisor container adlarını
