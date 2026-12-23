@@ -19,7 +19,10 @@ RETENTION = "7 days"
 BATCH = 50_000
 DELETE_SQL = f"""
 DELETE FROM stock_ticks WHERE ctid = ANY(ARRAY(
-    SELECT ctid FROM stock_ticks WHERE event_time < now() - interval '{RETENTION}' LIMIT {BATCH}))
+    SELECT ctid FROM stock_ticks
+    -- LEAST: sunucu saati yanlislikla ileri giderse canli veri silinmesin
+    WHERE event_time < LEAST(now(), (SELECT max(event_time) FROM stock_ticks)) - interval '{RETENTION}'
+    LIMIT {BATCH}))
 """
 
 # CONCURRENTLY: dolu tabloda yazmalari kilitlemez (consumer durmaz).
@@ -71,4 +74,5 @@ with DAG(
 ) as dag:
     PythonOperator(task_id="purge_old_ticks", python_callable=purge_old_ticks)
     BashOperator(task_id="purge_old_airflow_logs",
-                 bash_command="find /opt/airflow/logs -type f -mtime +7 -delete")
+                 bash_command="find /opt/airflow/logs -type f -mtime +7 -delete && "
+                              "find /opt/airflow/logs -mindepth 1 -type d -empty -mtime +7 -delete")

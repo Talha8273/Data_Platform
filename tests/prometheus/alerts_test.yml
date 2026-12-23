@@ -32,7 +32,40 @@ tests:
     interval: 1m
     input_series:
       - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '1400+60x20'}
+      - {series: 'ws_connected', values: '1x20'}
     promql_expr_test:
       - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"})
         eval_time: 10m
         exp_samples: [{value: 1}]
+  - name: RAM siniri olmayan container (limit=0) yanlis alarm vermez
+    interval: 1m
+    input_series:
+      - {series: 'container_memory_rss{name="gecici"}', values: '500x180'}
+      - {series: 'container_spec_memory_limit_bytes{name="gecici"}', values: '0x180'}
+      - {series: 'container_start_time_seconds{name="gecici"}', values: '0x180'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"}) or vector(0)
+        eval_time: 150m
+        exp_samples: [{value: 0}]
+  - name: sunucu saati ileri gidince de alarm, baglanti koptugunda degil
+    interval: 1m
+    input_series:
+      - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '-600+60x20 540x20'}
+      - {series: 'ws_connected', values: '1x20 0x20'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: [{value: 1}]
+      - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"}) or vector(0)
+        eval_time: 35m
+        exp_samples: [{value: 0}]
+  - name: tek sembol durunca alarm
+    interval: 1m
+    input_series:
+      - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '0+60x240'}
+      - {series: 'market_last_event_timestamp_seconds{symbol="USDTTRY"}', values: '0x240'}
+      - {series: 'ws_connected', values: '1x240'}
+    promql_expr_test:
+      - expr: count by (symbol) (ALERTS{alertname="SymbolStale",alertstate="firing"})
+        eval_time: 200m
+        exp_samples: [{labels: '{symbol="USDTTRY"}', value: 1}]

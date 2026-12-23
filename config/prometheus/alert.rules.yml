@@ -10,6 +10,8 @@ groups:
       (container_memory_rss{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.80
       and
       (time() - container_start_time_seconds{name!=""}) > 3600
+      and
+      container_spec_memory_limit_bytes{name!=""} > 0
     for: 5m
     labels:
       severity: critical
@@ -47,14 +49,23 @@ groups:
       description: "Consumer son 15 dakikadir stock_ticks tablosuna hic satir yazmadi."
 
   - alert: ClockSkew
-    # Binance islem zamani sunucu saatinden ileride olamaz; olursa sunucu saati geri kalmistir
-    expr: max(market_last_event_timestamp_seconds) - time() > 30
+    # Baglanti acikken son islem zamani sunucu saatine yakin olmali (BTCUSDT saniyede birden sik islem gorur)
+    expr: abs(max(market_last_event_timestamp_seconds) - time()) > 30 and on() max(ws_connected) == 1
     for: 5m
     labels:
       severity: warning
     annotations:
-      summary: "Sunucu saati {{ $value | humanizeDuration }} geri"
+      summary: "Sunucu saati Binance ile {{ $value | humanizeDuration }} uyusmuyor"
       description: "Mumlar gecikir. Duzeltme: README -> Sunucu saati"
+
+  - alert: SymbolStale
+    expr: (time() - market_last_event_timestamp_seconds) > 3600 and on() max(ws_connected) == 1
+    for: 1h   # az islem goren pariteler ve yeni acilis icin pay
+    labels:
+      severity: warning
+    annotations:
+      summary: "{{ $labels.symbol }} icin veri gelmiyor"
+      description: "Diger semboller akarken {{ $labels.symbol }} en az 1 saattir islem gormedi; parite kapanmis veya adi degismis olabilir."
 
   - alert: ConsumerLagHigh
     expr: sum(consumer_lag_messages) > 10000

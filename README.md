@@ -126,7 +126,9 @@ sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir 
 | ServiceDown | Bir servisin metriklerine 2 dk ulaşılamıyor |
 | IngestorDisconnected | Binance bağlantısı 5 dk kopuk |
 | NoRowsInserted | 15 dk boyunca Postgres'e hiç veri yazılmadı |
-| ClockSkew | Sunucu saati Binance'ten 30 sn'den fazla geri |
+| ClockSkew | Sunucu saati Binance ile 30 sn'den fazla uyuşmuyor |
+| SymbolStale | Diğerleri akarken bir sembolden 1 saati aşkın veri gelmiyor |
+| SmokeTestFailed | Saatlik kontrol hata buldu (aşağıdaki cron) |
 | ConsumerLagHigh | 5 dk boyunca 10.000'den fazla bekleyen mesaj |
 | DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
 | MessagesDropped | Kafka'ya ya da DLQ'ya yazılamayıp kaybolan mesaj var |
@@ -225,6 +227,13 @@ docker compose start consumer airflow
 
 ```bash
 bash scripts/smoke_test.sh
+```
+
+Saatte bir kendiliğinden çalışıp sorun bulursa alarm göndermesi için `crontab -e` ile ekle
+(Airflow zamanlayıcısı, mumlar ve yedek yaşı gibi Prometheus'un göremediği şeyleri de yakalar):
+
+```bash
+41 * * * * cd /path/to/Data_Platform && bash scripts/smoke_test.sh --alert > backups/smoke.log 2>&1
 ```
 
 Kod kontrolleri:
