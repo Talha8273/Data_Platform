@@ -296,11 +296,11 @@ services:
         /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
         && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
     environment:
-      SMTP_SMARTHOST: "${SMTP_SMARTHOST:?.env icinde SMTP_SMARTHOST tanimla}"
-      SMTP_FROM: "${SMTP_FROM:?.env icinde SMTP_FROM tanimla}"
+      SMTP_SMARTHOST: "${SMTP_SMARTHOST:-localhost:25}"
+      SMTP_FROM: "${SMTP_FROM:-alertmanager@localhost}"
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-true}"
-      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:?.env icinde ALERT_EMAIL_TO tanimla}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:-root@localhost}"
     volumes:
       - ./config/alertmanager:/etc/alertmanager:ro
       - alertmanager_data:/alertmanager
