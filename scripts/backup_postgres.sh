@@ -18,7 +18,15 @@ CONTAINER="${CONTAINER:-dp-postgres}"
 mkdir -p "$BACKUP_DIR"
 file="$BACKUP_DIR/postgres_$(date -u +%Y%m%dT%H%M%SZ).dump"
 tmp="$file.part"
-trap 'rm -f "$tmp"' EXIT   # hata olursa yarim dosya kalmasin
+cleanup() {
+  rc=$?
+  rm -f "$tmp"   # hata olursa yarim dosya kalmasin
+  if [ "$rc" -ne 0 ]; then   # gece cron'da sessizce basarisiz olmasin: Alertmanager e-posta atar
+    curl -s -m 10 -H 'Content-Type: application/json' "${ALERTMANAGER_URL:-http://127.0.0.1:9093}/api/v2/alerts" -d \
+      "[{\"labels\":{\"alertname\":\"BackupFailed\",\"severity\":\"critical\"},\"annotations\":{\"summary\":\"Postgres yedegi alinamadi\",\"description\":\"Sunucuda backups/backup.log dosyasina bak.\"},\"endsAt\":\"$(date -u -d '+12 hours' +%FT%TZ)\"}]" >/dev/null || true
+  fi
+}
+trap cleanup EXIT
 
 # Tek tirnak bilerek: $(cat ...) host'ta degil container icinde calisir.
 docker exec "$CONTAINER" sh -c \

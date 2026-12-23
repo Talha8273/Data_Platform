@@ -36,6 +36,7 @@ config/
 dags/                     Airflow DAG'leri (mumlar: market_candles_1m, 7 gün saklama: market_retention)
 scripts/check_platform.py tutarlılık kontrolü (CI'da da çalışır)
 scripts/backup_postgres.sh günlük Postgres yedeği
+scripts/smoke_test.sh     çalışan sistemin sağlık kontrolü
 ```
 
 ## İsimlendirme kuralı
@@ -129,6 +130,7 @@ sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir 
 | DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
 | MessagesDropped | Kafka'ya ya da DLQ'ya yazılamayıp kaybolan mesaj var |
 | AirflowDown | Airflow 15 dk'dır çalışmıyor (mum ve eski veri silme durur) |
+| BackupFailed | Gece yedeği alınamadı (yedek betiği gönderir) |
 | DiskAlmostFull | Sunucu diski %80'i geçti |
 | ContainerMemoryWillFillIn2Hours | Bir container 2 saat içinde RAM sınırına ulaşacak |
 
@@ -208,6 +210,14 @@ docker compose start consumer airflow
 ```
 
 ## Doğrulama
+
+Çalışan sistemi baştan sona kontrol et (hiçbir şeyi değiştirmez):
+
+```bash
+bash scripts/smoke_test.sh
+```
+
+Kod kontrolleri:
 
 ```bash
 pip install pyyaml && python scripts/check_platform.py   # isimler, yollar, referanslar
