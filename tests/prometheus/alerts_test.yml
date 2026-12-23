@@ -1,0 +1,28 @@
+# promtool test rules tests/prometheus/alerts_test.yml
+rule_files: [../../config/prometheus/alert.rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: yeni acilan container isinirken alarm yok, gercek sizintida var
+    interval: 1m
+    input_series:
+      # acilis: 20 dk'da %40 -> %66, sonra sabit
+      - {series: 'container_memory_working_set_bytes{name="dp-isinan"}', values: '400+13x20 660x200'}
+      - {series: 'container_spec_memory_limit_bytes{name="dp-isinan"}', values: '1000x220'}
+      # sizinti: 3 saatte %50 -> %95
+      - {series: 'container_memory_working_set_bytes{name="dp-sizinti"}', values: '500+2.5x180'}
+      - {series: 'container_spec_memory_limit_bytes{name="dp-sizinti"}', values: '1000x180'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"}) or vector(0)
+        eval_time: 30m
+        exp_samples: [{value: 0}]
+      - expr: count by (name) (ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"})
+        eval_time: 160m
+        exp_samples: [{labels: '{name="dp-sizinti"}', value: 1}]
+  - name: bir servis kapaliyken DLQ alarmi susmaz
+    interval: 1m
+    input_series:
+      - {series: 'consumer_dlq_total{reason="x"}', values: '0+50x20'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="DLQGrowing",alertstate="firing"})
+        eval_time: 15m
+        exp_samples: [{value: 1}]

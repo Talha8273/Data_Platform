@@ -42,11 +42,13 @@ for p in "Grafana 3000/api/health" "Airflow 8080/health" "Alertmanager 9093/-/re
   c=$(http "http://127.0.0.1:${p#* }"); [ "$c" = 200 ] && ok "${p%% *}" || bad "${p%% *} cevap vermiyor ($c)"
 done
 down=$(prom targets | grep -o '"health":"down"' | wc -l); up=$(prom targets | grep -o '"health":"up"' | wc -l)
-[ "$down" = 0 ] && [ "$up" -ge 4 ] && ok "Prometheus $up hedefi okuyor" || bad "Prometheus: $up acik, $down kapali hedef"
-firing=$(prom 'query?query=ALERTS%7Balertstate%3D%22firing%22%7D' | grep -o '"alertname":"[^"]*"' | cut -d'"' -f4 | sort -u | tr '\n' ' ')
+if [ "$up$down" = 00 ]; then note "Prometheus yeni acildi, henuz okuma yapmadi: 1 dk sonra tekrar dene"
+elif [ "$down" = 0 ] && [ "$up" -ge 4 ]; then ok "Prometheus $up hedefi okuyor"; else bad "Prometheus: $up acik, $down kapali hedef"; fi
+firing=$(prom 'query?query=ALERTS%7Balertstate%3D%22firing%22%7D' | grep -oE '"(alertname|name|instance)":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
 [ -z "$firing" ] && ok "calan alarm yok" || bad "calan alarmlar: $firing"
 prom 'query?query=container_last_seen%7Bname%3D%22dp-airflow%22%7D' | grep -q dp-airflow && ok "cAdvisor container adlarini goruyor" || note "cAdvisor container adlarini goremiyor: RAM paneli ve AirflowDown alarmi calismaz"
-grep -qE '^SMTP_SMARTHOST=.+' .env 2>/dev/null && ok "e-posta ayarlari dolu" || note "e-posta ayarlari bos: alarmlar sadece panelde gorunur"
+if grep -qE '^ALERT_EMAIL_TO=.+' .env 2>/dev/null && ! grep -q '^[A-Z_]*=ornek@' .env; then ok "e-posta ayarlari dolu"
+else note "e-posta ayarlari bos ya da ornek adres (ornek@gmail.com): alarmlar sana ulasmaz"; fi
 
 echo "--- Guvenlik"
 [ "$(q "select rolsuper from pg_roles where rolname='market_app'")" = f ] && ok "uygulama rolu superuser degil" || bad "market_app rolu yok ya da superuser"

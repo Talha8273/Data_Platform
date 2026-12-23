@@ -48,7 +48,9 @@ jobs:
           python -m pytest -q tests services/consumer/tests
 
       - name: Alarm Kurallari
-        run: docker run --rm -v "$PWD/config/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.17.0 check config /p/prometheus.yml
+        run: |
+          docker run --rm -v "$PWD/config/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.17.0 check config /p/prometheus.yml
+          docker run --rm -v "$PWD:/r:ro" --entrypoint promtool prom/prometheus:v3.17.0 test rules /r/tests/prometheus/alerts_test.yml
 
       - name: Bagimliliklarda Bilinen Acik Taramasi
         run: |
