@@ -250,9 +250,17 @@ services:
       - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
       - AIRFLOW__CORE__LOAD_EXAMPLES=False
       - DB_HOST=postgres
+      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False   # DAG'ler elle acmadan calissin
+      # admin kullanicisi .env'deki ortak sifreyle olusturulur (sadece kullanici yoksa)
+      - _AIRFLOW_DB_MIGRATE=true
+      - _AIRFLOW_WWW_USER_CREATE=true
+      - _AIRFLOW_WWW_USER_USERNAME=admin
+      - _AIRFLOW_WWW_USER_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
     volumes:
       - ./dags:/opt/airflow/dags
-      - airflow_logs:/opt/airflow/logs   # host klasoru root'a ait olur, airflow (uid 50000) yazamaz
+      # airflow.db (kullanici, DAG durumu) + loglar kalici; host klasoru kullanilmaz
+      # cunku root'a ait olur ve airflow (uid 50000) yazamaz
+      - airflow_home:/opt/airflow
     networks:
       - frontend
       - backend
@@ -318,7 +326,7 @@ services:
     container_name: dp-grafana
     mem_limit: 256m
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?.env icinde GRAFANA_ADMIN_PASSWORD tanimla}
+      - GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -416,7 +424,7 @@ volumes:
   postgres_data:
   alertmanager_data:
   prometheus_data:
-  airflow_logs:
+  airflow_home:
 
 secrets:
   postgres_password:

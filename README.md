@@ -58,7 +58,7 @@ for n in postgres mariadb mongo; do openssl rand -base64 24 > secrets/${n}_passw
 # Alarm e-postası için SMTP şifresi (Gmail'de "Uygulama şifresi"):
 echo 'BURAYA-UYGULAMA-SIFRESI' > secrets/smtp_password.txt
 
-# 2) .env: GRAFANA_ADMIN_PASSWORD ve BIND_ADDR değerlerini düzenle
+# 2) .env: ADMIN_PASSWORD (Grafana + Airflow ortak şifresi) ve BIND_ADDR değerlerini düzenle
 #    (postgres şifresi sadece secrets/postgres_password.txt dosyasındadır)
 cp .env.example .env
 
@@ -84,10 +84,10 @@ Portlar `.env` içindeki `BIND_ADDR` adresinde dinler:
 
 | Arayüz | Adres | Giriş |
 |---|---|---|
-| Grafana | `:3000` | `admin` / `.env` içindeki `GRAFANA_ADMIN_PASSWORD` |
+| Grafana | `:3000` | `admin` / `.env` içindeki `ADMIN_PASSWORD` |
 | Kibana | `:5601` | yok (sadece `--profile analytics-heavy` ile açılır) |
 | Prometheus | `:9090` | yok |
-| Airflow | `:8080` | `admin` / `docker exec dp-airflow cat /opt/airflow/standalone_admin_password.txt` |
+| Airflow | `:8080` | `admin` / `.env` içindeki `ADMIN_PASSWORD` |
 | Kafka UI | `:8081` | yok |
 | Portainer | `:9000` | ilk girişte şifre belirlenir |
 | Alertmanager | `:9093` | yok |
@@ -99,6 +99,19 @@ Kibana'da logları görmek için: Discover → data view oluştur → `filebeat-
 Alternatif: nginx (`:8888`) host adına göre yönlendirir. Bunun için istemcinin `/etc/hosts` dosyasına
 `<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local`
 ekle ve `http://grafana.lab.local:8888` aç.
+
+### Şifre değiştirme
+
+Grafana ve Airflow şifreyi **ilk kurulumda** kaydeder; `.env` değişince kendiliğinden güncellenmez.
+Yeni şifreyi `.env` içindeki `ADMIN_PASSWORD` satırına yazdıktan sonra:
+
+```bash
+docker exec dp-grafana grafana cli admin reset-admin-password 'YENI-SIFRE'
+docker exec dp-airflow airflow users delete -u admin && docker compose up -d --force-recreate airflow
+```
+
+Airflow kullanıcısı, container açılırken `.env`'deki şifreyle yeniden oluşturulur. DAG'ler ve geçmişi
+`airflow_home` volume'ünde durduğu için kaybolmaz.
 
 ## Alarmlar (e-posta)
 
@@ -139,7 +152,7 @@ Bir container sınıra yaklaşırsa `ContainerMemoryWillFillIn2Hours` alarmı ge
 ## Veri saklama ve yedek
 
 **Ham veri:** `market_retention` DAG'i her gün `stock_ticks` tablosundan 7 günden eski satırları siler.
-`candles_1m` (dakikalık mumlar) silinmez. Airflow arayüzünde DAG'i bir kez **unpause** etmeyi unutma.
+`candles_1m` (dakikalık mumlar) silinmez. DAG'ler kurulumda açık başlar.
 
 **Loglar:** her container'ın logu en fazla 3 × 10 MB tutulur (`docker-compose.yml` → `x-logging`).
 
