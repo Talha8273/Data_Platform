@@ -126,6 +126,7 @@ sorun düzelince "RESOLVED" e-postası gelir. Aynı alarm sürerse 4 saatte bir 
 | NoRowsInserted | 15 dk boyunca Postgres'e hiç veri yazılmadı |
 | ConsumerLagHigh | 5 dk boyunca 10.000'den fazla bekleyen mesaj |
 | DLQGrowing | 10 dk içinde 100'den fazla hatalı mesaj |
+| DiskAlmostFull | Sunucu diski %80'i geçti |
 | ContainerMemoryWillFillIn2Hours | Bir container 2 saat içinde RAM sınırına ulaşacak |
 
 **Kurulum:** `.env` içinde `SMTP_SMARTHOST`, `SMTP_FROM`, `SMTP_USER`, `ALERT_EMAIL_TO` değerlerini doldur,
@@ -165,6 +166,11 @@ Bir container sınıra yaklaşırsa `ContainerMemoryWillFillIn2Hours` alarmı ge
 
 **Ham veri:** `market_retention` DAG'i her gün `stock_ticks` tablosundan 7 günden eski satırları siler.
 `candles_1m` (dakikalık mumlar) silinmez. DAG'ler kurulumda açık başlar.
+
+**Kafka:** mesajlar en fazla 1 gün (partition başına 256 MB) tutulur; kalıcı kopya Postgres'tedir.
+
+**Disk ihtiyacı:** saniyede ~45 işlemde `stock_ticks` günde ~0,8 GB büyür, yani 7 günde ~6 GB. Yedekler buna eklenir.
+Disk küçükse yedekleri `KEEP_DAYS=3` ile daha kısa tut.
 
 **Loglar:** her container'ın logu en fazla 3 × 10 MB tutulur (`docker-compose.yml` → `x-logging`).
 

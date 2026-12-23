@@ -98,6 +98,8 @@ services:
           out=$$(rpk topic create "$$t" -p 3 -X brokers=kafka:29092 2>&1)
           echo "$$out"
           echo "$$out" | grep -qE "OK|TOPIC_ALREADY_EXISTS" || exit 1
+          # Veri saniyeler icinde Postgres'e gecer; Kafka diski doldurmasin: 1 gun veya partition basina 256 MB
+          rpk topic alter-config "$$t" --set retention.ms=86400000 --set retention.bytes=268435456 -X brokers=kafka:29092 || exit 1
         done
 
   kafka-ui:

@@ -59,3 +59,15 @@ groups:
     annotations:
       summary: "DLQ'ya cok sayida hatali mesaj gidiyor"
       description: "Son 10 dakikada 100'den fazla mesaj DLQ'ya yonlendirildi; veri formati bozulmus olabilir."
+
+  - alert: DiskAlmostFull
+    # Sunucunun gercek diskleri (5 GB'tan buyuk; snap/shm gibi kucuk baglamalar haric)
+    expr: >
+      max by (device) (container_fs_usage_bytes{id="/", device=~"/dev/.+"}
+      / (container_fs_limit_bytes{id="/", device=~"/dev/.+"} > 5e9)) > 0.80
+    for: 10m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Disk dolmak uzere: {{ $labels.device }} {{ $value | humanizePercentage }}"
+      description: "Disk yuzde 80'i gecti. Dolarsa Postgres ve Kafka durur. Kontrol: df -h / ve docker system df"
