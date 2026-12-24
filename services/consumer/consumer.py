@@ -36,7 +36,7 @@ def _log_throttled(key: str, msg: str, interval: float = 5.0,
         log.log(level, msg)
 
 
-KAFKA_BROKER = os.getenv("KAFKA_BROKER", "kafka-lab:29092")
+KAFKA_BROKER = os.getenv("KAFKA_BROKER", "kafka:29092")
 MAIN_TOPIC = os.getenv("MAIN_TOPIC", "market.trades.live")
 CONSUMER_DLQ_TOPIC = os.getenv("CONSUMER_DLQ_TOPIC", "market.trades.consumer.dlq")
 GROUP_ID = os.getenv("CONSUMER_GROUP_ID", "market-trades-sink")
@@ -76,6 +76,13 @@ _PG_NET_OPTS = dict(
 )
 
 
+def _password(name: str) -> str | None:
+    path = os.getenv(f"{name}_FILE")
+    if path:
+        return Path(path).read_text().strip()
+    return os.getenv(name) or None
+
+
 def _build_conninfo() -> str:
     options = (
         f"-c statement_timeout={STATEMENT_TIMEOUT_MS} "
@@ -85,7 +92,7 @@ def _build_conninfo() -> str:
     if dsn:
         return make_conninfo(
             dsn, connect_timeout=5,
-            application_name="market-consumer", options=options,
+            application_name="dp-consumer", options=options,
             **_PG_NET_OPTS,
         )
     return make_conninfo(
@@ -93,9 +100,9 @@ def _build_conninfo() -> str:
         port=int(os.getenv("POSTGRES_PORT", "5432")),
         dbname=os.getenv("POSTGRES_DB", "market"),
         user=os.getenv("POSTGRES_USER", "postgres"),
-        password=os.getenv("POSTGRES_PASSWORD") or None,
+        password=_password("POSTGRES_PASSWORD"),
         connect_timeout=5,
-        application_name="market-consumer",
+        application_name="dp-consumer",
         options=options,
         **_PG_NET_OPTS,
     )
@@ -373,6 +380,7 @@ class SinkConsumer:
         if self._redis is None:
             self._redis = redis.Redis.from_url(
                 REDIS_URL,
+                password=_password("REDIS_PASSWORD"),
                 socket_timeout=5,
                 socket_connect_timeout=5,
                 socket_keepalive=True,

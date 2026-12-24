@@ -1,4 +1,4 @@
-orjson==3.10.7
+orjson==3.13.0
 confluent-kafka==2.5.3
 psycopg[binary]==3.2.3
 redis==5.1.1

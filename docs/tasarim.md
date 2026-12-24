@@ -1,0 +1,61 @@
+# Tasarım Kararları
+
+## Veri akışı
+
+**En az bir kez teslim, tekrarsız kayıt.** Consumer, Kafka konumunu ancak PostgreSQL ve Redis yazımı tamamlandıktan sonra onaylar. Aynı mesaj yeniden gelirse `(symbol, trade_id)` benzersiz indeksi ikinci kaydı engeller.
+
+**Hatalı mesajlar.** Doğrulamadan geçmeyen mesajlar DLQ topic'ine yazılır. Veritabanının reddettiği satırlar, toplu kayıt ikiye bölünerek ayıklanır; geçerli satırlar kaybolmaz.
+
+**Topic'lerin önceden oluşturulması.** `kafka-init`, topic'leri uygulamalardan önce oluşturur. Kafka verisi 1 gün veya bölüm başına 256 MB ile sınırlıdır; kalıcı kopya PostgreSQL'dedir.
+
+## Mum üretimi
+
+- Her sembol kendi son mumundan 15 dakika geriden başlanarak yeniden hesaplanır. Kesinti sonrası boşluklar bir sonraki çalışmada dolar ve bir sembolün gecikmesi diğerini etkilemez.
+- Tamamlanmamış dakika yazılmaz.
+- Geriye dönük hesap 6 günle sınırlıdır. Ham veri 7 gün saklandığından, silme sınırındaki eksik dakikalar tamamlanmış mumların üzerine yazılamaz.
+
+## Saklama
+
+- `stock_ticks` günde yaklaşık 4 milyon satır büyür. Silme işlemi 50.000 satırlık parçalarla, ayrı transaction'larda yapılır.
+- Silme eşiği sunucu saati ile son işlem zamanının küçük olanına göre hesaplanır. Saatin yanlışlıkla ileri gitmesi canlı veriyi silmez.
+- `event_time` indeksi `CONCURRENTLY` ile oluşturulur; consumer yazmaya devam eder. Yarıda kalmış geçersiz indeks bir sonraki çalışmada yenilenir.
+
+## Ağlar
+
+| Ağ | Amaç | İnternet |
+|---|---|---|
+| `frontend` | Arayüzler ve ters vekil | Var |
+| `backend` | Ingestor, Kafka ve Kafka UI | Var |
+| `monitoring` | Prometheus, Alertmanager, Grafana, cAdvisor | Var |
+| `metrics` | Prometheus'un uygulama metriklerini okuması | Yok |
+| `data` | Veritabanları, Kafka ve consumer | Yok |
+
+## Güvenlik
+
+- Consumer ve Airflow, superuser yerine yalnızca kendi tablolarının sahibi olan `market_app` rolüyle bağlanır. Rol `postgres-init` tarafından kurulur.
+- Servis parolaları `secrets/` altındaki dosyalardan okunur.
+- Tüm container'larda `no-new-privileges` etkindir; çoğunda Linux yetkileri tamamen kaldırılmıştır.
+- Kafka ve ingestor portları `BIND_ADDR` değerinden bağımsız olarak yerel adreste kalır.
+- Portainer, Docker soketi üzerinden sunucuda tam yetkiye sahip olduğundan ayrı bir profildedir.
+- Nginx tanımadığı `Host` başlıklarını reddeder.
+
+## İzleme
+
+- Bellek alarmı, geri kazanılabilir önbelleği saymayan `rss` değerini kullanır ve açılıştaki ısınmayı ayırt etmek için container'ın en az 1 saattir çalışıyor olmasını bekler.
+- `AirflowDown` yalnızca cAdvisor container adlarını okuyabildiğinde değerlendirilir. cAdvisor son değeri zaman damgasıyla yayımladığından alarm yaklaşık 15 dakikada etkinleşir.
+- `DLQGrowing` ve `MessagesDropped`, servislerden biri kapalıyken de hesaplanır.
+- Airflow'un `/health` adresi zamanlayıcı durduğunda da 200 döndürür. Sağlık kontrolü bu nedenle yanıtın içeriğini inceler.
+
+## Kaynaklar
+
+- Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Varsayılan servislerin toplam sınırı yaklaşık 7 GB, tüm profillerle 10,5 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
+- Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
+- Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
+
+## Bilinen sınırlamalar
+
+- Airflow `standalone` kipinde ve SQLite ile çalışır; 2.x imajındaki kütüphane açıkları Airflow 3'e geçişle giderilecektir.
+- Prometheus, Alertmanager, Kibana ve Elasticsearch'te oturum açma yoktur; Kafka iç ağda parolasızdır.
+- Yedekler aynı sunucuda tutulur.
+- Consumer 1 günden uzun kapalı kalırsa Kafka'dan silinen mesajlar geri getirilemez.
+- `orjson 3.13.0` için bildirilen dört açığın düzeltilmiş sürümü yoktur. Uygulama liste serileştirmediği ve `memoryview` okumadığı için ilgili kod yolları kullanılmaz; mesajlar yalnızca Binance'ten TLS ile alınır. İstisnalar `scripts/audit_requirements.sh` dosyasındadır.

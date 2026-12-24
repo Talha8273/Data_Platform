@@ -1,0 +1,68 @@
+rule_files: [../../config/prometheus/alert.rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: Isınan container alarm vermez, bellek sızıntısı verir
+    interval: 1m
+    input_series:
+      - {series: 'container_memory_rss{name="dp-isinan"}', values: '400+13x20 660x200'}
+      - {series: 'container_spec_memory_limit_bytes{name="dp-isinan"}', values: '1000x220'}
+      - {series: 'container_start_time_seconds{name="dp-isinan"}', values: '0x220'}
+      - {series: 'container_memory_rss{name="dp-sizinti"}', values: '500+2.5x180'}
+      - {series: 'container_spec_memory_limit_bytes{name="dp-sizinti"}', values: '1000x180'}
+      - {series: 'container_start_time_seconds{name="dp-sizinti"}', values: '0x180'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"}) or vector(0)
+        eval_time: 30m
+        exp_samples: [{value: 0}]
+      - expr: count by (name) (ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"})
+        eval_time: 160m
+        exp_samples: [{labels: '{name="dp-sizinti"}', value: 1}]
+  - name: Bir servis kapalıyken DLQ alarmı çalışır
+    interval: 1m
+    input_series:
+      - {series: 'consumer_dlq_total{reason="x"}', values: '0+50x20'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="DLQGrowing",alertstate="firing"})
+        eval_time: 15m
+        exp_samples: [{value: 1}]
+  - name: Sunucu saati geri kaldığında alarm verir
+    interval: 1m
+    input_series:
+      - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '1400+60x20'}
+      - {series: 'ws_connected', values: '1x20'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: [{value: 1}]
+  - name: Bellek sınırı olmayan container alarm vermez
+    interval: 1m
+    input_series:
+      - {series: 'container_memory_rss{name="gecici"}', values: '500x180'}
+      - {series: 'container_spec_memory_limit_bytes{name="gecici"}', values: '0x180'}
+      - {series: 'container_start_time_seconds{name="gecici"}', values: '0x180'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ContainerMemoryWillFillIn2Hours",alertstate="firing"}) or vector(0)
+        eval_time: 150m
+        exp_samples: [{value: 0}]
+  - name: Sunucu saati ileri gittiğinde alarm verir, bağlantı koptuğunda vermez
+    interval: 1m
+    input_series:
+      - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '-600+60x20 540x20'}
+      - {series: 'ws_connected', values: '1x20 0x20'}
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: [{value: 1}]
+      - expr: count(ALERTS{alertname="ClockSkew",alertstate="firing"}) or vector(0)
+        eval_time: 35m
+        exp_samples: [{value: 0}]
+  - name: Tek sembol durduğunda alarm verir
+    interval: 1m
+    input_series:
+      - {series: 'market_last_event_timestamp_seconds{symbol="BTCUSDT"}', values: '0+60x240'}
+      - {series: 'market_last_event_timestamp_seconds{symbol="USDTTRY"}', values: '0x240'}
+      - {series: 'ws_connected', values: '1x240'}
+    promql_expr_test:
+      - expr: count by (symbol) (ALERTS{alertname="SymbolStale",alertstate="firing"})
+        eval_time: 200m
+        exp_samples: [{labels: '{symbol="USDTTRY"}', value: 1}]

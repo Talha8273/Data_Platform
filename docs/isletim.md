@@ -1,0 +1,109 @@
+# İşletim Kılavuzu
+
+## Zamanlanmış görevler
+
+Sunucuda `crontab -e` ile eklenir:
+
+```
+17 3 * * * cd /path/to/Data_Platform && bash scripts/backup_postgres.sh >> backups/backup.log 2>&1
+41 * * * * cd /path/to/Data_Platform && bash scripts/smoke_test.sh --alert > backups/smoke.log 2>&1
+```
+
+## Sağlık kontrolü
+
+`scripts/smoke_test.sh` servisleri, veri akışını, arayüzleri, güvenlik ayarlarını ve kaynakları denetler. Sistemde değişiklik yapmaz ve hata varsa 1 koduyla çıkar. `--alert` seçeneği hataları Alertmanager'a iletir.
+
+## Yedek
+
+`scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.
+
+### Yedeği doğrulama
+
+Yedek ayrı bir veritabanına yüklenir; canlı veri etkilenmez:
+
+```bash
+BACKUP=$(ls -t backups/postgres_*.dump | head -1)
+docker exec dp-postgres createdb -U postgres restore_test
+docker exec -i dp-postgres pg_restore -U postgres -d restore_test --no-owner < "$BACKUP"
+docker exec dp-postgres psql -U postgres -d restore_test -c "SELECT count(*) FROM stock_ticks"
+docker exec dp-postgres dropdb -U postgres restore_test
+```
+
+### Geri yükleme
+
+Bu işlem canlı veritabanının üzerine yazar:
+
+```bash
+BACKUP=$(ls -t backups/postgres_*.dump | head -1)
+docker compose stop consumer airflow
+docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner --single-transaction < "$BACKUP"
+docker compose up postgres-init
+docker compose start consumer airflow
+```
+
+## Parola değiştirme
+
+Grafana ve Airflow parolayı ilk kurulumda kaydeder. `.env` dosyasındaki `ADMIN_PASSWORD` değerini değiştirdikten sonra:
+
+```bash
+docker exec dp-grafana grafana cli admin reset-admin-password 'YENI_PAROLA'
+docker exec dp-airflow airflow users delete -u admin
+docker compose up -d --force-recreate airflow kafka-ui
+```
+
+## Alarmlar
+
+| Alarm | Koşul |
+|---|---|
+| ServiceDown | Bir servisin metrikleri 2 dakikadır okunamıyor |
+| IngestorDisconnected | Binance bağlantısı 5 dakikadır kopuk |
+| NoRowsInserted | 15 dakikadır PostgreSQL'e veri yazılmıyor |
+| SymbolStale | Diğerleri akarken bir sembolden en az 1 saattir veri gelmiyor |
+| ConsumerLagHigh | 5 dakikadır 10.000'den fazla mesaj bekliyor |
+| DLQGrowing | 10 dakikada 100'den fazla hatalı mesaj |
+| MessagesDropped | Kafka'ya veya DLQ'ya yazılamayan mesaj var |
+| AirflowDown | Airflow yaklaşık 15 dakikadır çalışmıyor |
+| ClockSkew | Sunucu saati Binance'ten 30 saniyeden fazla farklı |
+| DiskAlmostFull | Disk kullanımı %80'in üzerinde |
+| ContainerMemoryWillFillIn2Hours | Bir container bellek sınırına yaklaşıyor |
+| BackupFailed | Yedek alınamadı |
+| SmokeTestFailed | Saatlik sağlık kontrolü hata buldu |
+
+### E-posta bildirimi
+
+`.env` dosyasındaki SMTP değerlerini doldurun ve parolayı `secrets/smtp_password.txt` dosyasına yazın. Gmail için `smtp.gmail.com:587` adresi ve iki adımlı doğrulama açıkken oluşturulan bir uygulama parolası gerekir. Ardından:
+
+```bash
+docker compose up -d --force-recreate alertmanager
+docker exec dp-alertmanager amtool alert add TestAlarm severity=info --alertmanager.url=http://127.0.0.1:9093
+```
+
+## Sunucu saati
+
+Duraklatılan bir sanal makinenin saati geri kalabilir. Veri kaybolmaz, ancak mumlar gecikir. `chrony` büyük farkları varsayılan olarak yalnızca açılışta düzeltir; sürekli düzeltmesi için:
+
+```bash
+echo 'makestep 1 -1' | sudo tee /etc/chrony/conf.d/makestep.conf
+sudo systemctl restart chrony
+sudo chronyc makestep
+```
+
+## Disk kullanımı
+
+Saniyede yaklaşık 45 işlemde `stock_ticks` günde 0,8 GB, 7 günde yaklaşık 6 GB yer kaplar. Container günlükleri 3 × 10 MB ile sınırlıdır.
+
+## Nginx üzerinden erişim
+
+Nginx 8888 portunda ana makine adına göre yönlendirir. İstemcinin `hosts` dosyasına şu satır eklenir:
+
+```
+<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local
+```
+
+## cAdvisor
+
+Container adları `/run/containerd/containerd.sock` üzerinden okunur. Bellek paneli boşsa:
+
+```bash
+docker logs dp-cadvisor 2>&1 | grep "docker container factory"
+```

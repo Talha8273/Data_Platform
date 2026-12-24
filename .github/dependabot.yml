@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories: ["/services/ingestor", "/services/consumer"]
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories: ["/services/ingestor", "/services/consumer"]
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

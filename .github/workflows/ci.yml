@@ -1,31 +1,64 @@
-name: Data Platform CI Pipeline
+name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
-    
+
+    services:
+      postgres:
+        image: postgres:15.20
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v3
+      - name: Depoyu al
+        uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Python kurulumu
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: "3.11"
 
-      - name: Python Sözdizimi Kontrolü (Linting)
-        run: |
-          pip install flake8
-          # Sadece kritik hataları yakala (Crash edebilecek hatalar)
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Araçları kur
+        run: pip install flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt
 
-      - name: Docker Compose Doğrulaması (Dry-Run Build)
+      - name: Kod biçimi
+        run: flake8 .
+
+      - name: Platform tutarlılığı
+        run: python scripts/check_platform.py
+
+      - name: Testler
+        env:
+          PG_TEST_DSN: host=localhost user=postgres password=ci dbname=postgres
+        run: python -m pytest -q tests services/consumer/tests
+
+      - name: Alarm kuralları
         run: |
-          # Bulutta imajların sorunsuz derlenip derlenmediğini test et
-          docker compose build
+          promtool() { docker run --rm -v "$PWD:/repo:ro" --entrypoint promtool prom/prometheus:v3.17.0 "$@"; }
+          promtool check config /repo/config/prometheus/prometheus.yml
+          promtool test rules /repo/tests/prometheus/alerts_test.yml
+
+      - name: Bağımlılık güvenliği
+        run: bash scripts/audit_requirements.sh
+
+      - name: Compose doğrulaması ve imaj derlemesi
+        run: |
+          sed 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=ci-only/' .env.example > .env
+          mkdir -p secrets
+          for name in postgres market_db redis mariadb mongo smtp; do
+            echo ci > "secrets/${name}_password.txt"
+          done
+          docker compose --profile "*" config -q
+          docker compose build --pull
