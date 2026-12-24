@@ -1,5 +1,5 @@
 orjson==3.13.0
-confluent-kafka==2.5.3
+confluent-kafka==2.16.2
 psycopg[binary]==3.2.3
 redis==5.1.1
 prometheus-client==0.21.0
