@@ -422,7 +422,7 @@ services:
 
   mariadb:
     <<: *defaults
-    image: mariadb:10.11.20
+    image: mariadb:13.1.2
     container_name: dp-mariadb
     profiles: [analytics-heavy]
     restart: always
