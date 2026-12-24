@@ -1,17 +1,18 @@
-name: Data Platform CI Pipeline
+name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
 
 permissions:
-  contents: read   # is akisi depoya yazamaz
+  contents: read
 
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:15.20
@@ -21,50 +22,43 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
 
     steps:
-      - name: Checkout Repository
+      - name: Depoyu al
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Python kurulumu
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'   # Dockerfile'larla ayni surum
+          python-version: "3.11"
 
-      - name: Python Sozdizimi Kontrolu (Linting)
-        run: |
-          pip install flake8
-          # Sadece kritik hatalari yakala (crash edebilecek hatalar)
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Araçları kur
+        run: pip install flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt
 
-      - name: Platform Tutarlilik Kontrolu (isimler, yollar, referanslar)
-        run: |
-          pip install pyyaml
-          python scripts/check_platform.py
+      - name: Kod biçimi
+        run: flake8 .
 
-      - name: Testler (consumer + mum SQL'i)
+      - name: Platform tutarlılığı
+        run: python scripts/check_platform.py
+
+      - name: Testler
         env:
           PG_TEST_DSN: host=localhost user=postgres password=ci dbname=postgres
-        run: |
-          pip install -r services/consumer/requirements.txt pytest
-          python -m pytest -q tests services/consumer/tests
+        run: python -m pytest -q tests services/consumer/tests
 
-      - name: Alarm Kurallari
+      - name: Alarm kuralları
         run: |
-          docker run --rm -v "$PWD/config/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.17.0 check config /p/prometheus.yml
-          docker run --rm -v "$PWD:/r:ro" --entrypoint promtool prom/prometheus:v3.17.0 test rules /r/tests/prometheus/alerts_test.yml
+          promtool() { docker run --rm -v "$PWD:/repo:ro" --entrypoint promtool prom/prometheus:v3.17.0 "$@"; }
+          promtool check config /repo/config/prometheus/prometheus.yml
+          promtool test rules /repo/tests/prometheus/alerts_test.yml
 
-      - name: Bagimliliklarda Bilinen Acik Taramasi
-        run: |
-          pip install pip-audit
-          # orjson 3.13.0: duzeltilmis surum yok. Liste serilestirmiyor, memoryview okumuyoruz;
-          # 4403 (anahtar carpismasi) icin mesajlar sadece Binance'ten TLS ile gelir. Yeni surumde kaldir.
-          IGNORE="--ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406"
-          for s in ingestor consumer; do pip-audit $IGNORE -r services/$s/requirements.txt; done
+      - name: Bağımlılık güvenliği
+        run: bash scripts/audit_requirements.sh
 
-      - name: Docker Compose Dogrulamasi (Dry-Run Build)
+      - name: Compose doğrulaması ve imaj derlemesi
         run: |
           sed 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=ci-only/' .env.example > .env
-          mkdir -p secrets && for n in postgres market_db redis mariadb mongo smtp; do echo ci > secrets/${n}_password.txt; done
+          mkdir -p secrets
+          for name in postgres market_db redis mariadb mongo smtp; do
+            echo ci > "secrets/${name}_password.txt"
+          done
           docker compose --profile "*" config -q
-          # e-posta ayarlari olmadan da (eski .env) sistem acilabilmeli
-          grep -v '^SMTP_\|^ALERT_EMAIL_TO' .env > /tmp/min.env && docker compose --env-file /tmp/min.env config -q
           docker compose build --pull

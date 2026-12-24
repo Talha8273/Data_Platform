@@ -1,58 +1,84 @@
-x-logging: &default-logging
-  driver: json-file
-  options:
-    max-size: "10m"
-    max-file: "3"
+x-defaults: &defaults
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  security_opt:
+    - no-new-privileges:true
 
 services:
-  nginx:
-    logging: *default-logging
-    image: nginx:1.31.11-alpine
-    container_name: dp-nginx
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      - NET_BIND_SERVICE
-    mem_limit: 64m
-    restart: unless-stopped
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:8888:80"
-    volumes:
-      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    networks:
-      - frontend
-
-  portainer:
-    logging: *default-logging
-    image: portainer/portainer-ce:2.45.6
-    container_name: dp-portainer
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 128m
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:9000:9000"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock   # sunucuda root yetkisi demek
-      - portainer_data:/data
-    networks:
-      - frontend
+  postgres:
+    <<: *defaults
+    image: postgres:15.20
+    container_name: dp-postgres
     restart: always
-    profiles: ["admin-tools"]   # varsayilan kapali; ilk acilista hemen sifre belirle
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: postgres
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  postgres-init:
+    <<: *defaults
+    image: postgres:15.20
+    container_name: dp-postgres-init
+    restart: "no"
+    user: postgres
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - PGPASSWORD="$$(cat /run/secrets/postgres_password)" exec psql -h postgres -U postgres -d postgres -v ON_ERROR_STOP=1 -qf /app_role.sql
+    secrets:
+      - postgres_password
+      - market_db_password
+    volumes:
+      - ./config/postgres/app_role.sql:/app_role.sql:ro
+    networks:
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cap_drop: [ALL]
+    mem_limit: 128m
+
+  redis:
+    <<: *defaults
+    image: redis:8.12.2-alpine
+    container_name: dp-redis
+    restart: always
+    user: redis
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - exec redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru --requirepass "$$(cat /run/secrets/redis_password)"
+    secrets:
+      - redis_password
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    cap_drop: [ALL]
+    mem_limit: 128m
 
   kafka:
-    logging: *default-logging
+    <<: *defaults
     image: redpandadata/redpanda:v26.3.2
     container_name: dp-kafka
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 1g
+    restart: always
     command:
       - redpanda
       - start
@@ -62,237 +88,91 @@ services:
       - --overprovisioned
       - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
       - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
-      # sifresiz yonetim API'leri sadece container icinden
       - --pandaproxy-addr 127.0.0.1:8082
       - --schema-registry-addr 127.0.0.1:8081
       - --set redpanda.admin=[{"address":"127.0.0.1","port":9644}]
     volumes:
       - kafka_data:/var/lib/redpanda/data
     ports:
-      - "127.0.0.1:9092:9092"   # sifresiz: BIND_ADDR ile disari acilmaz
+      - "127.0.0.1:9092:9092"
     networks:
       - backend
       - data
-    restart: always
+    cap_drop: [ALL]
+    mem_limit: 1g
 
   kafka-init:
-    logging: *default-logging
-    # Topic'leri acikca olusturur; consumer abone olunca topic yoksa akis baslamaz.
+    <<: *defaults
     image: redpandadata/redpanda:v26.3.2
     container_name: dp-kafka-init
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 128m
-    depends_on:
-      - kafka
-    networks:
-      - backend
     restart: "no"
-    entrypoint: ["/bin/bash", "-c"]
-    command:
-      - |
-        until rpk cluster info -X brokers=kafka:29092 >/dev/null 2>&1; do sleep 2; done
-        for t in market.trades.live market.trades.dlq market.trades.consumer.dlq; do
-          out=$$(rpk topic create "$$t" -p 3 -X brokers=kafka:29092 2>&1)
-          echo "$$out"
-          echo "$$out" | grep -qE "OK|TOPIC_ALREADY_EXISTS" || exit 1
-          # Veri saniyeler icinde Postgres'e gecer; Kafka diski doldurmasin: 1 gun veya partition basina 256 MB
-          rpk topic alter-config "$$t" --set retention.ms=86400000 --set retention.bytes=268435456 -X brokers=kafka:29092 || exit 1
-        done
-
-  kafka-ui:
-    logging: *default-logging
-    image: kafbat/kafka-ui:v1.5.1
-    container_name: dp-kafka-ui
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 512m
-    environment:
-      - AUTH_TYPE=LOGIN_FORM
-      - SPRING_SECURITY_USER_NAME=admin
-      - SPRING_SECURITY_USER_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
-      - KAFKA_CLUSTERS_0_READONLY=true
-      - KAFKA_CLUSTERS_0_NAME=Lab-Cluster
-      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:8081:8080"
+    entrypoint: ["/bin/bash", "/scripts/create_topics.sh"]
+    volumes:
+      - ./config/kafka:/scripts:ro
     networks:
-      - frontend
       - backend
     depends_on:
       - kafka
-    restart: always
-
-  postgres:
-    logging: *default-logging
-    image: postgres:15.20
-    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
-    container_name: dp-postgres
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 512m
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-      POSTGRES_DB: postgres
-    networks:
-      - data
-    secrets:
-      - postgres_password
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: always
-
-  postgres-init:
-    logging: *default-logging
-    # Uygulamalar superuser yerine yetkisi sinirli market_app rolunu kullanir. Her 'up'ta guvenle tekrar calisir.
-    image: postgres:15.20
-    container_name: dp-postgres-init
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    user: postgres
+    cap_drop: [ALL]
     mem_limit: 128m
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - data
-    secrets:
-      - postgres_password
-      - market_db_password
-    volumes:
-      - ./config/postgres/app_role.sql:/app_role.sql:ro
-    restart: "no"
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - PGPASSWORD="$$(cat /run/secrets/postgres_password)" exec psql -h postgres -U postgres -d postgres -v ON_ERROR_STOP=1 -qf /app_role.sql
-
-  redis:
-    logging: *default-logging
-    image: redis:8.12.2-alpine
-    user: redis
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - exec redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru --requirepass "$$(cat /run/secrets/redis_password)"
-    secrets:
-      - redis_password
-    container_name: dp-redis
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 128m
-    networks:
-      - data
-    healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: always
-
-  mongodb:
-    logging: *default-logging
-    image: mongo:6.0.28
-    container_name: dp-mongodb
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 512m
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
-    networks:
-      - data
-    secrets:
-      - mongo_password
-    restart: always
-    volumes:
-      - mongo_data:/data/db
-    profiles: ["analytics-heavy"]
-
-  mariadb:
-    logging: *default-logging
-    image: mariadb:10.11.20
-    container_name: dp-mariadb
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 384m
-    environment:
-      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
-      MARIADB_DATABASE: okul_sistemi
-    networks:
-      - data
-    secrets:
-      - mariadb_password
-    restart: always
-    volumes:
-      - mariadb_data:/var/lib/mysql
-    profiles: ["analytics-heavy"]
 
   ingestor:
-    logging: *default-logging
+    <<: *defaults
     build: ./services/ingestor
     container_name: dp-ingestor
-    mem_limit: 256m
-    mem_reservation: 128m
-    cpus: "0.5"
+    restart: unless-stopped
     init: true
-    read_only: true
-    tmpfs:
-      - /tmp:size=16M,mode=1777
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    stop_grace_period: 25s
     environment:
-      KAFKA_BROKER: "kafka:29092"
-      MAIN_TOPIC: "market.trades.live"
-      DLQ_TOPIC: "market.trades.dlq"
+      KAFKA_BROKER: kafka:29092
+      MAIN_TOPIC: market.trades.live
+      DLQ_TOPIC: market.trades.dlq
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - backend
+      - metrics
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 30s
-    depends_on:
-      kafka-init:
-        condition: service_completed_successfully
-    networks:
-      - backend
-      - metrics
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8000:8000"   # BIND_ADDR ile disari acilmaz
-
-  consumer:
-    logging: *default-logging
-    build: ./services/consumer
-    container_name: dp-consumer
-    mem_limit: 256m
-    mem_reservation: 128m
-    cpus: "0.5"
-    init: true
+    stop_grace_period: 25s
     read_only: true
     tmpfs:
       - /tmp:size=16M,mode=1777
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    stop_grace_period: 30s
+    cap_drop: [ALL]
+    cpus: "0.5"
+    mem_limit: 256m
+    mem_reservation: 128m
+
+  consumer:
+    <<: *defaults
+    build: ./services/consumer
+    container_name: dp-consumer
     restart: unless-stopped
+    init: true
+    environment:
+      KAFKA_BROKER: kafka:29092
+      MAIN_TOPIC: market.trades.live
+      CONSUMER_DLQ_TOPIC: market.trades.consumer.dlq
+      CONSUMER_GROUP_ID: market-trades-sink
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_USER: market_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/market_db_password
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      PYTHONUNBUFFERED: "1"
+    secrets:
+      - market_db_password
+      - redis_password
+    networks:
+      - data
+      - metrics
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -300,73 +180,52 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-    secrets:
-      - market_db_password
-      - redis_password
-    networks:
-      - data
-      - metrics
-    environment:
-      KAFKA_BROKER: "kafka:29092"
-      MAIN_TOPIC: "market.trades.live"
-      CONSUMER_DLQ_TOPIC: "market.trades.consumer.dlq"
-      CONSUMER_GROUP_ID: "market-trades-sink"
-      POSTGRES_HOST: "postgres"
-      POSTGRES_DB: "postgres"
-      POSTGRES_USER: "market_app"
-      POSTGRES_PASSWORD_FILE: /run/secrets/market_db_password
-      REDIS_URL: "redis://redis:6379/0"
-      REDIS_PASSWORD_FILE: /run/secrets/redis_password
-      PYTHONUNBUFFERED: "1"
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16M,mode=1777
+    cap_drop: [ALL]
+    cpus: "0.5"
+    mem_limit: 256m
+    mem_reservation: 128m
 
   airflow:
-    logging: *default-logging
+    <<: *defaults
     image: apache/airflow:2.11.2-python3.11
     container_name: dp-airflow
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 2560m
     restart: always
+    command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver*.pid && exec airflow standalone"]
     environment:
-      - AIRFLOW__CORE__EXECUTOR=SequentialExecutor
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - AIRFLOW__WEBSERVER__WORKERS=1   # varsayilan 4; sayfa acildikca her biri ~250 MB yiyor
-      - AIRFLOW__SCHEDULER__PARSING_PROCESSES=1
-      - DB_HOST=postgres
-      - DB_USER=market_app
-      - DB_PASSWORD_FILE=/run/secrets/market_db_password
-      - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False   # DAG'ler elle acmadan calissin
-      # admin kullanicisi .env'deki ortak sifreyle olusturulur (sadece kullanici yoksa)
-      - _AIRFLOW_DB_MIGRATE=true
-      - _AIRFLOW_WWW_USER_CREATE=true
-      - _AIRFLOW_WWW_USER_USERNAME=admin
-      - _AIRFLOW_WWW_USER_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      DB_HOST: postgres
+      DB_USER: market_app
+      DB_PASSWORD_FILE: /run/secrets/market_db_password
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'False'
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: "${ADMIN_PASSWORD:?.env içinde ADMIN_PASSWORD tanımlanmalı}"
+    secrets:
+      - market_db_password
     volumes:
       - ./dags:/opt/airflow/dags:ro
-      # airflow.db (kullanici, DAG durumu) + loglar kalici; host klasoru kullanilmaz
-      # cunku root'a ait olur ve airflow (uid 50000) yazamaz
       - airflow_home:/opt/airflow
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     networks:
       - frontend
       - data
-    secrets:
-      - market_db_password
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:8080:8080"
-    # Kalici klasorde kalan eski pid dosyasi, yeniden baslatmada web arayuzunun acilmasini engelliyor
-    command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver*.pid && exec airflow standalone"]
+    cap_drop: [ALL]
+    mem_limit: 2560m
 
   prometheus:
-    logging: *default-logging
+    <<: *defaults
     image: prom/prometheus:v3.17.0
     container_name: dp-prometheus
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 512m
+    restart: always
     volumes:
       - ./config/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
@@ -376,56 +235,40 @@ services:
       - monitoring
       - metrics
       - frontend
-    restart: always
+    cap_drop: [ALL]
+    mem_limit: 512m
 
   alertmanager:
-    logging: *default-logging
+    <<: *defaults
     image: prom/alertmanager:v0.35.1
     container_name: dp-alertmanager
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 64m
-    # Alertmanager config'te ortam degiskeni acmaz; sablonu .env degerleriyle doldurup baslatir.
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - >
-        sed -e "s|__SMTP_SMARTHOST__|$$SMTP_SMARTHOST|"
-        -e "s|__SMTP_FROM__|$$SMTP_FROM|"
-        -e "s|__SMTP_USER__|$$SMTP_USER|"
-        -e "s|__SMTP_REQUIRE_TLS__|$$SMTP_REQUIRE_TLS|"
-        -e "s|__ALERT_EMAIL_TO__|$$ALERT_EMAIL_TO|"
-        /etc/alertmanager/alertmanager.yml.tmpl > /tmp/alertmanager.yml
-        && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
+    restart: always
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
     environment:
       SMTP_SMARTHOST: "${SMTP_SMARTHOST:-localhost:25}"
       SMTP_FROM: "${SMTP_FROM:-alertmanager@localhost}"
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-true}"
       ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:-root@localhost}"
+    secrets:
+      - smtp_password
     volumes:
       - ./config/alertmanager:/etc/alertmanager:ro
       - alertmanager_data:/alertmanager
-    secrets:
-      - smtp_password
     ports:
       - "${BIND_ADDR:-127.0.0.1}:9093:9093"
     networks:
       - monitoring
-    restart: always
+    cap_drop: [ALL]
+    mem_limit: 64m
 
   grafana:
-    logging: *default-logging
+    <<: *defaults
     image: grafana/grafana:13.4.1
     container_name: dp-grafana
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 512m
+    restart: always
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD:?.env icinde ADMIN_PASSWORD tanimla}
+      GF_SECURITY_ADMIN_PASSWORD: "${ADMIN_PASSWORD:?.env içinde ADMIN_PASSWORD tanımlanmalı}"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -436,17 +279,14 @@ services:
       - monitoring
     depends_on:
       - prometheus
-    restart: always
+    cap_drop: [ALL]
+    mem_limit: 512m
 
   cadvisor:
-    logging: *default-logging
+    <<: *defaults
     image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: dp-cadvisor
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 256m
+    restart: always
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -454,78 +294,157 @@ services:
       - /var/lib/docker/:/var/lib/docker:ro
     networks:
       - monitoring
+    cap_drop: [ALL]
+    mem_limit: 256m
+
+  nginx:
+    <<: *defaults
+    image: nginx:1.31.11-alpine
+    container_name: dp-nginx
+    restart: unless-stopped
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8888:80"
+    networks:
+      - frontend
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
+    mem_limit: 64m
+
+  kafka-ui:
+    <<: *defaults
+    image: kafbat/kafka-ui:v1.5.1
+    container_name: dp-kafka-ui
     restart: always
+    environment:
+      AUTH_TYPE: LOGIN_FORM
+      SPRING_SECURITY_USER_NAME: admin
+      SPRING_SECURITY_USER_PASSWORD: "${ADMIN_PASSWORD:?.env içinde ADMIN_PASSWORD tanımlanmalı}"
+      KAFKA_CLUSTERS_0_READONLY: 'true'
+      KAFKA_CLUSTERS_0_NAME: Lab-Cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:8081:8080"
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - kafka
+    cap_drop: [ALL]
+    mem_limit: 512m
+
+  portainer:
+    <<: *defaults
+    image: portainer/portainer-ce:2.45.6
+    container_name: dp-portainer
+    profiles: [admin-tools]
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:9000:9000"
+    networks:
+      - frontend
+    mem_limit: 128m
 
   elasticsearch:
-    logging: *default-logging
+    <<: *defaults
     image: elasticsearch:8.19.26
     container_name: dp-elasticsearch
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: 1536m
+    profiles: [analytics-heavy]
     restart: unless-stopped
     environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-    networks:
-      - data
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
     volumes:
       - es_data:/usr/share/elasticsearch/data
-    profiles: ["analytics-heavy"]
+    networks:
+      - data
+    mem_limit: 1536m
 
   kibana:
-    logging: *default-logging
+    <<: *defaults
     image: kibana:8.19.26
     container_name: dp-kibana
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 1g
+    profiles: [analytics-heavy]
     restart: unless-stopped
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
     ports:
       - "${BIND_ADDR:-127.0.0.1}:5601:5601"
-    depends_on:
-      - elasticsearch
     networks:
       - frontend
       - data
-    profiles: ["analytics-heavy"]
+    depends_on:
+      - elasticsearch
+    cap_drop: [ALL]
+    mem_limit: 1g
 
   filebeat:
-    logging: *default-logging
+    <<: *defaults
     image: elastic/filebeat:8.19.26
-    command: ["filebeat", "-e", "--strict.perms=false"]
     container_name: dp-filebeat
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    mem_limit: 256m
+    profiles: [analytics-heavy]
     restart: unless-stopped
     user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
     volumes:
       - ./config/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
-    depends_on:
-      - elasticsearch
-      - kibana
     networks:
       - backend
       - data
-    profiles: ["analytics-heavy"]
+    depends_on:
+      - elasticsearch
+      - kibana
+    cap_drop: [ALL]
+    mem_limit: 256m
+
+  mongodb:
+    <<: *defaults
+    image: mongo:6.0.28
+    container_name: dp-mongodb
+    profiles: [analytics-heavy]
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
+    secrets:
+      - mongo_password
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - data
+    mem_limit: 512m
+
+  mariadb:
+    <<: *defaults
+    image: mariadb:10.11.20
+    container_name: dp-mariadb
+    profiles: [analytics-heavy]
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
+      MARIADB_DATABASE: okul_sistemi
+    secrets:
+      - mariadb_password
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - data
+    mem_limit: 384m
 
 networks:
   frontend:
     driver: bridge
   backend:
     driver: bridge
-  monitoring:   # sifresiz izleme servisleri uygulama aglarindan gorunmesin
+  monitoring:
     driver: bridge
-  metrics:   # sadece prometheus <-> ingestor/consumer; internete kapali
+  metrics:
     driver: bridge
     internal: true
   data:
@@ -545,7 +464,7 @@ volumes:
   portainer_data:
 
 secrets:
-  market_db_password:   # uygulama rolu (market_app)
+  market_db_password:
     file: ./secrets/market_db_password.txt
   redis_password:
     file: ./secrets/redis_password.txt

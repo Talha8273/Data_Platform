@@ -1,116 +1,107 @@
 groups:
-- name: predictive_alerts
-  rules:
-  - alert: ContainerMemoryWillFillIn2Hours
-    # RAM %80'i geçmişse VE 2 saat içinde sınırı aşacaksa VE container en az 1 saattir açıksa.
-    # rss: gerektiğinde boşaltılabilen dosya önbelleğini saymaz.
-    expr: >
-      predict_linear(container_memory_rss{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
-      and
-      (container_memory_rss{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.80
-      and
-      (time() - container_start_time_seconds{name!=""}) > 3600
-      and
-      container_spec_memory_limit_bytes{name!=""} > 0
-    for: 5m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Kritik: {{ $labels.name }} konteyneri belleği tükenmek üzere!"
-      description: "Son 1 saatlik tüketim trendine göre {{ $labels.name }} konteyneri 2 saat içinde bellek sınırını (OOM) aşacak."
+  - name: pipeline
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} metriklerine ulaşılamıyor"
+          description: "{{ $labels.job }} / {{ $labels.instance }} hedefi 2 dakikadır okunamıyor; servis durmuş olabilir."
 
-- name: pipeline_alerts
-  rules:
-  - alert: ServiceDown
-    expr: up == 0
-    for: 2m
-    labels:
-      severity: critical
-    annotations:
-      summary: "{{ $labels.instance }} metriklerine ulasilamiyor"
-      description: "Prometheus {{ $labels.job }} / {{ $labels.instance }} hedefini 2 dakikadir okuyamiyor; servis durmus olabilir."
+      - alert: IngestorDisconnected
+        expr: ws_connected == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Binance WebSocket bağlantısı kopuk"
+          description: "Ingestor 5 dakikadır Binance'e bağlı değil; yeni veri gelmiyor."
 
-  - alert: IngestorDisconnected
-    expr: ws_connected == 0
-    for: 5m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Binance WebSocket baglantisi kopuk"
-      description: "Ingestor 5 dakikadir Binance'e bagli degil; yeni veri gelmiyor."
+      - alert: NoRowsInserted
+        expr: increase(consumer_rows_inserted_total[10m]) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL'e yeni veri yazılmıyor"
+          description: "Consumer son 15 dakikadır stock_ticks tablosuna satır yazmadı."
 
-  - alert: NoRowsInserted
-    expr: increase(consumer_rows_inserted_total[10m]) == 0
-    for: 5m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Postgres'e yeni veri yazilmiyor"
-      description: "Consumer son 15 dakikadir stock_ticks tablosuna hic satir yazmadi."
+      - alert: SymbolStale
+        expr: (time() - market_last_event_timestamp_seconds) > 3600 and on() max(ws_connected) == 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.symbol }} için veri gelmiyor"
+          description: "Diğer semboller akarken {{ $labels.symbol }} en az 1 saattir işlem görmedi."
 
-  - alert: ClockSkew
-    # Baglanti acikken son islem zamani sunucu saatine yakin olmali (BTCUSDT saniyede birden sik islem gorur)
-    expr: abs(max(market_last_event_timestamp_seconds) - time()) > 30 and on() max(ws_connected) == 1
-    for: 5m
-    labels:
-      severity: warning
-    annotations:
-      summary: "Sunucu saati Binance ile {{ $value | humanizeDuration }} uyusmuyor"
-      description: "Mumlar gecikir. Duzeltme: README -> Sunucu saati"
+      - alert: ConsumerLagHigh
+        expr: sum(consumer_lag_messages) > 10000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Consumer geride kalıyor ({{ $value }} mesaj)"
+          description: "İşlenmeyi bekleyen mesaj sayısı 5 dakikadır 10.000'in üzerinde."
 
-  - alert: SymbolStale
-    expr: (time() - market_last_event_timestamp_seconds) > 3600 and on() max(ws_connected) == 1
-    for: 1h   # az islem goren pariteler ve yeni acilis icin pay
-    labels:
-      severity: warning
-    annotations:
-      summary: "{{ $labels.symbol }} icin veri gelmiyor"
-      description: "Diger semboller akarken {{ $labels.symbol }} en az 1 saattir islem gormedi; parite kapanmis veya adi degismis olabilir."
+      - alert: DLQGrowing
+        expr: (sum(increase(consumer_dlq_total[10m])) or vector(0)) + (sum(increase(market_dlq_total[10m])) or vector(0)) > 100
+        labels:
+          severity: warning
+        annotations:
+          summary: "DLQ'ya çok sayıda hatalı mesaj gidiyor"
+          description: "Son 10 dakikada 100'den fazla mesaj DLQ'ya yönlendirildi; veri formatı değişmiş olabilir."
 
-  - alert: ConsumerLagHigh
-    expr: sum(consumer_lag_messages) > 10000
-    for: 5m
-    labels:
-      severity: warning
-    annotations:
-      summary: "Consumer geride kaliyor ({{ $value }} mesaj)"
-      description: "Kafka'da islenmeyi bekleyen mesaj sayisi 5 dakikadir 10.000'in uzerinde."
+      - alert: MessagesDropped
+        expr: (sum(increase(consumer_dropped_total[10m])) or vector(0)) + (sum(increase(market_dropped_total[10m])) or vector(0)) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mesaj kaybı var"
+          description: "Son 10 dakikada Kafka'ya veya DLQ'ya yazılamayan mesaj var."
 
-  - alert: DLQGrowing
-    # 'or vector(0)': servislerden biri kapaliyken digerinin alarmi susmasin
-    expr: (sum(increase(consumer_dlq_total[10m])) or vector(0)) + (sum(increase(market_dlq_total[10m])) or vector(0)) > 100
-    labels:
-      severity: warning
-    annotations:
-      summary: "DLQ'ya cok sayida hatali mesaj gidiyor"
-      description: "Son 10 dakikada 100'den fazla mesaj DLQ'ya yonlendirildi; veri formati bozulmus olabilir."
+  - name: infrastructure
+    rules:
+      - alert: AirflowDown
+        expr: >
+          absent(container_last_seen{name="dp-airflow"})
+          and on() count(container_last_seen{name=~"dp-.+"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Airflow çalışmıyor"
+          description: "Mum üretimi ve saklama görevi durdu; disk kullanımı artar."
 
-  - alert: MessagesDropped
-    expr: (sum(increase(consumer_dropped_total[10m])) or vector(0)) + (sum(increase(market_dropped_total[10m])) or vector(0)) > 0
-    labels:
-      severity: warning
-    annotations:
-      summary: "Mesaj kayboluyor"
-      description: "Son 10 dakikada Kafka'ya veya DLQ'ya yazilamayan mesaj var; bu mesajlar geri getirilemez."
+      - alert: ClockSkew
+        expr: abs(max(market_last_event_timestamp_seconds) - time()) > 30 and on() max(ws_connected) == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sunucu saati Binance ile {{ $value | humanizeDuration }} uyuşmuyor"
+          description: "Mumlar gecikebilir. Çözüm: docs/isletim.md, Sunucu saati."
 
-  - alert: AirflowDown
-    # Ikinci kosul: cAdvisor container adlarini okuyamiyorsa yanlis alarm verme
-    expr: absent(container_last_seen{name="dp-airflow"}) and on() count(container_last_seen{name=~"dp-.+"}) > 0
-    for: 10m   # + Prometheus'un son degeri tuttugu 5 dk = ~15 dk
-    labels:
-      severity: warning
-    annotations:
-      summary: "Airflow calismiyor"
-      description: "Mumlar uretilmiyor ve 7 gunluk silme durdu; uzun surerse disk dolar."
+      - alert: DiskAlmostFull
+        expr: max by (device) (container_fs_usage_bytes{id="/", device=~"/dev/.+"} / (container_fs_limit_bytes{id="/", device=~"/dev/.+"} > 5e9)) > 0.80
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk dolmak üzere: {{ $labels.device }} {{ $value | humanizePercentage }}"
+          description: "Disk kullanımı yüzde 80'i geçti."
 
-  - alert: DiskAlmostFull
-    # Sunucunun gercek diskleri (5 GB'tan buyuk; snap/shm gibi kucuk baglamalar haric)
-    expr: >
-      max by (device) (container_fs_usage_bytes{id="/", device=~"/dev/.+"}
-      / (container_fs_limit_bytes{id="/", device=~"/dev/.+"} > 5e9)) > 0.80
-    for: 10m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Disk dolmak uzere: {{ $labels.device }} {{ $value | humanizePercentage }}"
-      description: "Disk yuzde 80'i gecti. Dolarsa Postgres ve Kafka durur. Kontrol: df -h / ve docker system df"
+      - alert: ContainerMemoryWillFillIn2Hours
+        expr: >
+          predict_linear(container_memory_rss{name!=""}[1h], 2 * 3600) > container_spec_memory_limit_bytes{name!=""}
+          and (container_memory_rss{name!=""} / container_spec_memory_limit_bytes{name!=""}) > 0.80
+          and (time() - container_start_time_seconds{name!=""}) > 3600
+          and container_spec_memory_limit_bytes{name!=""} > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.name }} bellek sınırına yaklaşıyor"
+          description: "Son 1 saatlik eğilime göre {{ $labels.name }} 2 saat içinde bellek sınırına ulaşacak."

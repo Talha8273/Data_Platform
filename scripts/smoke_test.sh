@@ -1,87 +1,236 @@
 #!/usr/bin/env bash
-# Calisan platformu bastan sona kontrol eder. Hicbir seyi degistirmez, sifre yazdirmaz.
-# Kullanim (repo kokunden):  bash scripts/smoke_test.sh     Hata varsa cikis kodu 1.
-# Saatlik cron icin:          bash scripts/smoke_test.sh --alert   (hata varsa Alertmanager'a da bildirir)
 set -uo pipefail
 cd "$(dirname "$0")/.."
-fail=0; warn=0; first=""
-# Arayuzler BIND_ADDR'da dinler; 0.0.0.0 ise yerel adresten sor
-H=$(sed -n 's/^BIND_ADDR=//p' .env 2>/dev/null | tail -1); case "$H" in ""|0.0.0.0) H=127.0.0.1;; esac
-ok()   { echo "OK     $1"; }
-bad()  { echo "HATA   $1"; fail=$((fail + 1)); [ -n "$first" ] || first="$1"; }
-note() { echo "UYARI  $1"; warn=$((warn + 1)); }
-num()  { [[ "$1" =~ ^[0-9]+$ ]]; }
-q()    { docker exec dp-postgres psql -U postgres -tAc "$1" 2>/dev/null; }
-prom() { curl -s -m 10 "http://$H:9090/api/v1/$1"; }
-http() { curl -s -m 10 -o /dev/null -w '%{http_code}' "$1"; }
+source scripts/lib/common.sh
 
-echo "Surum: $(git log --oneline -1 2>/dev/null)"
+SERVICES=(postgres redis kafka ingestor consumer airflow prometheus alertmanager grafana cadvisor)
+INIT_SERVICES=(kafka-init postgres-init)
+REFERENCE_SYMBOL="BTCUSDT"
+EXPECTED_TARGETS=4
+MAX_TICK_AGE=120
+MAX_CLOCK_SKEW=5
+MAX_CANDLE_AGE=900
+MAX_BACKUP_AGE_MINUTES=1560
+MAX_DISK_PERCENT=80
+MIN_FREE_MEMORY_MB=500
+BACKUP_DIR="${BACKUP_DIR:-./backups}"
 
-echo "--- Servisler"
-for s in kafka postgres redis ingestor consumer prometheus grafana alertmanager cadvisor airflow; do
-  st=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}} {{.RestartCount}} {{.State.OOMKilled}}' "dp-$s" 2>/dev/null) || { bad "$s: container yok"; continue; }
-  read -r state rest <<<"$st"
-  if [[ "$state" != running || "$rest" == unhealthy* ]]; then bad "$s: $st"
-  elif [[ "$rest" == *true ]]; then bad "$s: bellek yetmedigi icin kapatilmis (OOM)"
-  elif [[ "$rest" == starting* ]]; then note "$s: henuz aciliyor, 1-2 dk sonra tekrar dene"
-  else ok "$s"; fi
-done
-for s in kafka-init postgres-init; do
-  st=$(docker inspect -f '{{.State.Status}}{{.State.ExitCode}}' "dp-$s" 2>/dev/null)
-  case "$st" in
-    exited0) ok "$s tamamlandi" ;;
-    "") note "$s container'i silinmis (docker prune?); isi bitmisti, sorun degil" ;;
-    *) bad "$s basarisiz: docker logs dp-$s" ;;
-  esac
-done
+ALERT_MODE=false
+[ "${1:-}" = "--alert" ] && ALERT_MODE=true
 
-echo "--- Veri akisi"
-age=$(q "select coalesce(extract(epoch from now() - max(event_time))::int, 999999) from stock_ticks where symbol='BTCUSDT'")
-if [[ "$age" =~ ^-[0-9]+$ ]] && [ "$age" -lt -5 ]; then bad "sunucu saati ${age#-} sn geri (veri akiyor ama mumlar gecikir): README -> Sunucu saati"
-elif [[ "$age" =~ ^-?[0-9]+$ ]] && [ "$age" -lt 120 ]; then ok "Postgres'e canli veri geliyor (son BTCUSDT islemi ${age} sn once)"; else bad "Postgres'e yeni veri gelmiyor (son kayit: ${age:-okunamadi} sn)"; fi
-age=$(q "select coalesce(extract(epoch from now() - max(bucket))::int, 999999) from candles_1m")
-if num "$age" && [ "$age" -lt 900 ]; then ok "mumlar guncel (son mum ${age} sn once)"; else bad "mumlar guncel degil (${age:-okunamadi} sn); ilk kurulumda 10 dk bekle"; fi
-gaps=$(q "select count(*) from (select bucket - lag(bucket) over (order by bucket) d from candles_1m where symbol='BTCUSDT' and bucket > now() - interval '6 hours') x where d > interval '1 minute'")
-[ "$gaps" = 0 ] && ok "BTCUSDT mumlarinda son 6 saatte bosluk yok" || note "BTCUSDT mumlarinda son 6 saatte ${gaps:-?} bosluk var (sistem kapaliysa normal)"
-n=$(docker exec dp-redis sh -c 'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli hlen market:latest:prices' 2>/dev/null)
-num "$n" && [ "$n" -gt 0 ] && ok "Redis'te son fiyat var ($n sembol)" || bad "Redis'te fiyat yok"
+HOST=$(ui_host)
+errors=0
+warnings=0
+first_error=""
 
-echo "--- Arayuzler ve izleme"
-for p in "Grafana 3000/api/health" "Alertmanager 9093/-/ready" "Prometheus 9090/-/ready"; do
-  c=$(http "http://$H:${p#* }"); [ "$c" = 200 ] && ok "${p%% *}" || bad "${p%% *} cevap vermiyor ($c)"
-done
-# Airflow, zamanlayici cokse bile 200 doner; govdeye bakmak gerekir
-curl -s -m 10 "http://$H:8080/health" | grep -oE '"scheduler": *\{[^}]*' | grep -q '"healthy"' && ok "Airflow zamanlayici" || bad "Airflow zamanlayici calismiyor (mumlar ve eski veri silme durur)"
-t=$(prom targets); n() { grep -o "\"health\":\"$1\"" <<<"$t" | wc -l; }
-up=$(n up); down=$(n down); new=$(n unknown)
-if [ "$down" -gt 0 ]; then bad "Prometheus: $up acik, $down kapali hedef"
-elif [ "$up" -ge 4 ] && [ "$new" = 0 ]; then ok "Prometheus $up hedefi okuyor"
-elif [ $(($(date +%s) - $(date -d "$(docker inspect -f '{{.State.StartedAt}}' dp-prometheus 2>/dev/null)" +%s))) -lt 60 ]; then note "Prometheus yeni acildi, hedefleri okuyor: 1 dk sonra tekrar dene"
-else bad "Prometheus sadece $up hedef goruyor (4 olmali)"; fi
-[ "${1:-}" = --alert ] && firing="" || firing=$(prom 'query?query=ALERTS%7Balertstate%3D%22firing%22%7D' | grep -oE '"(alertname|name|instance)":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
-[ -z "$firing" ] && ok "calan alarm yok" || bad "calan alarmlar: $firing"
-prom 'query?query=container_last_seen%7Bname%3D%22dp-airflow%22%7D' | grep -q dp-airflow && ok "cAdvisor container adlarini goruyor" || note "cAdvisor container adlarini goremiyor: RAM paneli ve AirflowDown alarmi calismaz"
-if grep -qE '^ALERT_EMAIL_TO=.+' .env 2>/dev/null && ! grep -q '^[A-Z_]*=ornek@' .env; then ok "e-posta ayarlari dolu"
-else note "e-posta ayarlari bos ya da ornek adres (ornek@gmail.com): alarmlar sana ulasmaz"; fi
+section() { printf '\n%s\n' "$1"; }
+pass() { echo "OK     $1"; }
+warn() { echo "UYARI  $1"; warnings=$((warnings + 1)); }
+fail() {
+  echo "HATA   $1"
+  errors=$((errors + 1))
+  first_error=${first_error:-$1}
+}
 
-echo "--- Guvenlik"
-[ "$(q "select rolsuper from pg_roles where rolname='market_app'")" = f ] && ok "uygulama rolu superuser degil" || bad "market_app rolu yok ya da superuser"
-open=$(docker ps -q --filter name=dp- | xargs -r docker inspect -f '{{.Name}}{{range .NetworkSettings.Ports}}{{range .}} {{.HostIp}}{{end}}{{end}}' | awk '{for (i = 2; i <= NF; i++) if ($i != "127.0.0.1" && $i != "::1") {print $1; next}}' | tr -d / | tr '\n' ' ')
-[ -z "$open" ] && ok "portlar sadece sunucuya acik" || note "aga acik portlar: $open"
-[ "$(stat -c %a .env 2>/dev/null)" = 600 ] && [ "$(stat -c %a secrets 2>/dev/null)" = 700 ] && ok ".env ve secrets izinleri" || bad "izinler: chmod 600 .env; chmod 700 secrets"
-docker ps --format '{{.Names}}' | grep -q '^dp-portainer$' && note "Portainer acik: isin bitince kapat"
+is_integer() { [[ "$1" =~ ^-?[0-9]+$ ]]; }
+query_db() { docker exec dp-postgres psql -U postgres -tAc "$1" 2>/dev/null; }
+query_prometheus() { curl -s -m 10 -G "http://$HOST:9090/api/v1/query" --data-urlencode "query=$1"; }
+http_status() { curl -s -m 10 -o /dev/null -w '%{http_code}' "http://$HOST:$1"; }
+container_state() { docker inspect -f "$1" "dp-$2" 2>/dev/null; }
 
-echo "--- Kaynaklar ve yedek"
-use=$(df --output=pcent / | tail -1 | tr -dc 0-9); free=$(df -h --output=avail / | tail -1 | tr -d ' ')
-if [ "$use" -ge 80 ]; then bad "disk %$use dolu ($free bos)"; else ok "disk %$use dolu ($free bos)"; fi
-mem=$(free -m | awk '/^Mem:/{print $7}'); [ "$mem" -ge 500 ] && ok "bos RAM ${mem} MB" || note "bos RAM az: ${mem} MB"
-if [ -n "$(find "${BACKUP_DIR:-backups}" -name 'postgres_*.dump' -mmin -1560 2>/dev/null | head -1)" ]; then ok "son 26 saatte yedek var"; elif ls "${BACKUP_DIR:-backups}"/postgres_*.dump >/dev/null 2>&1; then bad "yedekler var ama son 26 saatte yenisi alinmamis: cron'u kontrol et"
-else note "hic yedek yok: bash scripts/backup_postgres.sh"; fi
+check_services() {
+  local service status health oom exit_code
+  for service in "${SERVICES[@]}"; do
+    status=$(container_state '{{.State.Status}}' "$service")
+    health=$(container_state '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$service")
+    oom=$(container_state '{{.State.OOMKilled}}' "$service")
+    if [ -z "$status" ]; then
+      fail "$service: container bulunamadı"
+    elif [ "$status" != running ] || [ "$health" = unhealthy ]; then
+      fail "$service: $status $health"
+    elif [ "$oom" = true ]; then
+      fail "$service: bellek yetersizliği nedeniyle sonlandırılmış"
+    elif [ "$health" = starting ]; then
+      warn "$service: henüz açılıyor"
+    else
+      pass "$service"
+    fi
+  done
 
-echo; echo "SONUC: $fail hata, $warn uyari"
-if [ "${1:-}" = --alert ] && [ "$fail" -gt 0 ]; then
-  first=${first//[\"\\]/}
-  curl -s -m 10 -H 'Content-Type: application/json' "http://$H:9093/api/v2/alerts" -d \
-    "[{\"labels\":{\"alertname\":\"SmokeTestFailed\",\"severity\":\"critical\"},\"annotations\":{\"summary\":\"Saatlik kontrol: $fail hata\",\"description\":\"Ilk hata: $first\"},\"endsAt\":\"$(date -u -d '+75 minutes' +%FT%TZ)\"}]" >/dev/null || true
+  for service in "${INIT_SERVICES[@]}"; do
+    exit_code=$(container_state '{{.State.Status}} {{.State.ExitCode}}' "$service")
+    case "$exit_code" in
+      "exited 0") pass "$service tamamlandı" ;;
+      "") warn "$service container'ı silinmiş; görevi daha önce tamamlanmış olabilir" ;;
+      *) fail "$service tamamlanamadı: docker logs dp-$service" ;;
+    esac
+  done
+}
+
+check_ticks() {
+  local age
+  age=$(query_db "SELECT coalesce(extract(epoch FROM now() - max(event_time))::int, 999999)
+                  FROM stock_ticks WHERE symbol = '$REFERENCE_SYMBOL'")
+  if ! is_integer "$age"; then
+    fail "PostgreSQL sorgulanamadı"
+  elif [ "$age" -lt "-$MAX_CLOCK_SKEW" ]; then
+    fail "sunucu saati ${age#-} sn geri: docs/isletim.md, Sunucu saati"
+  elif [ "$age" -lt "$MAX_TICK_AGE" ]; then
+    pass "canlı veri geliyor (son $REFERENCE_SYMBOL işlemi ${age#-} sn önce)"
+  else
+    fail "yeni veri gelmiyor (son $REFERENCE_SYMBOL işlemi $age sn önce)"
+  fi
+}
+
+check_candles() {
+  local age gaps
+  age=$(query_db "SELECT coalesce(extract(epoch FROM now() - max(bucket))::int, 999999) FROM candles_1m")
+  if is_integer "$age" && [ "$age" -lt "$MAX_CANDLE_AGE" ]; then
+    pass "mumlar güncel (son mum $age sn önce)"
+  else
+    fail "mumlar güncel değil (son mum: ${age:-okunamadı} sn önce)"
+  fi
+
+  gaps=$(query_db "SELECT count(*) FROM (
+                     SELECT bucket - lag(bucket) OVER (ORDER BY bucket) AS step
+                     FROM candles_1m
+                     WHERE symbol = '$REFERENCE_SYMBOL' AND bucket > now() - interval '6 hours'
+                   ) steps WHERE step > interval '1 minute'")
+  if [ "$gaps" = 0 ]; then
+    pass "son 6 saatte mum boşluğu yok"
+  else
+    warn "son 6 saatte ${gaps:-?} mum boşluğu var"
+  fi
+}
+
+check_redis() {
+  local count
+  count=$(docker exec dp-redis sh -c \
+    'REDISCLI_AUTH=$(cat /run/secrets/redis_password) redis-cli hlen market:latest:prices' 2>/dev/null)
+  if is_integer "$count" && [ "$count" -gt 0 ]; then
+    pass "Redis son fiyatları tutuyor ($count sembol)"
+  else
+    fail "Redis'te fiyat yok"
+  fi
+}
+
+check_interfaces() {
+  local entry name status
+  for entry in "Grafana|3000/api/health" "Alertmanager|9093/-/ready" "Prometheus|9090/-/ready"; do
+    name=${entry%%|*}
+    status=$(http_status "${entry#*|}")
+    if [ "$status" = 200 ]; then pass "$name"; else fail "$name yanıt vermiyor ($status)"; fi
+  done
+
+  if curl -s -m 10 "http://$HOST:8080/health" | grep -oE '"scheduler": *\{[^}]*' | grep -q '"healthy"'; then
+    pass "Airflow zamanlayıcısı"
+  else
+    fail "Airflow zamanlayıcısı çalışmıyor"
+  fi
+}
+
+check_monitoring() {
+  local targets up down started firing
+  targets=$(curl -s -m 10 "http://$HOST:9090/api/v1/targets")
+  up=$(grep -o '"health":"up"' <<<"$targets" | wc -l)
+  down=$(grep -o '"health":"down"' <<<"$targets" | wc -l)
+  started=$(date -d "$(container_state '{{.State.StartedAt}}' prometheus)" +%s 2>/dev/null || echo 0)
+  if [ "$down" -eq 0 ] && [ "$up" -ge "$EXPECTED_TARGETS" ]; then
+    pass "Prometheus $up hedefi okuyor"
+  elif [ "$down" -eq 0 ] && [ $(($(date +%s) - started)) -lt 60 ]; then
+    warn "Prometheus yeni açıldı; hedefler henüz okunmadı"
+  else
+    fail "Prometheus hedefleri: $up açık, $down kapalı ($EXPECTED_TARGETS olmalı)"
+  fi
+
+  if [ "$ALERT_MODE" = false ]; then
+    firing=$(query_prometheus 'ALERTS{alertstate="firing"}' \
+      | grep -oE '"(alertname|name|instance|symbol)":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
+    if [ -z "$firing" ]; then pass "etkin alarm yok"; else fail "etkin alarmlar: $firing"; fi
+  fi
+
+  if query_prometheus 'container_last_seen{name="dp-airflow"}' | grep -q dp-airflow; then
+    pass "cAdvisor container adlarını okuyor"
+  else
+    warn "cAdvisor container adlarını okuyamıyor; bellek alarmları çalışmaz"
+  fi
+
+  if grep -qE '^ALERT_EMAIL_TO=.+' .env 2>/dev/null && ! grep -qE '^ALERT_EMAIL_TO=ornek@' .env; then
+    pass "e-posta alarmları ayarlı"
+  else
+    warn "e-posta alarmları ayarlı değil"
+  fi
+}
+
+check_security() {
+  local exposed
+  if [ "$(query_db "SELECT rolsuper FROM pg_roles WHERE rolname = 'market_app'")" = f ]; then
+    pass "uygulama rolü sınırlı yetkili"
+  else
+    fail "market_app rolü yok veya superuser"
+  fi
+
+  exposed=$(docker ps -q --filter name=dp- \
+    | xargs -r docker inspect -f '{{.Name}}{{range .NetworkSettings.Ports}}{{range .}} {{.HostIp}}{{end}}{{end}}' \
+    | awk '{for (i = 2; i <= NF; i++) if ($i != "127.0.0.1" && $i != "::1") {print substr($1, 2); next}}' \
+    | tr '\n' ' ')
+  if [ -z "$exposed" ]; then pass "portlar yalnızca yerel adreste"; else warn "ağa açık portlar: $exposed"; fi
+
+  if [ "$(stat -c %a .env 2>/dev/null)" = 600 ] && [ "$(stat -c %a secrets 2>/dev/null)" = 700 ]; then
+    pass "gizli dosya izinleri"
+  else
+    fail "gizli dosya izinleri: chmod 600 .env && chmod 700 secrets"
+  fi
+
+  if [ "$(container_state '{{.State.Status}}' portainer)" = running ]; then
+    warn "Portainer çalışıyor; kullanılmadığında kapatılmalı"
+  fi
+}
+
+check_resources() {
+  local disk_percent disk_free memory_free
+  disk_percent=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+  disk_free=$(df -h --output=avail / | tail -1 | tr -d ' ')
+  if [ "$disk_percent" -lt "$MAX_DISK_PERCENT" ]; then
+    pass "disk kullanımı %$disk_percent ($disk_free boş)"
+  else
+    fail "disk kullanımı %$disk_percent ($disk_free boş)"
+  fi
+
+  memory_free=$(free -m | awk '/^Mem:/ {print $7}')
+  if [ "$memory_free" -ge "$MIN_FREE_MEMORY_MB" ]; then
+    pass "kullanılabilir bellek $memory_free MB"
+  else
+    warn "kullanılabilir bellek $memory_free MB"
+  fi
+
+  if [ -n "$(find "$BACKUP_DIR" -name 'postgres_*.dump' -mmin "-$MAX_BACKUP_AGE_MINUTES" 2>/dev/null | head -1)" ]; then
+    pass "güncel yedek var"
+  elif compgen -G "$BACKUP_DIR/postgres_*.dump" >/dev/null; then
+    fail "son 26 saatte yedek alınmamış"
+  else
+    warn "henüz yedek alınmamış: bash scripts/backup_postgres.sh"
+  fi
+}
+
+echo "Sürüm: $(git log --oneline -1 2>/dev/null)"
+section "Servisler"
+check_services
+section "Veri akışı"
+check_ticks
+check_candles
+check_redis
+section "Arayüzler ve izleme"
+check_interfaces
+check_monitoring
+section "Güvenlik"
+check_security
+section "Kaynaklar ve yedek"
+check_resources
+
+printf '\nSonuç: %d hata, %d uyarı\n' "$errors" "$warnings"
+
+if [ "$ALERT_MODE" = true ] && [ "$errors" -gt 0 ]; then
+  send_alert SmokeTestFailed "Saatlik kontrol: $errors hata" "$first_error" "75 minutes"
 fi
-[ "$fail" -eq 0 ]
+[ "$errors" -eq 0 ]

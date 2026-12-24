@@ -36,6 +36,7 @@ def _log_delivery_err(msg: str) -> None:
         log.error(msg)
         _last_delivery_err_log = now
 
+
 KAFKA_BROKER = os.getenv("KAFKA_BROKER", "kafka:29092")
 MAIN_TOPIC = os.getenv("MAIN_TOPIC", "market.trades.live")
 DLQ_TOPIC = os.getenv("DLQ_TOPIC", "market.trades.dlq")

@@ -1,16 +1,14 @@
-# sirlar ve calisma zamani ciktilari
-backups/
 .env
 secrets/
+backups/
 logs/
 plugins/
 *_data/
 
-# python
 __pycache__/
 *.pyc
+.pytest_cache/
 
-# editor yedekleri ve arac ciktilari
 *.save
 *.swp
 graphify-out/

@@ -77,7 +77,6 @@ _PG_NET_OPTS = dict(
 
 
 def _password(name: str) -> str | None:
-    # Docker secret dosyasi (<name>_FILE) tercih edilir; yoksa env.
     path = os.getenv(f"{name}_FILE")
     if path:
         return Path(path).read_text().strip()

@@ -1,6 +1,6 @@
 {
   "uid": "data-platform",
-  "title": "Data Platform - Akis Sagligi",
+  "title": "Data Platform - Akış Sağlığı",
   "schemaVersion": 39,
   "version": 1,
   "time": {
@@ -35,7 +35,7 @@
                   "text": "KAPALI"
                 },
                 "1": {
-                  "text": "ACIK"
+                  "text": "AÇIK"
                 }
               }
             }
@@ -72,7 +72,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Binance baglantisi",
+      "title": "Binance bağlantısı",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -92,7 +92,7 @@
                   "text": "KOPUK"
                 },
                 "1": {
-                  "text": "BAGLI"
+                  "text": "BAĞLI"
                 }
               }
             }
@@ -129,7 +129,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Kafka'ya gonderilen mesaj / sn",
+      "title": "Kafka'ya gönderilen mesaj / sn",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -149,14 +149,14 @@
         {
           "refId": "A",
           "expr": "sum(rate(market_messages_total{status=\"delivered\"}[1m]))",
-          "legendFormat": "gonderilen"
+          "legendFormat": "gönderilen"
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Postgres'e yazilan satir / sn",
+      "title": "Postgres'e yazılan satır / sn",
       "gridPos": {
         "x": 12,
         "y": 4,
@@ -176,14 +176,14 @@
         {
           "refId": "A",
           "expr": "sum(rate(consumer_rows_inserted_total[1m]))",
-          "legendFormat": "yazilan"
+          "legendFormat": "yazılan"
         }
       ]
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Uctan uca gecikme (p95)",
+      "title": "Uçtan uca gecikme (p95)",
       "gridPos": {
         "x": 0,
         "y": 12,

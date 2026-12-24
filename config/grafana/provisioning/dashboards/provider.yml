@@ -3,6 +3,6 @@ providers:
   - name: data-platform
     folder: Data Platform
     type: file
-    allowUiUpdates: false   # pano kodla yonetilir; degisiklik bu klasordeki JSON'dan yapilir
+    allowUiUpdates: false
     options:
       path: /etc/grafana/provisioning/dashboards
