@@ -367,7 +367,7 @@ services:
 
   kibana:
     <<: *defaults
-    image: kibana:8.19.26
+    image: kibana:9.6.0
     container_name: dp-kibana
     profiles: [analytics-heavy]
     restart: unless-stopped
