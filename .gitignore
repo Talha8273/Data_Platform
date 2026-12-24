@@ -1,12 +1,14 @@
-*_data/
+.env
+secrets/
+backups/
 logs/
 plugins/
-
-secrets/
-.env
+*_data/
 
 __pycache__/
 *.pyc
+.pytest_cache/
 
-.env
-secrets/
+*.save
+*.swp
+graphify-out/
