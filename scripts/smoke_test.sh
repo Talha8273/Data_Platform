@@ -55,8 +55,8 @@ curl -s -m 10 "http://$H:8080/health" | grep -oE '"scheduler": *\{[^}]*' | grep 
 t=$(prom targets); n() { grep -o "\"health\":\"$1\"" <<<"$t" | wc -l; }
 up=$(n up); down=$(n down); new=$(n unknown)
 if [ "$down" -gt 0 ]; then bad "Prometheus: $up acik, $down kapali hedef"
-elif [ "$new" -gt 0 ]; then note "Prometheus $new hedefi henuz okumadi (yeni acilmis): 1 dk sonra tekrar dene"
-elif [ "$up" -ge 4 ]; then ok "Prometheus $up hedefi okuyor"
+elif [ "$up" -ge 4 ] && [ "$new" = 0 ]; then ok "Prometheus $up hedefi okuyor"
+elif [ $(($(date +%s) - $(date -d "$(docker inspect -f '{{.State.StartedAt}}' dp-prometheus 2>/dev/null)" +%s))) -lt 60 ]; then note "Prometheus yeni acildi, hedefleri okuyor: 1 dk sonra tekrar dene"
 else bad "Prometheus sadece $up hedef goruyor (4 olmali)"; fi
 [ "${1:-}" = --alert ] && firing="" || firing=$(prom 'query?query=ALERTS%7Balertstate%3D%22firing%22%7D' | grep -oE '"(alertname|name|instance)":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
 [ -z "$firing" ] && ok "calan alarm yok" || bad "calan alarmlar: $firing"
