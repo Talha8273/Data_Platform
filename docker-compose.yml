@@ -191,7 +191,7 @@ services:
 
   airflow:
     <<: *defaults
-    image: apache/airflow:2.11.2-python3.11
+    image: apache/airflow:3.4.1-python3.11
     container_name: dp-airflow
     restart: always
     command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver*.pid && exec airflow standalone"]
