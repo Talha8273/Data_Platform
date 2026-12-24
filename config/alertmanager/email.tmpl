@@ -1,0 +1,47 @@
+{{ define "platform.severity" -}}
+{{ if eq . "critical" }}Kritik{{ else if eq . "warning" }}Uyarı{{ else }}Bilgi{{ end }}
+{{- end }}
+
+{{ define "platform.title" -}}
+{{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Labels.alertname }}{{ end }}
+{{- end }}
+
+{{ define "platform.email.subject" -}}
+{{ if eq .Status "resolved" }}[Çözüldü]{{ else }}[{{ template "platform.severity" .CommonLabels.severity }}]{{ end }} {{ template "platform.title" (index .Alerts 0) }}
+{{- if gt (len .Alerts) 1 }} (+{{ len (slice .Alerts 1) }}){{ end }}
+{{- end }}
+
+{{ define "platform.email.html" -}}
+{{- $color := "#2563eb" -}}
+{{- if eq .Status "resolved" }}{{ $color = "#15803d" }}
+{{- else if eq .CommonLabels.severity "critical" }}{{ $color = "#b91c1c" }}
+{{- else if eq .CommonLabels.severity "warning" }}{{ $color = "#b45309" }}{{ end -}}
+<!DOCTYPE html>
+<html lang="tr">
+<body style="margin:0;padding:24px 12px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-top:4px solid {{ $color }};">
+<tr><td style="padding:20px 28px 0;font-size:13px;color:#6b7280;">Data Platform</td></tr>
+{{ range .Alerts }}
+<tr><td style="padding:16px 28px 20px;border-bottom:1px solid #e5e7eb;">
+<div style="font-size:13px;font-weight:bold;color:{{ $color }};">{{ if eq .Status "resolved" }}Çözüldü{{ else }}{{ template "platform.severity" .Labels.severity }}{{ end }}</div>
+<div style="margin-top:6px;font-size:19px;line-height:26px;font-weight:bold;">{{ template "platform.title" . }}</div>
+{{ if .Annotations.description }}<div style="margin-top:8px;font-size:15px;line-height:23px;color:#374151;">{{ .Annotations.description }}</div>{{ end }}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;font-size:14px;line-height:22px;">
+<tr><td style="padding-right:20px;color:#6b7280;">Alarm</td><td>{{ .Labels.alertname }}</td></tr>
+{{ if .Labels.name }}<tr><td style="padding-right:20px;color:#6b7280;">Container</td><td>{{ .Labels.name }}</td></tr>
+{{ else if .Labels.instance }}<tr><td style="padding-right:20px;color:#6b7280;">Servis</td><td>{{ .Labels.instance }}</td></tr>{{ end }}
+{{ if .Labels.symbol }}<tr><td style="padding-right:20px;color:#6b7280;">Sembol</td><td>{{ .Labels.symbol }}</td></tr>{{ end }}
+<tr><td style="padding-right:20px;color:#6b7280;">Başlangıç</td><td>{{ (.StartsAt | tz "Europe/Istanbul").Format "02.01.2006 15:04" }}</td></tr>
+{{ if eq .Status "resolved" }}<tr><td style="padding-right:20px;color:#6b7280;">Bitiş</td><td>{{ (.EndsAt | tz "Europe/Istanbul").Format "02.01.2006 15:04" }}</td></tr>{{ end }}
+</table>
+</td></tr>
+{{ end }}
+<tr><td style="padding:16px 28px;font-size:12px;line-height:18px;color:#6b7280;">Ayrıntılar için Grafana'daki Akış Sağlığı panosuna bakın. Saatler Türkiye saatidir.</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{{- end }}

@@ -5,6 +5,9 @@ global:
   smtp_auth_password_file: /run/secrets/smtp_password
   smtp_require_tls: __SMTP_REQUIRE_TLS__
 
+templates:
+  - /etc/alertmanager/email.tmpl
+
 route:
   receiver: email
   group_by: [alertname]
@@ -17,3 +20,6 @@ receivers:
     email_configs:
       - to: '__ALERT_EMAIL_TO__'
         send_resolved: true
+        headers:
+          Subject: '{{ template "platform.email.subject" . }}'
+        html: '{{ template "platform.email.html" . }}'
