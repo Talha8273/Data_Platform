@@ -52,9 +52,12 @@ for p in "Grafana 3000/api/health" "Alertmanager 9093/-/ready" "Prometheus 9090/
 done
 # Airflow, zamanlayici cokse bile 200 doner; govdeye bakmak gerekir
 curl -s -m 10 "http://$H:8080/health" | grep -oE '"scheduler": *\{[^}]*' | grep -q '"healthy"' && ok "Airflow zamanlayici" || bad "Airflow zamanlayici calismiyor (mumlar ve eski veri silme durur)"
-down=$(prom targets | grep -o '"health":"down"' | wc -l); up=$(prom targets | grep -o '"health":"up"' | wc -l)
-if [ "$up$down" = 00 ]; then note "Prometheus yeni acildi, henuz okuma yapmadi: 1 dk sonra tekrar dene"
-elif [ "$down" = 0 ] && [ "$up" -ge 4 ]; then ok "Prometheus $up hedefi okuyor"; else bad "Prometheus: $up acik, $down kapali hedef"; fi
+t=$(prom targets); n() { grep -o "\"health\":\"$1\"" <<<"$t" | wc -l; }
+up=$(n up); down=$(n down); new=$(n unknown)
+if [ "$down" -gt 0 ]; then bad "Prometheus: $up acik, $down kapali hedef"
+elif [ "$new" -gt 0 ]; then note "Prometheus $new hedefi henuz okumadi (yeni acilmis): 1 dk sonra tekrar dene"
+elif [ "$up" -ge 4 ]; then ok "Prometheus $up hedefi okuyor"
+else bad "Prometheus sadece $up hedef goruyor (4 olmali)"; fi
 [ "${1:-}" = --alert ] && firing="" || firing=$(prom 'query?query=ALERTS%7Balertstate%3D%22firing%22%7D' | grep -oE '"(alertname|name|instance)":"[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')
 [ -z "$firing" ] && ok "calan alarm yok" || bad "calan alarmlar: $firing"
 prom 'query?query=container_last_seen%7Bname%3D%22dp-airflow%22%7D' | grep -q dp-airflow && ok "cAdvisor container adlarini goruyor" || note "cAdvisor container adlarini goremiyor: RAM paneli ve AirflowDown alarmi calismaz"
