@@ -88,6 +88,16 @@ sudo systemctl restart chrony
 sudo chronyc makestep
 ```
 
+Hyper-V üzerinde saat doğrudan ana makineden okunabilir. Bu yöntem duraklatma sonrasında saati saniyeler içinde düzeltir:
+
+```bash
+echo 'refclock PHC /dev/ptp_hyperv poll 3 dpoll -2 offset 0 stratum 2 prefer trust' | sudo tee /etc/chrony/conf.d/hyperv.conf
+sudo systemctl restart chrony
+chronyc -n sources
+```
+
+Listede `#* PHC0` satırı görünmelidir. Ana makinenin saati otomatik eşitlenmeli ve sanal makinede zaman eşitleme hizmeti açık olmalıdır.
+
 ## Disk kullanımı
 
 Saniyede yaklaşık 45 işlemde `stock_ticks` günde 0,8 GB, 7 günde yaklaşık 6 GB yer kaplar. Container günlükleri 3 × 10 MB ile sınırlıdır.
