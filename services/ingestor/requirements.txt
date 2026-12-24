@@ -1,6 +1,6 @@
 orjson==3.13.0
 websockets==12.0
-confluent-kafka==2.5.3
+confluent-kafka==2.16.2
 pydantic==2.9.2
 prometheus-client==0.21.0
 aiohttp==3.14.5
