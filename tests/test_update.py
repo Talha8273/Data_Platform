@@ -152,6 +152,13 @@ def test_stops_when_data_service_image_changes(server):
     assert_untouched(server, server.update("v1.1.0"), "postgres imajı değişiyor")
 
 
+@pytest.mark.parametrize("allowed, status", [("postgres", 0), ("kafka", 1)])
+def test_image_change_is_allowed_only_for_named_service(server, monkeypatch, allowed, status):
+    monkeypatch.setenv("ALLOW_IMAGE_CHANGE", allowed)
+    server.release("v1.1.0", {"docker-compose.yml": COMPOSE.format(postgres="postgres:16.1")})
+    assert server.update("v1.1.0").returncode == status
+
+
 def test_stops_on_local_changes(server):
     server.release("v1.1.0", {"config/grafana/ayar.yml": "yeni"})
     (server.path / "config/grafana/ayar.yml").write_text("elle")

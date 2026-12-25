@@ -101,4 +101,10 @@ docker compose up -d --no-deps --force-recreate grafana prometheus alertmanager
 bash scripts/update.sh v1.1.0
 ```
 
+Yeni imaj ayrı bir volume kullanıyorsa eski veri değişmez ve otomatik geri dönüş güvenlidir. Yalnızca bu durumda, sürüm notu belirtiyorsa, servise izin verilir:
+
+```bash
+ALLOW_IMAGE_CHANGE=<servis> bash scripts/update.sh <sürüm>
+```
+
 PostgreSQL'in ana sürüm değişikliği (15 → 16) bu yolla yapılamaz; yedek alıp yeni sürüme geri yüklemek gerekir.

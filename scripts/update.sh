@@ -8,6 +8,7 @@ CONFIG_SERVICES=(prometheus alertmanager grafana)
 SETTLE_SECONDS="${SETTLE_SECONDS:-150}"
 RETRY_SECONDS="${RETRY_SECONDS:-60}"
 SMOKE_ATTEMPTS=3
+ALLOW_IMAGE_CHANGE="${ALLOW_IMAGE_CHANGE:-}"
 
 unset APP_VERSION
 switched=false
@@ -31,6 +32,7 @@ write_version() {
 check_data_images() {
   local compose service running
   for service in "${DATA_SERVICES[@]}"; do
+    [ "$service" != "$ALLOW_IMAGE_CHANGE" ] || continue
     running=$(docker inspect -f '{{.Config.Image}}' "dp-$service")
     for compose in "$(<docker-compose.yml)" "$new_compose"; do
       grep -qE "^ +image: ${running//./\\.}\$" <<<"$compose" \
