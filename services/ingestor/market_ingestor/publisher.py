@@ -62,6 +62,7 @@ class Publisher:
     def _on_delivery(self, error, message) -> None:
         if error is not None:
             metrics.MESSAGES.labels(status="delivery_failed").inc()
+            metrics.DROPPED.labels(reason="delivery_failed").inc()
             now = time.monotonic()
             if now - self._last_delivery_log >= DELIVERY_LOG_INTERVAL:
                 self._last_delivery_log = now

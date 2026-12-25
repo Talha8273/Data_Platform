@@ -33,7 +33,7 @@ def init_metrics() -> None:
         MESSAGES.labels(status=status)
     for reason in ("JSONDecodeError", "ValidationError", "ValueError", "ParseError"):
         DLQ_TOTAL.labels(reason=reason)
-    for reason in ("buffer_full", "kafka_exception", "dlq_rate_limited"):
+    for reason in ("buffer_full", "kafka_exception", "delivery_failed", "dlq_rate_limited"):
         DROPPED.labels(reason=reason)
     for symbol in ALLOWED_SYMBOLS:
         TRADE_GAPS.labels(symbol=symbol)

@@ -35,7 +35,7 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.symbol }} için veri gelmiyor"
-          description: "Diğer semboller akarken {{ $labels.symbol }} en az 1 saattir işlem görmedi."
+          description: "Diğer semboller akarken {{ $labels.symbol }} en az 2 saattir işlem görmedi."
 
       - alert: ConsumerLagHigh
         expr: sum(consumer_lag_messages) > 10000

@@ -1,6 +1,9 @@
+from types import SimpleNamespace
+
 import psycopg
 import pytest
 from market_consumer import sink as sink_module
+from market_consumer.dlq import DeadLetterQueue
 from market_consumer.sink import FlushError, SinkConsumer
 from market_consumer.storage import PostgresStore
 
@@ -92,3 +95,57 @@ def test_rejected_row_does_not_lose_valid_rows(monkeypatch):
     monkeypatch.setattr(store, "_insert", insert)
     assert store._insert_valid(None, ["a", "b", "kotu", "c", "d"]) == (4, ["a", "b", "c", "d"])
     assert rejected == ["kotu"]
+
+
+class FakeProducer:
+    def __init__(self, error=None, stuck=0, full=0):
+        self.error = error
+        self.stuck = stuck
+        self.full = full
+        self.waiting = []
+
+    def produce(self, _topic, value, headers, on_delivery):
+        if self.full:
+            self.full -= 1
+            raise BufferError
+        self.waiting.append((headers, on_delivery))
+
+    def poll(self, _timeout):
+        return 0
+
+    def flush(self, _timeout):
+        if self.stuck:
+            self.stuck -= 1
+            return len(self.waiting)
+        for headers, on_delivery in self.waiting:
+            on_delivery(self.error, SimpleNamespace(headers=lambda headers=headers: headers))
+        self.waiting = []
+        return 0
+
+
+@pytest.fixture
+def dlq_sink(sink, monkeypatch):
+    def attach(producer):
+        dlq = DeadLetterQueue()
+        dlq._producer = producer
+        monkeypatch.setattr(sink, "dlq", dlq)
+        sink._ingest(Message(9, value=b"bozuk"))
+        return sink
+    return attach
+
+
+@pytest.mark.parametrize("producer", [FakeProducer(), FakeProducer(stuck=2), FakeProducer(full=1)])
+def test_offset_is_committed_once_dlq_accepts(dlq_sink, producer):
+    sink = dlq_sink(producer)
+    sink.flush(10)
+    assert sink.calls == [{("t", 0): 10}]
+
+
+@pytest.mark.parametrize("producer, budget", [
+    (FakeProducer(error="hata"), 10), (FakeProducer(stuck=99), 0), (FakeProducer(full=2), 10),
+])
+def test_offset_is_not_committed_when_dlq_fails(dlq_sink, producer, budget):
+    sink = dlq_sink(producer)
+    with pytest.raises(FlushError):
+        sink.flush(budget)
+    assert sink.calls == []

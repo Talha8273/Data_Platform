@@ -94,7 +94,7 @@ Böyle bir sürümde ilgili servis durdurulup volume'ü kopyalanır. Grafana ör
 
 ```bash
 docker compose stop grafana
-docker run --rm -v data_platform_lab_grafana_data:/veri:ro -v "$PWD/backups:/yedek" postgres:15.20 tar czf /yedek/grafana.tgz -C /veri .
+docker run --rm -v "$(docker volume ls -q | grep grafana_data)":/veri:ro -v "$PWD/backups:/yedek" postgres:15.20 tar czf /yedek/grafana.tgz -C /veri .
 git fetch --tags && git checkout v1.1.0
 docker compose up -d --no-deps --force-recreate grafana prometheus alertmanager
 bash scripts/update.sh v1.1.0

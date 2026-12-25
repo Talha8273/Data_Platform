@@ -1,4 +1,5 @@
 """scripts/backup_postgres.sh betiğini sahte docker komutuyla sınar."""
+import fcntl
 import os
 import shutil
 import subprocess
@@ -36,7 +37,7 @@ def add_dump(backup, name, age_hours):
 
 
 def dumps(backup):
-    return {path.name for path in (backup.path / "backups").iterdir()}
+    return {path.name for path in (backup.path / "backups").glob("*.dump*")}
 
 
 @pytest.mark.parametrize("arguments, age_hours, expected", [
@@ -62,3 +63,13 @@ def test_failed_backup_alerts_and_keeps_old_dumps(backup):
     assert backup("--if-due") != 0
     assert dumps(backup) == {"postgres_eski.dump"}
     assert (backup.path / "alarm").exists()
+
+
+@pytest.mark.parametrize("arguments, status", [(["--if-due"], 0), ([], 1)])
+def test_only_one_backup_runs_at_a_time(backup, monkeypatch, arguments, status):
+    monkeypatch.setenv("LOCK_WAIT_SECONDS", "0")
+    add_dump(backup, "postgres_suren.dump.part", 0)
+    with open(backup.path / "backups/backup.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert backup(*arguments) == status
+    assert dumps(backup) == {"postgres_suren.dump.part"}

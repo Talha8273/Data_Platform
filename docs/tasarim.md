@@ -4,7 +4,7 @@
 
 **En az bir kez teslim, tekrarsız kayıt.** Consumer, Kafka konumunu ancak PostgreSQL ve Redis yazımı tamamlandıktan sonra onaylar. Aynı mesaj yeniden gelirse `(symbol, trade_id)` benzersiz indeksi ikinci kaydı engeller.
 
-**Hatalı mesajlar.** Doğrulamadan geçmeyen mesajlar DLQ topic'ine yazılır. Veritabanının reddettiği satırlar, toplu kayıt ikiye bölünerek ayıklanır; geçerli satırlar kaybolmaz.
+**Hatalı mesajlar.** Doğrulamadan geçmeyen mesajlar DLQ topic'ine yazılır. DLQ teslimi tamamlanmadan Kafka konumu onaylanmaz; teslim edilemezse consumer yeniden başlar ve mesajları tekrar okur. Veritabanının reddettiği satırlar, toplu kayıt ikiye bölünerek ayıklanır; geçerli satırlar kaybolmaz.
 
 **Topic'lerin önceden oluşturulması.** `kafka-init`, topic'leri uygulamalardan önce oluşturur. Kafka verisi 1 gün veya bölüm başına 256 MB ile sınırlıdır; kalıcı kopya PostgreSQL'dedir.
 
@@ -48,7 +48,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Consumer ve Airflow, superuser yerine yalnızca kendi tablolarının sahibi olan `market_app` rolüyle bağlanır. Rol `postgres-init` tarafından kurulur.
 - Servis parolaları `secrets/` altındaki dosyalardan okunur.
 - Tüm container'larda `no-new-privileges` etkindir; çoğunda Linux yetkileri tamamen kaldırılmıştır.
-- Kafka ve ingestor portları `BIND_ADDR` değerinden bağımsız olarak yerel adreste kalır.
+- Oturum açma özelliği olmayan Kafka, ingestor, Prometheus ve Alertmanager portları `BIND_ADDR` değerinden bağımsız olarak yerel adreste kalır.
 - Docker soketi sunucuda tam yetki verebildiğinden hiçbir servise ayrıca bağlanmaz. Tek istisna, container bilgisini `/var/run` üzerinden okuyan cAdvisor'dır.
 
 ## Yayınlama
@@ -88,6 +88,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Yedek sabit bir saate değil, son yedeğin yaşına bağlıdır. Sunucu her gün kapatıldığı için sabit saatteki görev hiç çalışmayabiliyordu.
 - 20 saatlik eşik, sunucunun her gün biraz farklı saatte açılmasına izin verir ve smoke test'in 26 saatlik sınırının altında kalır.
 - Başarısız yedek 10 dakika sonra yeniden denenir. `BackupFailed` alarmı bu nedenle 30 dakika sonra kendiliğinden kapanır; hata sürdükçe yenilenir.
+- Aynı anda tek yedek çalışır. Güncelleme sırasındaki yedek, süren görevin bitmesini bekler; zamanlanmış görev ise beklemeden çıkar.
 
 ## Bilinen sınırlamalar
 

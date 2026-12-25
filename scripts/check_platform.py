@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINER_PREFIX = "dp-"
 APP_IMAGE = "ghcr.io/talha8273/data_platform-{name}:${{APP_VERSION:-local}}"
+LOCAL_ONLY = {"kafka", "ingestor", "prometheus", "alertmanager"}
 SKIPPED_DIRS = {".git", "graphify-out", "venv", ".venv"}
 HOST_PORT = r"(?:\w+://)?([a-z][a-z0-9-]*):\d+"
 
@@ -96,6 +97,8 @@ def check_service_policy(compose):
         for port in service.get("ports", []):
             if port.count(":") < 2:
                 yield f"{name}: '{port}' bir adrese bağlanmalı"
+            elif name in LOCAL_ONLY and not port.startswith("127.0.0.1:"):
+                yield f"{name}: oturum açma yok, port yalnızca 127.0.0.1 adresine bağlanabilir"
 
 
 def check_prometheus(compose):

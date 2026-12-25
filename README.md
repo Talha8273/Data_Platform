@@ -78,7 +78,7 @@ bash scripts/smoke_test.sh
 | Değişken | Açıklama |
 |---|---|
 | `ADMIN_PASSWORD` | Grafana, Airflow ve Kafka UI için `admin` parolası. Zorunlu, en az 12 karakter önerilir |
-| `BIND_ADDR` | Arayüzlerin dinlediği adres. Varsayılan `127.0.0.1` |
+| `BIND_ADDR` | Grafana, Airflow ve Kafka UI'nin dinlediği adres. Varsayılan `127.0.0.1` |
 | `APP_VERSION` | Çalışan uygulama sürümü. Güncelleme betiği yazar; boşsa yerelde derlenen imaj kullanılır |
 | `SMTP_SMARTHOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_REQUIRE_TLS` | Alarm e-postası sunucusu. İsteğe bağlı |
 | `ALERT_EMAIL_TO` | Alarmların gönderileceği adres. İsteğe bağlı |

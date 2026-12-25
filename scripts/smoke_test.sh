@@ -11,12 +11,26 @@ MAX_TICK_AGE=120
 MAX_CLOCK_SKEW=5
 MAX_CANDLE_AGE=900
 MAX_BACKUP_AGE_MINUTES=1560
+MAX_TICK_HISTORY_DAYS=9
 MAX_DISK_PERCENT=80
+WARMUP_SECONDS=900
 MIN_FREE_MEMORY_MB=500
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 
 ALERT_MODE=false
 [ "${1:-}" = "--alert" ] && ALERT_MODE=true
+
+if [ "$ALERT_MODE" = true ]; then
+  uptime_seconds=$(cut -d. -f1 /proc/uptime)
+  if [ "$uptime_seconds" -lt "$WARMUP_SECONDS" ]; then
+    echo "Sunucu yeni açıldı ($uptime_seconds sn); kontrol atlandı"
+    exit 0
+  fi
+  if ! flock -n "$BACKUP_DIR/update.lock" true; then
+    echo "Güncelleme sürüyor; kontrol atlandı"
+    exit 0
+  fi
+fi
 
 HOST=$(ui_host)
 errors=0
@@ -34,8 +48,8 @@ fail() {
 
 is_integer() { [[ "$1" =~ ^-?[0-9]+$ ]]; }
 query_db() { docker exec dp-postgres psql -U postgres -tAc "$1" 2>/dev/null; }
-query_prometheus() { curl -s -m 10 -G "http://$HOST:9090/api/v1/query" --data-urlencode "query=$1"; }
-http_status() { curl -s -m 10 -o /dev/null -w '%{http_code}' "http://$HOST:$1"; }
+query_prometheus() { curl -s -m 10 -G "http://127.0.0.1:9090/api/v1/query" --data-urlencode "query=$1"; }
+http_status() { curl -s -m 10 -o /dev/null -w '%{http_code}' "http://$1"; }
 container_state() { docker inspect -f "$1" "dp-$2" 2>/dev/null; }
 
 check_services() {
@@ -103,6 +117,17 @@ check_candles() {
   fi
 }
 
+check_retention() {
+  local days
+  days=$(query_db "SELECT coalesce(extract(epoch FROM least(now(), max(event_time)) - min(event_time))::int / 86400, 0)
+                   FROM stock_ticks")
+  if is_integer "$days" && [ "$days" -lt "$MAX_TICK_HISTORY_DAYS" ]; then
+    pass "eski veri siliniyor ($days günlük işlem var)"
+  else
+    fail "eski veri silinmiyor (${days:-?} günlük işlem var): Airflow, market_retention"
+  fi
+}
+
 check_redis() {
   local count
   count=$(docker exec dp-redis sh -c \
@@ -116,7 +141,8 @@ check_redis() {
 
 check_interfaces() {
   local entry name status
-  for entry in "Grafana|3000/api/health" "Alertmanager|9093/-/ready" "Prometheus|9090/-/ready"; do
+  for entry in \
+    "Grafana|$HOST:3000/api/health" "Alertmanager|127.0.0.1:9093/-/ready" "Prometheus|127.0.0.1:9090/-/ready"; do
     name=${entry%%|*}
     status=$(http_status "${entry#*|}")
     if [ "$status" = 200 ]; then pass "$name"; else fail "$name yanıt vermiyor ($status)"; fi
@@ -131,7 +157,7 @@ check_interfaces() {
 
 check_monitoring() {
   local targets up down started firing
-  targets=$(curl -s -m 10 "http://$HOST:9090/api/v1/targets")
+  targets=$(curl -s -m 10 "http://127.0.0.1:9090/api/v1/targets")
   up=$(grep -o '"health":"up"' <<<"$targets" | wc -l)
   down=$(grep -o '"health":"down"' <<<"$targets" | wc -l)
   started=$(date -d "$(container_state '{{.State.StartedAt}}' prometheus)" +%s 2>/dev/null || echo 0)
@@ -215,6 +241,7 @@ check_services
 section "Veri akışı"
 check_ticks
 check_candles
+check_retention
 check_redis
 section "Arayüzler ve izleme"
 check_interfaces

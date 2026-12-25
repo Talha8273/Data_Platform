@@ -20,9 +20,9 @@ class FlushError(Exception):
 class SinkConsumer:
     def __init__(self) -> None:
         self.fatal = False
+        self.dlq = DeadLetterQueue()
         self._reset_batch()
 
-        self.dlq = DeadLetterQueue()
         self.postgres = PostgresStore(on_reject=self._on_row_rejected)
         self.redis = RedisStore()
 
@@ -142,6 +142,7 @@ class SinkConsumer:
         self.batch_started = 0.0
         self.pg_done = False
         self.redis_done = False
+        self.dlq.failed = False
 
     def _track_offset(self, message) -> None:
         offset = message.offset()
@@ -233,12 +234,22 @@ class SinkConsumer:
                 backoff = min(backoff * 2, 8.0)
                 self.heartbeat(force=True)
 
+    def _deliver_rejected(self, budget: float) -> None:
+        deadline = time.monotonic() + budget
+        while not self.dlq.flush():
+            now = time.monotonic()
+            if shutdown.is_set():
+                deadline = min(deadline, now + config.FINAL_FLUSH_SECONDS)
+            if self.dlq.failed or now >= deadline:
+                raise FlushError("hatalı mesajlar DLQ'ya teslim edilemedi")
+            self.heartbeat(force=True)
+
     def flush(self, budget: float) -> None:
-        """Biriken satırları yazar; Kafka konumunu ancak yazım tamamlanınca onaylar."""
+        """Biriken satırları yazar; Kafka konumunu ancak yazım ve DLQ teslimi tamamlanınca onaylar."""
         if self.count == 0:
             return
         self._write_stores(budget)
-        self.dlq.flush()
+        self._deliver_rejected(budget)
         if self._commit():
             metrics.LAST_COMMIT.set(time.time())
             metrics.BATCHES.inc()
@@ -357,5 +368,6 @@ class SinkConsumer:
             self.consumer.close()
         except Exception as e:
             log.warning("Kafka bağlantısı kapatılamadı: %s", e)
-        self.dlq.flush(timeout=3.0, final=True)
+        if not self.dlq.flush(3.0):
+            log.warning("DLQ kapanışta boşaltılamadı; onaylanmayan mesajlar yeniden gelecek.")
         self._close_stores()

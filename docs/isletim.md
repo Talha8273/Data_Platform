@@ -13,7 +13,7 @@ Yedek görevi 10 dakikada bir çalışır, ancak son 20 saatte alınmış bir ye
 
 ## Sağlık kontrolü
 
-`scripts/smoke_test.sh` servisleri, veri akışını, arayüzleri, güvenlik ayarlarını ve kaynakları denetler. Sistemde değişiklik yapmaz ve hata varsa 1 koduyla çıkar. `--alert` seçeneği hataları Alertmanager'a iletir.
+`scripts/smoke_test.sh` servisleri, veri akışını, arayüzleri, güvenlik ayarlarını ve kaynakları denetler. Sistemde değişiklik yapmaz ve hata varsa 1 koduyla çıkar. `--alert` seçeneği hataları Alertmanager'a iletir; sunucunun ilk 15 dakikasında ve güncelleme sırasında kontrol atlanır.
 
 ## Güncelleme
 
@@ -21,7 +21,7 @@ Yeni sürüm `bash scripts/update.sh v1.2.3` ile kurulur. Adımlar ve geri alma 
 
 ## Yedek
 
-`scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Seçeneksiz çalıştırıldığında her zaman yeni yedek alır; `--if-due` yalnızca son yedek 20 saatten eskiyse alır. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.
+`scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın tamamının okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Seçeneksiz çalıştırıldığında her zaman yeni yedek alır; `--if-due` yalnızca son yedek 20 saatten eskiyse alır. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.
 
 ### Yedeği doğrulama
 
@@ -44,8 +44,11 @@ BACKUP=$(ls -t backups/postgres_*.dump | head -1)
 docker compose stop consumer airflow
 docker exec -i dp-postgres pg_restore -U postgres -d postgres --clean --if-exists --no-owner --single-transaction < "$BACKUP"
 docker compose up postgres-init
+docker exec dp-kafka rpk group seek market-trades-sink --to start -X brokers=kafka:29092
 docker compose start consumer airflow
 ```
+
+`rpk` satırı, consumer'ın Kafka'da duran son 24 saati baştan okumasını sağlar; yedekten sonra gelen işlemler böylece geri kazanılır. Daha önce kaydedilenler tekrar yazılmaz. Okuma bitene kadar Redis'teki fiyatlar eski görünür.
 
 ## Parola değiştirme
 
@@ -64,7 +67,7 @@ docker compose up -d --force-recreate airflow kafka-ui
 | ServiceDown | Bir servisin metrikleri 2 dakikadır okunamıyor |
 | IngestorDisconnected | Binance bağlantısı 5 dakikadır kopuk |
 | NoRowsInserted | 15 dakikadır PostgreSQL'e veri yazılmıyor |
-| SymbolStale | Diğerleri akarken bir sembolden en az 1 saattir veri gelmiyor |
+| SymbolStale | Diğerleri akarken bir sembolden en az 2 saattir veri gelmiyor |
 | ConsumerLagHigh | 5 dakikadır 10.000'den fazla mesaj bekliyor |
 | DLQGrowing | 10 dakikada 100'den fazla hatalı mesaj |
 | MessagesDropped | Kafka'ya veya DLQ'ya yazılamayan mesaj var |

@@ -5,13 +5,16 @@ import orjson
 from confluent_kafka import Producer
 
 from . import config, metrics
-from .runtime import log, log_throttled
+from .runtime import log_throttled
+
+FLUSH_SECONDS = 5.0
 
 
 class DeadLetterQueue:
     def __init__(self) -> None:
         self._producer: Producer | None = None
         self._pending = False
+        self.failed = False
 
     def _get_producer(self) -> Producer:
         if self._producer is None:
@@ -27,9 +30,9 @@ class DeadLetterQueue:
             })
         return self._producer
 
-    @staticmethod
-    def _on_delivery(error, message) -> None:
+    def _on_delivery(self, error, message) -> None:
         if error is not None:
+            self.failed = True
             metrics.DROPPED.labels(reason="dlq_delivery_failed").inc()
             log_throttled("dlq_delivery", f"DLQ teslim hatası: {error}")
             return
@@ -57,31 +60,25 @@ class DeadLetterQueue:
         headers = [("error_reason", reason.encode("utf-8")), ("source", b"market_consumer")]
         try:
             producer = self._get_producer()
+            self._pending = True
             try:
                 producer.produce(config.CONSUMER_DLQ_TOPIC, value=payload, headers=headers,
                                  on_delivery=self._on_delivery)
             except BufferError:
-                producer.poll(0)
-                metrics.DROPPED.labels(reason="dlq_buffer_full").inc()
-                return
-            self._pending = True
+                producer.flush(FLUSH_SECONDS)
+                producer.produce(config.CONSUMER_DLQ_TOPIC, value=payload, headers=headers,
+                                 on_delivery=self._on_delivery)
             producer.poll(0)
+        except BufferError:
+            self.failed = True
+            metrics.DROPPED.labels(reason="dlq_buffer_full").inc()
         except Exception as e:
+            self.failed = True
             metrics.DROPPED.labels(reason="dlq_error").inc()
             log_throttled("dlq_err", f"DLQ'ya yazılamadı: {e}")
 
-    def flush(self, timeout: float = 5.0, final: bool = False) -> None:
-        if self._producer is None or not self._pending:
-            return
-        try:
-            remaining = self._producer.flush(timeout)
-            if remaining == 0:
-                self._pending = False
-            elif final:
-                metrics.DROPPED.labels(reason="dlq_delivery_failed").inc(remaining)
-                log.error("DLQ kapanışta boşaltılamadı (kalan=%d).", remaining)
-                self._pending = False
-            else:
-                log.warning("DLQ kısmen boşaltıldı (kalan=%d); sonraki kayıtta yeniden denenecek.", remaining)
-        except Exception as e:
-            log.error("DLQ boşaltma hatası: %s", e)
+    def flush(self, timeout: float = FLUSH_SECONDS) -> bool:
+        """Bekleyen mesajları gönderir; tümü teslim edildiyse True döndürür."""
+        if self._producer is not None and self._pending:
+            self._pending = self._producer.flush(timeout) > 0
+        return not (self._pending or self.failed)

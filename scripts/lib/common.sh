@@ -18,7 +18,7 @@ send_alert() {
   local ends_at
   ends_at=$(date -u -d "+$duration" +%FT%TZ)
   curl -s -m 10 -o /dev/null -H 'Content-Type: application/json' \
-    "http://$(ui_host):9093/api/v2/alerts" \
+    "http://127.0.0.1:9093/api/v2/alerts" \
     -d @- <<JSON || true
 [{
   "labels": {"alertname": "$name", "severity": "critical"},
