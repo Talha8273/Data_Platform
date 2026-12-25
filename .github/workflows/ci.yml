@@ -24,10 +24,10 @@ jobs:
 
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Python kurulumu
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.11"
 
@@ -63,7 +63,7 @@ jobs:
         run: |
           sed 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=ci-only/' .env.example > .env
           mkdir -p secrets
-          for name in postgres market_db redis smtp; do
+          for name in postgres market_db grafana_db redis smtp; do
             echo ci > "secrets/${name}_password.txt"
           done
           docker compose config -q
@@ -85,7 +85,7 @@ jobs:
 
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
 

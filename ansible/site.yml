@@ -6,7 +6,7 @@
   vars:
     project_dir: "{{ playbook_dir | dirname }}"
     project_user: "{{ ansible_facts['user_id'] }}"
-    secret_names: [postgres, market_db, redis, smtp]
+    secret_names: [postgres, market_db, grafana_db, redis, smtp]
 
   tasks:
     - name: Ön koşulları denetle

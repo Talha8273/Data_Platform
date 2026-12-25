@@ -17,7 +17,7 @@ sudo apt-get update && sudo apt-get install -y ansible-core git
 ```
 
 ```bash
-git clone --branch v1.2.0 https://github.com/Talha8273/Data_Platform.git ~/Data_Platform && cd ~/Data_Platform
+git clone --branch v1.3.0 https://github.com/Talha8273/Data_Platform.git ~/Data_Platform && cd ~/Data_Platform
 ```
 
 Kurulumu başlatın. Komutun başına `sudo` yazılmaz; parola komut çalışınca sorulur:

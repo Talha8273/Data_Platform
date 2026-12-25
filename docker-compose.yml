@@ -29,6 +29,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     mem_limit: 512m
 
   postgres-init:
@@ -43,6 +45,7 @@ services:
     secrets:
       - postgres_password
       - market_db_password
+      - grafana_db_password
     volumes:
       - ./config/postgres/app_role.sql:/app_role.sql:ro
     networks:
@@ -276,9 +279,12 @@ services:
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
       - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+    secrets:
+      - grafana_db_password
     networks:
       - frontend
       - monitoring
+      - data
     depends_on:
       - prometheus
     cap_drop: [ALL]
@@ -346,6 +352,8 @@ volumes:
 secrets:
   market_db_password:
     file: ./secrets/market_db_password.txt
+  grafana_db_password:
+    file: ./secrets/grafana_db_password.txt
   redis_password:
     file: ./secrets/redis_password.txt
   postgres_password:

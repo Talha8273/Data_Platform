@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: PostgreSQL
+    uid: piyasa
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: grafana_reader
+    secureJsonData:
+      password: $__file{/run/secrets/grafana_db_password}
+    jsonData:
+      database: postgres
+      sslmode: disable
+      postgresVersion: 1500
+      maxOpenConns: 5
+      maxIdleConns: 2

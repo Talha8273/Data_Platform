@@ -55,9 +55,10 @@ Güncellemeden sonra sunucudaki depo main dalında değil, kurulu sürümün eti
 
 ### v1.2.0 ve öncesinden geçiş
 
-v1.3.0 ile Nginx kaldırıldı. v1.2.0 ve öncesindeki betik kaldırılan servisi tanımadığından güncellemeyi geri alır. Bu geçiş bir kez yeni sürümün betiğiyle yapılır:
+v1.3.0 ile Nginx kaldırıldı ve Grafana'ya veritabanını yalnızca okuyan bir kullanıcı eklendi. v1.2.0 ve öncesindeki betik kaldırılan servisi tanımadığından güncellemeyi geri alır. Bu geçiş bir kez yeni parola üretilerek ve yeni sürümün betiğiyle yapılır:
 
 ```bash
+openssl rand -base64 24 > secrets/grafana_db_password.txt
 git fetch --tags
 git show v1.3.0:scripts/update.sh > scripts/update-yeni.sh
 bash scripts/update-yeni.sh v1.3.0

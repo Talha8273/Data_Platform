@@ -41,11 +41,12 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 | `backend` | Ingestor, Kafka ve Kafka UI | Var |
 | `monitoring` | Prometheus, Alertmanager, Grafana, cAdvisor | Var |
 | `metrics` | Prometheus'un uygulama metriklerini okuması | Yok |
-| `data` | Veritabanları, Kafka ve consumer | Yok |
+| `data` | Veritabanları, Kafka, consumer ve veriyi okuyan arayüzler | Yok |
 
 ## Güvenlik
 
 - Consumer ve Airflow, superuser yerine yalnızca kendi tablolarının sahibi olan `market_app` rolüyle bağlanır. Rol `postgres-init` tarafından kurulur.
+- Grafana veritabanına `grafana_reader` rolüyle bağlanır. Rol yalnızca okuyabilir ve bir sorgu en çok 10 saniye sürer; panodaki bir hata veriyi değiştiremez. `market_app` rolünün sonradan oluşturduğu tablolara okuma yetkisi kendiliğinden verilir.
 - Servis parolaları `secrets/` altındaki dosyalardan okunur.
 - Tüm container'larda `no-new-privileges` etkindir; çoğunda Linux yetkileri tamamen kaldırılmıştır.
 - Oturum açma özelliği olmayan Kafka, ingestor, Prometheus ve Alertmanager portları `BIND_ADDR` değerinden bağımsız olarak yerel adreste kalır.
@@ -58,6 +59,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Paketlere yazma yetkisi yalnızca yayın işindedir; pull request'ler bu yetkiyi almaz.
 - Tarama, düzeltmesi yayımlanmış yüksek ve kritik açıklarda yayını durdurur. Düzeltmesi olmayan açıklar yapılacak bir işlem bulunmadığından sayılmaz.
 - Trivy imajı özetiyle (digest) sabitlenmiştir; etiketi sonradan değiştirilen bir araç çalıştırılmaz.
+- GitHub Actions adımları da etiketle değil commit özetiyle sabitlenmiştir: `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0. Yeni sürüme elle geçilir.
 - `setuptools` ve `wheel` yalnızca kurulumda gerekir ve bilinen açıklar taşır; imajlardan kaldırılır.
 - Güncelleme betiği smoke test'ten önce 150 saniye bekler. Smoke test son işlemin 120 saniyeden yeni olmasını istediğinden, daha erken bakmak eski sürümün yazdığı veriyi yeni sürümün başarısı sayardı.
 - Compose, içeriği değişen ayar dosyaları için container'ı yenilemez. Betik iki sürüm arasında ayarı değişen servisleri yeniden oluşturur, yeni sürümde bulunmayan servislerin container'larını kaldırır. Volume'lere dokunmaz.

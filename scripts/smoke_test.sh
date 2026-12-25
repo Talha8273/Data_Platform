@@ -52,6 +52,17 @@ query_prometheus() { curl -s -m 10 -G "http://127.0.0.1:9090/api/v1/query" --dat
 http_status() { curl -s -m 10 -o /dev/null -w '%{http_code}' "http://$1"; }
 container_state() { docker inspect -f "$1" "dp-$2" 2>/dev/null; }
 
+check_version() {
+  local version
+  version=$(sed -n 's/^APP_VERSION=//p' .env 2>/dev/null | tail -1)
+  [[ "$version" == v* ]] || return 0
+  if [ "$(git rev-parse --quiet --verify "refs/tags/$version^{commit}")" = "$(git rev-parse HEAD)" ]; then
+    pass "kod ve imajlar aynı sürümde ($version)"
+  else
+    fail "kod $version sürümünde değil: docs/yayinlama.md, Elle geri dönüş"
+  fi
+}
+
 check_services() {
   local service status health oom exit_code
   for service in "${SERVICES[@]}"; do
@@ -196,6 +207,12 @@ check_security() {
     fail "market_app rolü yok veya superuser"
   fi
 
+  if [ "$(query_db "SELECT has_table_privilege('grafana_reader', 'stock_ticks', 'INSERT')")" = f ]; then
+    pass "Grafana rolü yalnızca okuyabiliyor"
+  else
+    fail "grafana_reader rolü yok veya yazma yetkisi var"
+  fi
+
   exposed=$(docker ps -q --filter name=dp- \
     | xargs -r docker inspect -f '{{.Name}}{{range .NetworkSettings.Ports}}{{range .}} {{.HostIp}}{{end}}{{end}}' \
     | awk '{for (i = 2; i <= NF; i++) if ($i != "127.0.0.1" && $i != "::1") {print substr($1, 2); next}}' \
@@ -236,6 +253,7 @@ check_resources() {
 }
 
 echo "Sürüm: $(git log --oneline -1 2>/dev/null)"
+check_version
 section "Servisler"
 check_services
 section "Veri akışı"

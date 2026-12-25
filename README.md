@@ -12,7 +12,7 @@ Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda
 - **Akış:** WebSocket verisi Kafka üzerinden PostgreSQL ve Redis'e aktarılır.
 - **Dayanıklılık:** İşlemler tekrar gelse bile bir kez kaydedilir; hatalı mesajlar DLQ'ya ayrılır.
 - **Toplu işleme:** Airflow, 1 dakikalık OHLCV mumlarını üretir ve saklama süresini uygular.
-- **İzleme:** Prometheus alarmları, e-posta bildirimi ve hazır bir Grafana panosu.
+- **İzleme:** Prometheus alarmları, e-posta bildirimi ve iki hazır Grafana panosu: sistem sağlığı ve piyasa.
 - **Yayınlama:** Taranmış imajlar, tek komutla güncelleme ve hata durumunda otomatik geri dönüş.
 - **Kurulum:** Boş bir Ubuntu sunucuyu hazırlayan Ansible playbook'u.
 
@@ -29,6 +29,7 @@ flowchart LR
     ingestor -. ölçümler .-> prometheus
     consumer -. ölçümler .-> prometheus
     prometheus --> grafana[Grafana]
+    postgres --> grafana
     prometheus --> alertmanager[Alertmanager] --> eposta([E-posta])
 ```
 
@@ -53,7 +54,7 @@ En az 6 GB RAM ve 30 GB boş disk gerekir.
 ```bash
 git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
 mkdir -p secrets && chmod 700 secrets
-for name in postgres market_db redis smtp; do
+for name in postgres market_db grafana_db redis smtp; do
   openssl rand -base64 24 > "secrets/${name}_password.txt"
 done
 cp .env.example .env && chmod 600 .env
@@ -130,4 +131,9 @@ SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull
 - [Sunucu kurulumu](docs/kurulum.md): boş Ubuntu'yu Ansible ile kurma
 - [Yayınlama](docs/yayinlama.md): sürüm çıkarma, güncelleme, geri alma
 - [İşletim kılavuzu](docs/isletim.md): yedek, geri yükleme, alarmlar, parola değişikliği
+- [Olaylar ve kesinti denemeleri](docs/olaylar.md): yaşanan sorun, inceleme ve dayanıklılık sonuçları
 - [Tasarım kararları](docs/tasarim.md): seçimlerin gerekçeleri ve bilinen sınırlamalar
+
+## Lisans
+
+[MIT](LICENSE)

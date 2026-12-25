@@ -15,6 +15,19 @@ Yedek görevi 10 dakikada bir çalışır, ancak son 20 saatte alınmış bir ye
 
 `scripts/smoke_test.sh` servisleri, veri akışını, arayüzleri, güvenlik ayarlarını ve kaynakları denetler. Sistemde değişiklik yapmaz ve hata varsa 1 koduyla çıkar. `--alert` seçeneği hataları Alertmanager'a iletir; sunucunun ilk 15 dakikasında ve güncelleme sırasında kontrol atlanır.
 
+## Panolar
+
+| Pano | İçerik |
+|---|---|
+| Akış Sağlığı | Servisler, mesaj hızı, gecikme, hatalı mesajlar, bellek |
+| Piyasa | Seçilen sembolün fiyatı, mum grafiği ve işlem sayısı |
+
+Piyasa panosundaki mumlar 5 dakikada bir üretilir. `grafana_db_password.txt` değiştirilirse:
+
+```bash
+docker compose up -d --force-recreate postgres-init grafana
+```
+
 ## Güncelleme
 
 Yeni sürüm `bash scripts/update.sh v1.2.3` ile kurulur. Adımlar ve geri alma [yayinlama.md](yayinlama.md) belgesindedir.
