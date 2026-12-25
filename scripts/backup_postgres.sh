@@ -7,6 +7,14 @@ source scripts/lib/common.sh
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 KEEP_DAYS="${KEEP_DAYS:-7}"
 CONTAINER="${CONTAINER:-dp-postgres}"
+DUE_AFTER_MINUTES=1200
+
+mkdir -p "$BACKUP_DIR"
+
+if [ "${1:-}" = "--if-due" ]; then
+  recent=$(find "$BACKUP_DIR" -maxdepth 1 -name 'postgres_*.dump' -mmin "-$DUE_AFTER_MINUTES")
+  [ -z "$recent" ] || exit 0
+fi
 
 target="$BACKUP_DIR/postgres_$(date -u +%Y%m%dT%H%M%SZ).dump"
 partial="$target.part"
@@ -15,12 +23,10 @@ on_exit() {
   local status=$?
   rm -f "$partial"
   if [ "$status" -ne 0 ]; then
-    send_alert BackupFailed "PostgreSQL yedeği alınamadı" "backups/backup.log dosyasını inceleyin." "12 hours"
+    send_alert BackupFailed "PostgreSQL yedeği alınamadı" "backups/backup.log dosyasını inceleyin." "30 minutes"
   fi
 }
 trap on_exit EXIT
-
-mkdir -p "$BACKUP_DIR"
 
 docker exec "$CONTAINER" sh -c \
   'PGPASSWORD="$(cat /run/secrets/postgres_password)" pg_dump -h 127.0.0.1 -U postgres -d postgres -Fc' \

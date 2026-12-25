@@ -5,9 +5,11 @@
 Sunucuda `crontab -e` ile eklenir:
 
 ```
-17 3 * * * cd /path/to/Data_Platform && bash scripts/backup_postgres.sh >> backups/backup.log 2>&1
+7-57/10 * * * * cd /path/to/Data_Platform && bash scripts/backup_postgres.sh --if-due >> backups/backup.log 2>&1
 41 * * * * cd /path/to/Data_Platform && bash scripts/smoke_test.sh --alert > backups/smoke.log 2>&1
 ```
+
+Yedek görevi 10 dakikada bir çalışır, ancak son 20 saatte alınmış bir yedek varsa hiçbir şey yapmaz. Sunucu gece kapalı olsa da açıldıktan kısa süre sonra günün yedeği alınır.
 
 ## Sağlık kontrolü
 
@@ -19,7 +21,7 @@ Yeni sürüm `bash scripts/update.sh v1.2.3` ile kurulur. Adımlar ve geri alma 
 
 ## Yedek
 
-`scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.
+`scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Seçeneksiz çalıştırıldığında her zaman yeni yedek alır; `--if-due` yalnızca son yedek 20 saatten eskiyse alır. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.
 
 ### Yedeği doğrulama
 

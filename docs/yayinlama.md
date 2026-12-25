@@ -89,7 +89,7 @@ bash scripts/smoke_test.sh
 
 ## Veri tutan servisler
 
-PostgreSQL, Redpanda, Airflow, Grafana ve Prometheus yeni sürüme geçince verilerinin biçimini değiştirebilir; eski imaj bu veriyi açamayabilir. Gece yedeği de yalnızca PostgreSQL'i kapsar. Bu nedenle betik bu imajlar değiştiğinde durur.
+PostgreSQL, Redpanda, Airflow, Grafana ve Prometheus yeni sürüme geçince verilerinin biçimini değiştirebilir; eski imaj bu veriyi açamayabilir. Günlük yedek de yalnızca PostgreSQL'i kapsar. Bu nedenle betik bu imajlar değiştiğinde durur.
 
 Böyle bir sürümde ilgili servis durdurulup volume'ü kopyalanır. Grafana örneği:
 

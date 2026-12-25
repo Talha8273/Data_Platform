@@ -63,6 +63,12 @@
 - Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
 - Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
 
+## Yedek zamanlaması
+
+- Yedek sabit bir saate değil, son yedeğin yaşına bağlıdır. Sunucu her gün kapatıldığı için sabit saatteki görev hiç çalışmayabiliyordu.
+- 20 saatlik eşik, sunucunun her gün biraz farklı saatte açılmasına izin verir ve smoke test'in 26 saatlik sınırının altında kalır.
+- Başarısız yedek 10 dakika sonra yeniden denenir. `BackupFailed` alarmı bu nedenle 30 dakika sonra kendiliğinden kapanır; hata sürdükçe yenilenir.
+
 ## Bilinen sınırlamalar
 
 - Airflow `standalone` kipinde ve SQLite ile çalışır; 2.x imajındaki kütüphane açıkları Airflow 3'e geçişle giderilecektir.
