@@ -17,7 +17,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt && pip uninstall -y setuptools wheel
 
-COPY --chown=appuser:appgroup consumer.py .
+COPY market_consumer market_consumer
 
 USER appuser
 
@@ -26,4 +26,4 @@ EXPOSE 8001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["python", "-c", "import os,sys,time,pathlib; p=pathlib.Path(os.getenv('HEALTH_FILE','/tmp/consumer.alive')); sys.exit(0 if p.exists() and time.time()-p.stat().st_mtime<60 else 1)"]
 
-CMD ["python", "consumer.py"]
+CMD ["python", "-m", "market_consumer"]

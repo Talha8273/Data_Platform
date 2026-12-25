@@ -1,30 +1,27 @@
-import importlib
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import pytest
+from market_consumer import config
+from market_consumer.storage import RedisStore
 
 
-def test_password_read_from_file(tmp_path, monkeypatch):
-    secret = tmp_path / "pw.txt"
-    secret.write_text("dosyadaki-sifre\n")
+@pytest.fixture
+def secret(tmp_path):
+    path = tmp_path / "parola.txt"
+    path.write_text("dosyadaki-parola\n")
+    return str(path)
+
+
+def test_password_read_from_file(secret, monkeypatch):
     monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
-    monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(secret))
-    consumer = importlib.import_module("consumer")
-    assert "password=dosyadaki-sifre" in consumer._build_conninfo()
+    monkeypatch.setenv("POSTGRES_PASSWORD_FILE", secret)
+    assert "password=dosyadaki-parola" in config.postgres_conninfo()
 
 
-def test_password_env_still_works(monkeypatch):
+def test_password_read_from_environment(monkeypatch):
     monkeypatch.delenv("POSTGRES_PASSWORD_FILE", raising=False)
-    monkeypatch.setenv("POSTGRES_PASSWORD", "env-sifre")
-    consumer = importlib.import_module("consumer")
-    assert "password=env-sifre" in consumer._build_conninfo()
+    monkeypatch.setenv("POSTGRES_PASSWORD", "ortamdaki-parola")
+    assert "password=ortamdaki-parola" in config.postgres_conninfo()
 
 
-def test_redis_client_uses_password_file(tmp_path, monkeypatch):
-    secret = tmp_path / "redis.txt"
-    secret.write_text("redis-sifre\n")
-    monkeypatch.setenv("REDIS_PASSWORD_FILE", str(secret))
-    consumer = importlib.import_module("consumer")
-    client = consumer.SinkConsumer()._redis_client()
-    assert client.connection_pool.connection_kwargs["password"] == "redis-sifre"
+def test_redis_client_uses_password_file(secret, monkeypatch):
+    monkeypatch.setenv("REDIS_PASSWORD_FILE", secret)
+    assert RedisStore().client().connection_pool.connection_kwargs["password"] == "dosyadaki-parola"

@@ -45,7 +45,7 @@ Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesin
 ├── dags/                Airflow görevleri
 ├── config/              Servis yapılandırmaları
 ├── scripts/             Yedek, güncelleme, sağlık kontrolü, denetimler
-├── tests/               SQL ve alarm kuralı testleri
+├── tests/               SQL, betik ve alarm kuralı testleri
 ├── docs/                Tasarım ve işletim belgeleri
 └── docker-compose.yml
 ```
@@ -113,10 +113,10 @@ Varsayılan olarak kapalı olan servisler profillerle açılır:
 ## Testler
 
 ```bash
-pip install flake8 pytest pyyaml -r services/consumer/requirements.txt
+pip install flake8 pytest pyyaml -r services/consumer/requirements.txt -r services/ingestor/requirements.txt
 flake8 .
 python scripts/check_platform.py
-python -m pytest tests services/consumer/tests
+python -m pytest
 ```
 
 SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull request'te GitHub Actions üzerinde çalışır.

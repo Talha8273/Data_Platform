@@ -8,6 +8,19 @@
 
 **Topic'lerin önceden oluşturulması.** `kafka-init`, topic'leri uygulamalardan önce oluşturur. Kafka verisi 1 gün veya bölüm başına 256 MB ile sınırlıdır; kalıcı kopya PostgreSQL'dedir.
 
+## Kod düzeni
+
+Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. Ortak kod yoktur; servisler birbirinden bağımsız derlenir.
+
+| Dosya | `market_ingestor` | `market_consumer` |
+|---|---|---|
+| `config.py` | Ayarlar | Ayarlar ve parolalar |
+| `metrics.py` | Prometheus ölçümleri | Prometheus ölçümleri |
+| `ticks.py` | Binance mesajının doğrulanması | Kafka mesajının doğrulanması |
+| Giriş | `stream.py`: WebSocket bağlantısı | `sink.py`: okuma, toplu kayıt ve onay |
+| Çıkış | `publisher.py`: Kafka ve DLQ | `storage.py`: PostgreSQL ve Redis, `dlq.py` |
+| Çalışma durumu | `state.py`, `health.py` | `runtime.py` |
+
 ## Mum üretimi
 
 - Her sembol kendi son mumundan 15 dakika geriden başlanarak yeniden hesaplanır. Kesinti sonrası boşluklar bir sonraki çalışmada dolar ve bir sembolün gecikmesi diğerini etkilemez.

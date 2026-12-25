@@ -14,7 +14,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt && pip uninstall -y setuptools wheel
 
-COPY --chown=appuser:appgroup producer.py .
+COPY market_ingestor market_ingestor
 USER appuser
 EXPOSE 8000 8080
-CMD ["python", "producer.py"]
+CMD ["python", "-m", "market_ingestor"]

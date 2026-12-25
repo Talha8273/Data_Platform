@@ -24,15 +24,15 @@ jobs:
 
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Python kurulumu
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Araçları kur
-        run: pip install ansible-lint flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt
+        run: pip install ansible-lint flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt -r services/ingestor/requirements.txt
 
       - name: Kod biçimi
         run: flake8 .
@@ -48,7 +48,7 @@ jobs:
       - name: Testler
         env:
           PG_TEST_DSN: host=localhost user=postgres password=ci dbname=postgres
-        run: python -m pytest -q tests services/consumer/tests
+        run: python -m pytest -q
 
       - name: Alarm kuralları
         run: |
@@ -85,7 +85,7 @@ jobs:
 
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
