@@ -65,11 +65,10 @@ docker compose start consumer airflow
 
 ## Parola değiştirme
 
-Grafana ve Airflow parolayı ilk kurulumda kaydeder. `.env` dosyasındaki `ADMIN_PASSWORD` değerini değiştirdikten sonra:
+Grafana parolayı ilk kurulumda kaydeder. `.env` dosyasındaki `ADMIN_PASSWORD` değerini değiştirdikten sonra:
 
 ```bash
 docker exec dp-grafana grafana cli admin reset-admin-password 'YENI_PAROLA'
-docker exec dp-airflow airflow users delete -u admin
 docker compose up -d --force-recreate airflow kafka-ui
 ```
 

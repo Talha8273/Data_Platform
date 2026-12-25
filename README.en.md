@@ -42,7 +42,7 @@ flowchart LR
 | Ingestion | Python, asyncio, WebSocket |
 | Messaging | Redpanda (Kafka API) |
 | Storage | PostgreSQL 15, Redis 8 |
-| Scheduled jobs | Airflow 2.11 |
+| Scheduled jobs | Airflow 3.4 |
 | Monitoring | Prometheus, Alertmanager, Grafana, cAdvisor |
 | Provisioning and releases | Ansible, GitHub Actions, GitHub Container Registry |
 | Quality | pytest, promtool, pip-audit, Trivy, ansible-lint |
