@@ -99,8 +99,6 @@ Arayüzler yalnızca sunucunun kendisinden erişilebilir. Uzaktan erişim için 
 ssh -L 3000:127.0.0.1:3000 -L 8080:127.0.0.1:8080 kullanici@sunucu
 ```
 
-İki servis grubu varsayılan olarak kapalıdır ve `docker compose --profile <ad> up -d` ile açılır: `analytics-heavy` (Elasticsearch, Kibana, Filebeat) ve `admin-tools` (Portainer).
-
 ## Proje yapısı
 
 ```

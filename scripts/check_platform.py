@@ -12,7 +12,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINER_PREFIX = "dp-"
-DOCKER_SOCKET_PROFILE = "admin-tools"
 APP_IMAGE = "ghcr.io/talha8273/data_platform-{name}:${{APP_VERSION:-local}}"
 SKIPPED_DIRS = {".git", "graphify-out", "venv", ".venv"}
 HOST_PORT = r"(?:\w+://)?([a-z][a-z0-9-]*):\d+"
@@ -92,9 +91,8 @@ def check_service_policy(compose):
             yield f"{name}: no-new-privileges tanımlı değil"
         if service.get("privileged"):
             yield f"{name}: privileged kullanılamaz"
-        uses_socket = any("docker.sock" in volume for volume in service.get("volumes", []))
-        if uses_socket and DOCKER_SOCKET_PROFILE not in service.get("profiles", []):
-            yield f"{name}: docker.sock yalnızca {DOCKER_SOCKET_PROFILE} profilinde kullanılabilir"
+        if any("docker.sock" in volume for volume in service.get("volumes", [])):
+            yield f"{name}: docker.sock bağlanamaz"
         for port in service.get("ports", []):
             if port.count(":") < 2:
                 yield f"{name}: '{port}' bir adrese bağlanmalı"
@@ -114,13 +112,6 @@ def check_prometheus(compose):
             host = target.split(":")[0]
             if host not in services and host != "localhost":
                 yield f"prometheus: {target} için servis yok"
-
-
-def check_nginx(compose):
-    config = (ROOT / "config/nginx/nginx.conf").read_text()
-    for host in sorted(set(re.findall(rf"\$upstream {HOST_PORT}", config))):
-        if host not in compose["services"]:
-            yield f"nginx: '{host}' adında servis yok"
 
 
 def check_code_defaults(compose):
@@ -150,7 +141,6 @@ def main():
         *check_environment(compose),
         *check_service_policy(compose),
         *check_prometheus(compose),
-        *check_nginx(compose),
         *check_code_defaults(compose),
         *check_ansible(compose),
     ]

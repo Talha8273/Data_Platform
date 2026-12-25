@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/lib/common.sh
 
 DATA_SERVICES=(postgres kafka airflow grafana prometheus)
-CONFIG_SERVICES=(prometheus alertmanager grafana nginx)
+CONFIG_SERVICES=(prometheus alertmanager grafana)
 SETTLE_SECONDS="${SETTLE_SECONDS:-150}"
 RETRY_SECONDS="${RETRY_SECONDS:-60}"
 SMOKE_ATTEMPTS=3
@@ -60,7 +60,7 @@ pull_images() {
 
 start_services() {
   local service changed=()
-  docker compose up -d --no-build || return 1
+  docker compose up -d --no-build --remove-orphans || return 1
   for service in "${CONFIG_SERVICES[@]}"; do
     git diff --quiet "$old_commit" "$new_commit" -- "config/$service" || changed+=("$service")
   done

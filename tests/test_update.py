@@ -60,7 +60,7 @@ class Server:
         self.release("v1.0.0", {
             ".gitignore": ".env\nbackups/\n",
             "docker-compose.yml": COMPOSE.format(postgres="postgres:15.20"),
-            "config/nginx/nginx.conf": "eski",
+            "config/grafana/ayar.yml": "eski",
             "scripts/smoke_test.sh": "[ ! -f broken ]",
             "scripts/backup_postgres.sh": "touch backups/alindi",
         })
@@ -74,7 +74,7 @@ class Server:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content)
         run("git", "add", "-A", cwd=self.origin)
-        run("git", "commit", "-q", "-m", version, cwd=self.origin)
+        run("git", "commit", "-q", "--allow-empty", "-m", version, cwd=self.origin)
         run("git", "tag", version, cwd=self.origin)
 
     def update(self, version):
@@ -104,14 +104,20 @@ def server(tmp_path):
 
 
 def test_success_switches_version_and_recreates_changed_config(server):
-    server.release("v1.1.0", {"config/nginx/nginx.conf": "yeni"})
+    server.release("v1.1.0", {"config/grafana/ayar.yml": "yeni"})
     result = server.update("v1.1.0")
     assert result.returncode == 0, result.stdout + result.stderr
     assert server.env == "ADMIN_PASSWORD=gizli\nAPP_VERSION=v1.1.0\n"
     assert (server.path / ".env").stat().st_mode & 0o777 == 0o600
     assert server.commit() == server.commit("v1.1.0")
     assert server.backed_up
-    assert "compose up -d --no-build --no-deps --force-recreate nginx" in server.docker_calls()
+    assert "compose up -d --no-build --no-deps --force-recreate grafana" in server.docker_calls()
+
+
+def test_containers_of_removed_services_are_cleaned_up(server):
+    server.release("v1.1.0", {})
+    assert server.update("v1.1.0").returncode == 0
+    assert "compose up -d --no-build --remove-orphans" in server.docker_calls()
 
 
 @pytest.mark.parametrize("failure", ["broken", "fail_up"])
@@ -147,13 +153,13 @@ def test_stops_when_data_service_image_changes(server):
 
 
 def test_stops_on_local_changes(server):
-    server.release("v1.1.0", {"config/nginx/nginx.conf": "yeni"})
-    (server.path / "config/nginx/nginx.conf").write_text("elle")
+    server.release("v1.1.0", {"config/grafana/ayar.yml": "yeni"})
+    (server.path / "config/grafana/ayar.yml").write_text("elle")
     assert_untouched(server, server.update("v1.1.0"), "kaydedilmemiş dosya değişikliği")
 
 
 def test_stops_when_system_is_already_failing(server):
-    server.release("v1.1.0", {"config/nginx/nginx.conf": "yeni"})
+    server.release("v1.1.0", {"config/grafana/ayar.yml": "yeni"})
     (server.path / "broken").touch()
     assert_untouched(server, server.update("v1.1.0"), "güncellemeden önce hatalı")
 

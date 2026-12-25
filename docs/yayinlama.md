@@ -53,6 +53,17 @@ Betik yaklaşık 3 dakika servislerin oturmasını bekler, sonra smoke test'i en
 
 Güncellemeden sonra sunucudaki depo main dalında değil, kurulu sürümün etiketinde durur. Sonraki güncellemelerde `git pull` gerekmez.
 
+### v1.2.0 ve öncesinden geçiş
+
+v1.3.0 ile Nginx kaldırıldı. v1.2.0 ve öncesindeki betik kaldırılan servisi tanımadığından güncellemeyi geri alır. Bu geçiş bir kez yeni sürümün betiğiyle yapılır:
+
+```bash
+git fetch --tags
+git show v1.3.0:scripts/update.sh > scripts/update-yeni.sh
+bash scripts/update-yeni.sh v1.3.0
+rm scripts/update-yeni.sh
+```
+
 ## Geri alma
 
 Yeni sürüm smoke test'ten geçemezse betik kodu, ayarları ve imajları kendiliğinden önceki hâline getirir ve 1 koduyla çıkar. Bağlantı koparsa da geri döner.
@@ -85,7 +96,7 @@ Böyle bir sürümde ilgili servis durdurulup volume'ü kopyalanır. Grafana ör
 docker compose stop grafana
 docker run --rm -v data_platform_lab_grafana_data:/veri:ro -v "$PWD/backups:/yedek" postgres:15.20 tar czf /yedek/grafana.tgz -C /veri .
 git fetch --tags && git checkout v1.1.0
-docker compose up -d --no-deps --force-recreate grafana prometheus alertmanager nginx
+docker compose up -d --no-deps --force-recreate grafana prometheus alertmanager
 bash scripts/update.sh v1.1.0
 ```
 

@@ -299,21 +299,6 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
 
-  nginx:
-    <<: *defaults
-    image: nginx:1.31.11-alpine
-    container_name: dp-nginx
-    restart: unless-stopped
-    volumes:
-      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:8888:80"
-    networks:
-      - frontend
-    cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
-    mem_limit: 64m
-
   kafka-ui:
     <<: *defaults
     image: kafbat/kafka-ui:v1.5.1
@@ -336,75 +321,6 @@ services:
     cap_drop: [ALL]
     mem_limit: 512m
 
-  portainer:
-    <<: *defaults
-    image: portainer/portainer-ce:2.45.6
-    container_name: dp-portainer
-    profiles: [admin-tools]
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - portainer_data:/data
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:9000:9000"
-    networks:
-      - frontend
-    mem_limit: 128m
-
-  elasticsearch:
-    <<: *defaults
-    image: elasticsearch:8.19.26
-    container_name: dp-elasticsearch
-    profiles: [analytics-heavy]
-    restart: unless-stopped
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: 'false'
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
-    volumes:
-      - es_data:/usr/share/elasticsearch/data
-    networks:
-      - data
-    mem_limit: 1536m
-
-  kibana:
-    <<: *defaults
-    image: kibana:8.19.26
-    container_name: dp-kibana
-    profiles: [analytics-heavy]
-    restart: unless-stopped
-    environment:
-      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:5601:5601"
-    networks:
-      - frontend
-      - data
-    depends_on:
-      - elasticsearch
-    cap_drop: [ALL]
-    mem_limit: 1g
-
-  filebeat:
-    <<: *defaults
-    image: elastic/filebeat:8.19.26
-    container_name: dp-filebeat
-    profiles: [analytics-heavy]
-    restart: unless-stopped
-    user: root
-    command: ["filebeat", "-e", "--strict.perms=false"]
-    volumes:
-      - ./config/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-    networks:
-      - backend
-      - data
-    depends_on:
-      - elasticsearch
-      - kibana
-    cap_drop: [ALL]
-    mem_limit: 256m
-
 networks:
   frontend:
     driver: bridge
@@ -420,14 +336,12 @@ networks:
     internal: true
 
 volumes:
-  es_data:
   grafana_data:
   postgres_data:
   alertmanager_data:
   prometheus_data:
   airflow_home:
   kafka_data:
-  portainer_data:
 
 secrets:
   market_db_password:

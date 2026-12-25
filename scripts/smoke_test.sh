@@ -181,10 +181,6 @@ check_security() {
   else
     fail "gizli dosya izinleri: chmod 600 .env && chmod 700 secrets"
   fi
-
-  if [ "$(container_state '{{.State.Status}}' portainer)" = running ]; then
-    warn "Portainer çalışıyor; kullanılmadığında kapatılmalı"
-  fi
 }
 
 check_resources() {
