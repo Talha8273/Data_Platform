@@ -107,4 +107,14 @@ Yeni imaj ayrı bir volume kullanıyorsa eski veri değişmez ve otomatik geri d
 ALLOW_IMAGE_CHANGE=<servis> bash scripts/update.sh <sürüm>
 ```
 
+### Airflow 3'e geçiş
+
+v1.4.0, Airflow 3'ü ayrı bir volume ile kurar:
+
+```bash
+ALLOW_IMAGE_CHANGE=airflow bash scripts/update.sh v1.4.0
+```
+
+Airflow'un eski çalışma geçmişi yeni arayüzde görünmez; mumlar etkilenmez. Yeni sürüm birkaç gün sorunsuz çalıştıktan sonra eski volume `docker volume rm data_platform_lab_airflow_home` ile silinebilir; ad `docker volume ls` çıktısındaki gibi yazılır.
+
 PostgreSQL'in ana sürüm değişikliği (15 → 16) bu yolla yapılamaz; yedek alıp yeni sürüme geri yüklemek gerekir.

@@ -6,8 +6,8 @@ tekrar çalıştırılabilir ve kesintiler sonrasındaki boşlukları doldurur.
 import logging
 from datetime import datetime, timedelta
 
-from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG
 
 from common.database import connect, table_exists
 
@@ -77,7 +77,7 @@ def build_candles():
 with DAG(
     dag_id="market_candles_1m",
     description="İşlemlerden 1 dakikalık OHLCV mumları üretir",
-    schedule_interval=timedelta(minutes=5),
+    schedule=timedelta(minutes=5),
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,

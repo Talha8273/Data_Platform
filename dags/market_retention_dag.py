@@ -2,9 +2,9 @@
 import logging
 from datetime import datetime, timedelta
 
-from airflow import DAG
-from airflow.operators.bash import BashOperator
-from airflow.operators.python import PythonOperator
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG
 
 from common.database import connect, table_exists
 
@@ -57,7 +57,7 @@ def purge_old_ticks():
 with DAG(
     dag_id="market_retention",
     description="Saklama süresi dolan işlemleri ve günlükleri siler",
-    schedule_interval="@daily",
+    schedule="@daily",
     start_date=datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,

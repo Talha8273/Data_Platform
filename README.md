@@ -38,7 +38,7 @@ flowchart LR
 | Veri toplama | Python, asyncio, WebSocket |
 | Mesajlaşma | Redpanda (Kafka API) |
 | Depolama | PostgreSQL 15, Redis 8 |
-| Zamanlanmış işler | Airflow 2.11 |
+| Zamanlanmış işler | Airflow 3.4 |
 | İzleme | Prometheus, Alertmanager, Grafana, cAdvisor |
 | Kurulum ve yayınlama | Ansible, GitHub Actions, GitHub Container Registry |
 | Kalite | pytest, promtool, pip-audit, Trivy, ansible-lint |

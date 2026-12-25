@@ -196,28 +196,33 @@ services:
 
   airflow:
     <<: *defaults
-    image: apache/airflow:2.11.2-python3.11
+    image: apache/airflow:3.4.1-python3.11
     container_name: dp-airflow
     restart: always
-    command: ["bash", "-c", "rm -f /opt/airflow/airflow-webserver*.pid && exec airflow standalone"]
+    command:
+      - bash
+      - -c
+      - |
+        (umask 077; python -c 'import json, os; print(json.dumps({"admin": os.environ["ADMIN_PASSWORD"]}))' > /opt/airflow/passwords.json)
+        exec airflow standalone
     environment:
-      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "2"
       AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
-      AIRFLOW__WEBSERVER__WORKERS: "1"
-      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
       DB_HOST: postgres
       DB_USER: market_app
       DB_PASSWORD_FILE: /run/secrets/market_db_password
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'False'
-      _AIRFLOW_DB_MIGRATE: 'true'
-      _AIRFLOW_WWW_USER_CREATE: 'true'
-      _AIRFLOW_WWW_USER_USERNAME: admin
-      _AIRFLOW_WWW_USER_PASSWORD: "${ADMIN_PASSWORD:?.env içinde ADMIN_PASSWORD tanımlanmalı}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?.env içinde ADMIN_PASSWORD tanımlanmalı}"
     secrets:
       - market_db_password
     volumes:
       - ./dags:/opt/airflow/dags:ro
-      - airflow_home:/opt/airflow
+      - airflow3_home:/opt/airflow
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8080:8080"
     networks:
@@ -346,7 +351,7 @@ volumes:
   postgres_data:
   alertmanager_data:
   prometheus_data:
-  airflow_home:
+  airflow3_home:
   kafka_data:
 
 secrets:

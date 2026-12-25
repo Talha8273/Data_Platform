@@ -13,8 +13,9 @@ DSN = os.getenv("PG_TEST_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="PG_TEST_DSN tanımlı değil")
 
 DAG = Path(__file__).resolve().parent.parent / "dags" / "market_retention_dag.py"
-MODULES = ("airflow", "airflow.operators", "airflow.operators.bash", "airflow.operators.python",
-           "common", "common.database")
+OPERATORS = "airflow.providers.standard.operators"
+MODULES = ("airflow", "airflow.sdk", "airflow.providers", "airflow.providers.standard", OPERATORS,
+           f"{OPERATORS}.bash", f"{OPERATORS}.python", "common", "common.database")
 
 
 @pytest.fixture

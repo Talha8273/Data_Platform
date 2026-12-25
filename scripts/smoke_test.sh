@@ -159,7 +159,7 @@ check_interfaces() {
     if [ "$status" = 200 ]; then pass "$name"; else fail "$name yanıt vermiyor ($status)"; fi
   done
 
-  if curl -s -m 10 "http://$HOST:8080/health" | grep -oE '"scheduler": *\{[^}]*' | grep -q '"healthy"'; then
+  if curl -s -m 10 "http://$HOST:8080/api/v2/monitor/health" | grep -oE '"scheduler": *\{[^}]*' | grep -q '"healthy"'; then
     pass "Airflow zamanlayıcısı"
   else
     fail "Airflow zamanlayıcısı çalışmıyor"

@@ -69,13 +69,14 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Bellek alarmı, geri kazanılabilir önbelleği saymayan `rss` değerini kullanır ve açılıştaki ısınmayı ayırt etmek için container'ın en az 1 saattir çalışıyor olmasını bekler.
 - `AirflowDown` yalnızca cAdvisor container adlarını okuyabildiğinde değerlendirilir. cAdvisor son değeri zaman damgasıyla yayımladığından alarm yaklaşık 15 dakikada etkinleşir.
 - `DLQGrowing` ve `MessagesDropped`, servislerden biri kapalıyken de hesaplanır.
-- Airflow'un `/health` adresi zamanlayıcı durduğunda da 200 döndürür. Sağlık kontrolü bu nedenle yanıtın içeriğini inceler.
+- Airflow'un `/api/v2/monitor/health` adresi zamanlayıcı durduğunda da 200 döndürür. Sağlık kontrolü bu nedenle yanıtın içeriğini inceler.
 
 ## Kaynaklar
 
 - Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Servislerin toplam sınırı yaklaşık 7 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
 - Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
-- Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
+- Airflow aynı anda en çok 2 görev çalıştırır; uzun süren saklama görevi mum üretimini bekletmez.
+- Airflow'un veritabanında yalnızca çalışma geçmişi bulunur; mumlar ve işlemler PostgreSQL'dedir. Airflow 3 bu nedenle eski veriyi dönüştürmek yerine kendi volume'üyle başlar. Eski volume değişmediğinden 2.x sürümüne geri dönülebilir.
 
 ## Kurulum
 
@@ -94,7 +95,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 
 ## Bilinen sınırlamalar
 
-- Airflow `standalone` kipinde ve SQLite ile çalışır; 2.x imajındaki kütüphane açıkları Airflow 3'e geçişle giderilecektir.
+- Airflow `standalone` kipinde, SQLite ve basit parola dosyasıyla çalışır. Tek kullanıcılı, dışarıya kapalı bir sunucu için yeterlidir; üretim kurulumu değildir.
 - Prometheus ve Alertmanager'da oturum açma yoktur; Kafka iç ağda parolasızdır.
 - Yedekler aynı sunucuda tutulur.
 - Consumer 1 günden uzun kapalı kalırsa Kafka'dan silinen mesajlar geri getirilemez.
