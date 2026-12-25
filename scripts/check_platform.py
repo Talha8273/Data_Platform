@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 CONTAINER_PREFIX = "dp-"
 DOCKER_SOCKET_PROFILE = "admin-tools"
+APP_IMAGE = "ghcr.io/talha8273/data_platform-{name}:${{APP_VERSION:-local}}"
 SKIPPED_DIRS = {".git", "graphify-out", "venv", ".venv"}
 HOST_PORT = r"(?:\w+://)?([a-z][a-z0-9-]*):\d+"
 
@@ -75,7 +76,11 @@ def check_environment(compose):
 def check_service_policy(compose):
     for name, service in compose["services"].items():
         image = service.get("image", "")
-        if image and not re.search(r":[^/]*\d+\.\d+[^/]*$", image):
+        if "build" in service:
+            expected = APP_IMAGE.format(name=name)
+            if image != expected:
+                yield f"{name}: image '{expected}' olmalı"
+        elif not re.search(r":[^/]*\d+\.\d+[^/]*$", image):
             yield f"{name}: '{image}' en az major.minor sürümüne sabitlenmeli"
         for key in ("restart", "mem_limit"):
             if key not in service:

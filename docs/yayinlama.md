@@ -1,0 +1,104 @@
+# Yayınlama
+
+## İş akışı
+
+```
+git tag v1.0.0 ──► GitHub Actions
+                     1. Testler ve denetimler
+                     2. İmajların derlenmesi
+                     3. Güvenlik taraması (Trivy)
+                     4. GitHub Container Registry
+                                │
+                                │  imajı sunucu çeker
+                                ▼
+sunucu: bash scripts/update.sh v1.0.0
+  ön kontrol ─► indirme ─► yedek ─► geçiş ─► smoke test ─► tamam
+                                                 │
+                                                 └─ hata ─► önceki sürüm
+```
+
+GitHub sunucuya bağlanmaz. Yayınlamak ile kurmak ayrı adımlardır: etiket imajı yayınlar, sunucu ancak betik çalıştırıldığında değişir.
+
+## Sürüm çıkarma
+
+Değişiklik main dalına alındıktan ve CI başarılı olduktan sonra:
+
+```bash
+git switch main && git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+- Etiket `v1.2.3` biçiminde olmalı ve main dalındaki bir commit'i göstermelidir.
+- Yayınlanmış bir etiket değiştirilmez; düzeltme yeni bir numarayla çıkarılır.
+- İmajlar `ghcr.io/talha8273/data_platform-ingestor` ve `ghcr.io/talha8273/data_platform-consumer` adlarıyla yayınlanır.
+
+İlk yayından sonra iki paketin görünürlüğü GitHub'da bir kez "Public" yapılır: Profil → Packages → paket → Package settings → Change visibility. Bu ayar geri alınamaz. Böylece sunucuda GitHub parolası gerekmez.
+
+## Sunucuyu güncelleme
+
+```bash
+bash scripts/update.sh v1.0.0
+```
+
+Betik yaklaşık 3 dakika servislerin oturmasını bekler, sonra smoke test'i en çok 3 kez dener. Saatlik smoke test 41. dakikada çalıştığından güncellemeyi bu dakikaya denk getirmeyin; gereksiz alarm e-postası gelebilir.
+
+Şu durumlarda hiçbir şey değiştirmeden durur:
+
+- Sürüm bulunamıyor veya imajları indirilemiyor.
+- Sunucuda kaydedilmemiş dosya değişikliği var.
+- Smoke test güncellemeden önce de hata veriyor.
+- Veri tutan bir servisin imajı değişiyor.
+- Yedek alınamıyor.
+
+### İlk geçiş
+
+Sunucudaki main dalında betik henüz yoktur. Önce kod alınır; çalışan servisler bundan etkilenmez:
+
+```bash
+cd ~/data_platform_lab
+git pull
+bash scripts/update.sh v1.0.0
+```
+
+O anda çalışan yerel imajlar geri dönüş için saklanır.
+
+Güncellemeden sonra sunucudaki depo main dalında değil, kurulu sürümün etiketinde durur. Sonraki güncellemelerde `git pull` gerekmez.
+
+## Geri alma
+
+Yeni sürüm smoke test'ten geçemezse betik kodu, ayarları ve imajları kendiliğinden önceki hâline getirir ve 1 koduyla çıkar. Bağlantı koparsa da geri döner.
+
+Sonradan fark edilen bir sorunda önceki sürüm aynı komutla kurulur:
+
+```bash
+bash scripts/update.sh v1.0.0
+```
+
+Geri alma veritabanını yedekten yüklemez; güncellemeden sonra gelen veriler korunur. Veri bozulduysa [işletim kılavuzundaki](isletim.md#geri-yükleme) geri yükleme adımları uygulanır.
+
+### Elle geri dönüş
+
+Smoke test zaten hatalıysa veya otomatik dönüş tamamlanamadıysa `.env` dosyasındaki `APP_VERSION` değerini istenen sürüme getirin ve:
+
+```bash
+git checkout v1.0.0
+docker compose up -d --no-build
+bash scripts/smoke_test.sh
+```
+
+## Veri tutan servisler
+
+PostgreSQL, Redpanda, Airflow, Grafana ve Prometheus yeni sürüme geçince verilerinin biçimini değiştirebilir; eski imaj bu veriyi açamayabilir. Gece yedeği de yalnızca PostgreSQL'i kapsar. Bu nedenle betik bu imajlar değiştiğinde durur.
+
+Böyle bir sürümde ilgili servis durdurulup volume'ü kopyalanır. Grafana örneği:
+
+```bash
+docker compose stop grafana
+docker run --rm -v data_platform_lab_grafana_data:/veri:ro -v "$PWD/backups:/yedek" postgres:15.20 tar czf /yedek/grafana.tgz -C /veri .
+git fetch --tags && git checkout v1.1.0
+docker compose up -d --no-deps --force-recreate grafana prometheus alertmanager nginx
+bash scripts/update.sh v1.1.0
+```
+
+PostgreSQL'in ana sürüm değişikliği (15 → 16) bu yolla yapılamaz; yedek alıp yeni sürüme geri yüklemek gerekir.

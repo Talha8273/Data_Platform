@@ -30,7 +30,7 @@ Binance WebSocket
 | Depolama | PostgreSQL 15, Redis 8 |
 | Zamanlanmış işler | Airflow 2.11 |
 | İzleme | Prometheus, Alertmanager, Grafana, cAdvisor |
-| Kalite | GitHub Actions, pytest, promtool, pip-audit |
+| Kalite | GitHub Actions, pytest, promtool, pip-audit, Trivy |
 
 Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesindedir.
 
@@ -42,7 +42,7 @@ Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesin
 │   └── consumer/        Kafka → PostgreSQL, Redis
 ├── dags/                Airflow görevleri
 ├── config/              Servis yapılandırmaları
-├── scripts/             Yedek, sağlık kontrolü, tutarlılık denetimi
+├── scripts/             Yedek, güncelleme, sağlık kontrolü, denetimler
 ├── tests/               SQL ve alarm kuralı testleri
 ├── docs/                Tasarım ve işletim belgeleri
 └── docker-compose.yml
@@ -80,6 +80,7 @@ bash scripts/smoke_test.sh
 | Değişken | Açıklama |
 |---|---|
 | `BIND_ADDR` | Arayüzlerin dinlediği adres. Varsayılan `127.0.0.1` |
+| `APP_VERSION` | Çalışan uygulama sürümü. Güncelleme betiği yazar; boşsa yerelde derlenen imaj kullanılır |
 | `ADMIN_PASSWORD` | Grafana, Airflow ve Kafka UI için `admin` parolası. Zorunlu, en az 12 karakter önerilir |
 | `SMTP_SMARTHOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_REQUIRE_TLS` | Alarm e-postası sunucusu. İsteğe bağlı |
 | `ALERT_EMAIL_TO` | Alarmların gönderileceği adres. İsteğe bağlı |
@@ -121,4 +122,5 @@ SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull
 ## Belgeler
 
 - [Tasarım kararları](docs/tasarim.md)
+- [Yayınlama](docs/yayinlama.md): sürüm çıkarma, güncelleme, geri alma
 - [İşletim kılavuzu](docs/isletim.md): yedek, geri yükleme, alarmlar, parola değişikliği

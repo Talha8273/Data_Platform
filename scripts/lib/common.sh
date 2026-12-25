@@ -1,3 +1,9 @@
+APP_SERVICES=(ingestor consumer)
+
+app_image() {
+  docker compose config --images "$1" | grep -- "-$1"
+}
+
 ui_host() {
   local host
   host=$(sed -n 's/^BIND_ADDR=//p' .env 2>/dev/null | tail -1)

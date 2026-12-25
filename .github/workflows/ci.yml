@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   pull_request:
     branches: [main]
 
@@ -62,3 +63,39 @@ jobs:
           done
           docker compose --profile "*" config -q
           docker compose build --pull
+
+      - name: İmaj güvenliği
+        run: bash scripts/scan_images.sh
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: validate-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP_VERSION: ${{ github.ref_name }}
+      ADMIN_PASSWORD: ci-only
+
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Etiket main dalında mı
+        run: git merge-base --is-ancestor HEAD origin/main
+
+      - name: İmajları derle
+        run: docker compose build --pull
+
+      - name: İmaj güvenliği
+        run: bash scripts/scan_images.sh
+
+      - name: Yayınla
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker compose push ingestor consumer

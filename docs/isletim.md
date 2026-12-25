@@ -13,6 +13,10 @@ Sunucuda `crontab -e` ile eklenir:
 
 `scripts/smoke_test.sh` servisleri, veri akışını, arayüzleri, güvenlik ayarlarını ve kaynakları denetler. Sistemde değişiklik yapmaz ve hata varsa 1 koduyla çıkar. `--alert` seçeneği hataları Alertmanager'a iletir.
 
+## Güncelleme
+
+Yeni sürüm `bash scripts/update.sh v1.2.3` ile kurulur. Adımlar ve geri alma [yayinlama.md](yayinlama.md) belgesindedir.
+
 ## Yedek
 
 `scripts/backup_postgres.sh`, sıkıştırılmış yedeği `backups/` klasörüne yazar, dosyanın okunabildiğini doğrular ve 7 günden eski yedekleri siler. Süre `KEEP_DAYS` ile değiştirilir. Yedeklerin düzenli olarak başka bir makineye kopyalanması önerilir.

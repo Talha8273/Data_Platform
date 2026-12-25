@@ -39,6 +39,17 @@
 - Portainer, Docker soketi üzerinden sunucuda tam yetkiye sahip olduğundan ayrı bir profildedir.
 - Nginx tanımadığı `Host` başlıklarını reddeder.
 
+## Yayınlama
+
+- Yayın, main'e her gönderimde değil sürüm etiketiyle yapılır. Sunucudaki kod, ayarlar ve imajlar aynı etiketi taşır; geri dönüşte hepsi birlikte geri alınır.
+- Sunucu dışarıdan erişilebilir olmadığından imajları kendisi çeker. GitHub'da sunucuya ait hiçbir erişim bilgisi tutulmaz.
+- Paketlere yazma yetkisi yalnızca yayın işindedir; pull request'ler bu yetkiyi almaz.
+- Tarama, düzeltmesi yayımlanmış yüksek ve kritik açıklarda yayını durdurur. Düzeltmesi olmayan açıklar yapılacak bir işlem bulunmadığından sayılmaz.
+- Trivy imajı özetiyle (digest) sabitlenmiştir; etiketi sonradan değiştirilen bir araç çalıştırılmaz.
+- `setuptools` ve `wheel` yalnızca kurulumda gerekir ve bilinen açıklar taşır; imajlardan kaldırılır.
+- Güncelleme betiği smoke test'ten önce 150 saniye bekler. Smoke test son işlemin 120 saniyeden yeni olmasını istediğinden, daha erken bakmak eski sürümün yazdığı veriyi yeni sürümün başarısı sayardı.
+- Compose, içeriği değişen ayar dosyaları için container'ı yenilemez. Betik iki sürüm arasında ayarı değişen servisleri yeniden oluşturur.
+
 ## İzleme
 
 - Bellek alarmı, geri kazanılabilir önbelleği saymayan `rss` değerini kullanır ve açılıştaki ısınmayı ayırt etmek için container'ın en az 1 saattir çalışıyor olmasını bekler.

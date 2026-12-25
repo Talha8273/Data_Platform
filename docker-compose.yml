@@ -119,6 +119,7 @@ services:
   ingestor:
     <<: *defaults
     build: ./services/ingestor
+    image: ghcr.io/talha8273/data_platform-ingestor:${APP_VERSION:-local}
     container_name: dp-ingestor
     restart: unless-stopped
     init: true
@@ -152,6 +153,7 @@ services:
   consumer:
     <<: *defaults
     build: ./services/consumer
+    image: ghcr.io/talha8273/data_platform-consumer:${APP_VERSION:-local}
     container_name: dp-consumer
     restart: unless-stopped
     init: true
