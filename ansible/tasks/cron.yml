@@ -1,0 +1,21 @@
+---
+- name: Var olan görevleri oku
+  ansible.builtin.command: crontab -l
+  register: crontab
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Yedek görevini ekle
+  ansible.builtin.cron:
+    name: data-platform yedek
+    minute: "7-57/10"
+    job: "cd {{ project_dir }} && bash scripts/backup_postgres.sh --if-due >> backups/backup.log 2>&1"
+  when: "'scripts/backup_postgres.sh' not in crontab.stdout"
+
+- name: Saatlik sağlık kontrolünü ekle
+  ansible.builtin.cron:
+    name: data-platform saglik kontrolu
+    minute: "41"
+    job: "cd {{ project_dir }} && bash scripts/smoke_test.sh --alert > backups/smoke.log 2>&1"
+  when: "'scripts/smoke_test.sh' not in crontab.stdout"

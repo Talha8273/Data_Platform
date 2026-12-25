@@ -2,7 +2,7 @@
 
 ## Zamanlanmış görevler
 
-Sunucuda `crontab -e` ile eklenir:
+[Ansible kurulumu](kurulum.md) bu görevleri kendisi ekler. Elle kurulan sunucuda `crontab -e` ile eklenir:
 
 ```
 7-57/10 * * * * cd /path/to/Data_Platform && bash scripts/backup_postgres.sh --if-due >> backups/backup.log 2>&1

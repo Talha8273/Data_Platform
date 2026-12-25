@@ -1,0 +1,40 @@
+---
+- name: Veri platformunu kur
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    project_dir: "{{ playbook_dir | dirname }}"
+    project_user: "{{ ansible_facts['user_id'] }}"
+    secret_names: [postgres, market_db, redis, mariadb, mongo, smtp]
+
+  tasks:
+    - name: Ön koşulları denetle
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - project_user != 'root'
+        fail_msg: "Ubuntu üzerinde, root olmayan bir kullanıcıyla ve sudo yazmadan çalıştırın."
+        quiet: true
+
+    - name: Temel paketler ve Docker
+      ansible.builtin.import_tasks: tasks/docker.yml
+
+    - name: Sunucu saati
+      ansible.builtin.import_tasks: tasks/clock.yml
+
+    - name: Gizli dosyalar ve .env
+      ansible.builtin.import_tasks: tasks/secrets.yml
+
+    - name: Zamanlanmış görevler
+      ansible.builtin.import_tasks: tasks/cron.yml
+
+    - name: Platform
+      ansible.builtin.import_tasks: tasks/platform.yml
+
+  handlers:
+    - name: Chrony yeniden başlat
+      become: true
+      ansible.builtin.service:
+        name: chrony
+        state: restarted

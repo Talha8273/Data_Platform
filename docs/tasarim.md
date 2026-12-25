@@ -63,6 +63,14 @@
 - Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
 - Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
 
+## Kurulum
+
+- Playbook sunucunun kendi üzerinde çalışır; ayrı bir yönetim makinesi veya SSH anahtarı gerekmez. Tek sunucu olduğundan rol ve envanter kullanılmaz.
+- Yalnızca `ansible-core` ile gelen modüller kullanılır; ek koleksiyon indirilmez.
+- Docker, Ubuntu'nun kendi deposundan kurulur. Çalışan bir Docker varsa paketleri çakışabileceğinden dokunulmaz.
+- Parola dosyalarını container'lardaki farklı kullanıcılar okur. Dosyalar bu yüzden okunabilir bırakılır; erişimi yalnızca sahibine açık olan `secrets/` klasörü engeller.
+- Kurulu platformun sürümünü playbook değiştirmez. Yedek ve geri dönüş yalnızca `update.sh` içinde olduğundan sürüm geçişinin tek yolu odur.
+
 ## Yedek zamanlaması
 
 - Yedek sabit bir saate değil, son yedeğin yaşına bağlıdır. Sunucu her gün kapatıldığı için sabit saatteki görev hiç çalışmayabiliyordu.

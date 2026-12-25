@@ -32,13 +32,18 @@ jobs:
           python-version: "3.11"
 
       - name: Araçları kur
-        run: pip install flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt
+        run: pip install ansible-lint flake8 pip-audit pytest pyyaml -r services/consumer/requirements.txt
 
       - name: Kod biçimi
         run: flake8 .
 
       - name: Platform tutarlılığı
         run: python scripts/check_platform.py
+
+      - name: Ansible denetimi
+        run: |
+          ansible-playbook --syntax-check ansible/site.yml
+          ansible-lint ansible
 
       - name: Testler
         env:

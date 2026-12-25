@@ -1,0 +1,34 @@
+---
+- name: Beklenen servisleri oku
+  become: true
+  ansible.builtin.command:
+    cmd: docker compose config --services
+    chdir: "{{ project_dir }}"
+  register: expected_services
+  changed_when: false
+  check_mode: false
+
+- name: Çalışan servisleri oku
+  become: true
+  ansible.builtin.command:
+    cmd: docker compose ps --services --status running
+    chdir: "{{ project_dir }}"
+  register: running_services
+  changed_when: false
+  check_mode: false
+
+- name: Platformu başlat
+  become: true
+  ansible.builtin.command:
+    cmd: docker compose up -d --no-build
+    chdir: "{{ project_dir }}"
+  changed_when: true
+  when: >-
+    expected_services.stdout_lines
+    | reject('match', '.*-init$')
+    | difference(running_services.stdout_lines)
+    | length > 0
+
+- name: Sonraki adımı göster
+  ansible.builtin.debug:
+    msg: "Yaklaşık 10 dakika sonra yeni bir oturum açıp çalıştırın: bash scripts/smoke_test.sh"

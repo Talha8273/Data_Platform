@@ -30,7 +30,8 @@ Binance WebSocket
 | Depolama | PostgreSQL 15, Redis 8 |
 | Zamanlanmış işler | Airflow 2.11 |
 | İzleme | Prometheus, Alertmanager, Grafana, cAdvisor |
-| Kalite | GitHub Actions, pytest, promtool, pip-audit, Trivy |
+| Kurulum ve yayınlama | Ansible, GitHub Container Registry |
+| Kalite | GitHub Actions, pytest, promtool, pip-audit, Trivy, ansible-lint |
 
 Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesindedir.
 
@@ -40,6 +41,7 @@ Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesin
 ├── services/
 │   ├── ingestor/        Binance → Kafka
 │   └── consumer/        Kafka → PostgreSQL, Redis
+├── ansible/             Sunucu kurulumu
 ├── dags/                Airflow görevleri
 ├── config/              Servis yapılandırmaları
 ├── scripts/             Yedek, güncelleme, sağlık kontrolü, denetimler
@@ -52,7 +54,7 @@ Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesin
 
 Gereksinimler: Docker Compose v2, en az 6 GB RAM ve 30 GB boş disk.
 
-Depoyu alın ve gizli dosyaları oluşturun:
+Boş bir Ubuntu sunucuda Docker dahil her şeyi kuran Ansible adımları [docs/kurulum.md](docs/kurulum.md) belgesindedir. Docker'ın kurulu olduğu bir makinede elle kurmak için depoyu alın ve gizli dosyaları oluşturun:
 
 ```bash
 git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
@@ -122,5 +124,6 @@ SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull
 ## Belgeler
 
 - [Tasarım kararları](docs/tasarim.md)
+- [Sunucu kurulumu](docs/kurulum.md): boş Ubuntu'yu Ansible ile kurma
 - [Yayınlama](docs/yayinlama.md): sürüm çıkarma, güncelleme, geri alma
 - [İşletim kılavuzu](docs/isletim.md): yedek, geri yükleme, alarmlar, parola değişikliği

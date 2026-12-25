@@ -1,0 +1,35 @@
+---
+- name: Temel paketleri kur
+  become: true
+  ansible.builtin.apt:
+    name: [chrony, cron, curl]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Kurulu Docker Compose sürümünü oku
+  ansible.builtin.command: docker compose version
+  register: compose_version
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Docker kur
+  become: true
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose-v2]
+  when: compose_version.rc != 0
+
+- name: Servisleri etkinleştir
+  become: true
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop: [docker, cron, chrony]
+
+- name: Kullanıcıyı docker grubuna ekle
+  become: true
+  ansible.builtin.user:
+    name: "{{ project_user }}"
+    groups: docker
+    append: true

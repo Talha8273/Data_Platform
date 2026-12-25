@@ -133,6 +133,13 @@ def check_code_defaults(compose):
                 yield f"{path.relative_to(ROOT)}: '{host}' adında servis yok"
 
 
+def check_ansible(compose):
+    play = yaml.safe_load((ROOT / "ansible/site.yml").read_text())[0]
+    created = {f"{name}_password" for name in play["vars"]["secret_names"]}
+    for secret in sorted(set(compose["secrets"]) ^ created):
+        yield f"ansible: '{secret}' compose ile secret_names arasında farklı"
+
+
 def main():
     compose_text = (ROOT / "docker-compose.yml").read_text()
     compose = yaml.safe_load(compose_text)
@@ -145,6 +152,7 @@ def main():
         *check_prometheus(compose),
         *check_nginx(compose),
         *check_code_defaults(compose),
+        *check_ansible(compose),
     ]
     for violation in violations:
         print(f"HATA   {violation}")

@@ -1,0 +1,26 @@
+---
+- name: Büyük saat farklarını sürekli düzelt
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/makestep.conf
+    content: "makestep 1 -1\n"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Chrony yeniden başlat
+
+- name: Hyper-V saat aygıtını ara
+  ansible.builtin.stat:
+    path: /dev/ptp_hyperv
+  register: hyperv_clock
+
+- name: Saati Hyper-V ana makinesinden oku
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/hyperv.conf
+    content: "refclock PHC /dev/ptp_hyperv poll 3 dpoll -2 offset 0 stratum 2 prefer trust\n"
+    owner: root
+    group: root
+    mode: "0644"
+  when: hyperv_clock.stat.exists
+  notify: Chrony yeniden başlat
