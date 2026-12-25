@@ -29,11 +29,11 @@ write_version() {
 }
 
 check_data_images() {
-  local ref service running
+  local compose service running
   for service in "${DATA_SERVICES[@]}"; do
     running=$(docker inspect -f '{{.Config.Image}}' "dp-$service")
-    for ref in "$old_commit" "$new_commit"; do
-      git show "$ref:docker-compose.yml" | grep -qE "^ +image: ${running//./\\.}\$" \
+    for compose in "$(<docker-compose.yml)" "$new_compose"; do
+      grep -qE "^ +image: ${running//./\\.}\$" <<<"$compose" \
         || stop "$service imajı değişiyor (çalışan: $running): docs/yayinlama.md, Veri tutan servisler"
     done
   done
@@ -47,15 +47,14 @@ keep_running_images() {
   done
 }
 
+new_release() { APP_VERSION="$version" docker compose --project-directory . -f - "$@" <<<"$new_compose"; }
+
 pull_images() {
-  local service
-  git show "$new_commit:docker-compose.yml" \
-    | APP_VERSION="$version" docker compose --project-directory . -f - pull --quiet
+  local service image
+  new_release pull --quiet
   for service in "${APP_SERVICES[@]}"; do
-    git show "$new_commit:docker-compose.yml" \
-      | APP_VERSION="$version" docker compose --project-directory . -f - config --images "$service" \
-      | grep -- "-$service" | xargs docker image inspect -f '{{.Id}}' > /dev/null \
-      || stop "$service $version imajı indirilemedi"
+    image=$(new_release config --images "$service" | grep -- "-$service")
+    docker image inspect "$image" > /dev/null || stop "$image indirilemedi"
   done
 }
 
@@ -121,6 +120,7 @@ main() {
   [ -z "$(git status --porcelain --untracked-files=no)" ] || stop "kaydedilmemiş dosya değişikliği var: git status"
   git fetch --quiet --tags origin
   new_commit=$(git rev-parse --verify --quiet "refs/tags/$version^{commit}") || stop "$version etiketi bulunamadı"
+  new_compose=$(git show "$new_commit:docker-compose.yml")
   old_commit=$(git rev-parse HEAD)
   old_ref=$(git symbolic-ref --short -q HEAD || echo "$old_commit")
   old_version=$(read_version)
