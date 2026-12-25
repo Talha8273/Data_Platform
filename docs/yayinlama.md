@@ -33,7 +33,7 @@ git push origin v1.0.0
 - Yayınlanmış bir etiket değiştirilmez; düzeltme yeni bir numarayla çıkarılır.
 - İmajlar `ghcr.io/talha8273/data_platform-ingestor` ve `ghcr.io/talha8273/data_platform-consumer` adlarıyla yayınlanır.
 
-İlk yayından sonra iki paketin görünürlüğü GitHub'da bir kez "Public" yapılır: Profil → Packages → paket → Package settings → Change visibility. Bu ayar geri alınamaz. Böylece sunucuda GitHub parolası gerekmez.
+Depo herkese açık olduğundan paketler de herkese açıktır; sunucuda GitHub parolası gerekmez. Yayın işi `denied` hatasıyla durursa GitHub'da **Re-run failed jobs** ile yeniden çalıştırın; yeni bir paket ilk kez oluşturulurken görülebilir.
 
 ## Sunucuyu güncelleme
 
@@ -50,18 +50,6 @@ Betik yaklaşık 3 dakika servislerin oturmasını bekler, sonra smoke test'i en
 - Smoke test güncellemeden önce de hata veriyor.
 - Veri tutan bir servisin imajı değişiyor.
 - Yedek alınamıyor.
-
-### İlk geçiş
-
-Sunucudaki main dalında betik henüz yoktur. Önce kod alınır; çalışan servisler bundan etkilenmez:
-
-```bash
-cd ~/data_platform_lab
-git pull
-bash scripts/update.sh v1.0.0
-```
-
-O anda çalışan yerel imajlar geri dönüş için saklanır.
 
 Güncellemeden sonra sunucudaki depo main dalında değil, kurulu sürümün etiketinde durur. Sonraki güncellemelerde `git pull` gerekmez.
 

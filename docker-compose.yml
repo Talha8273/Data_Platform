@@ -405,40 +405,6 @@ services:
     cap_drop: [ALL]
     mem_limit: 256m
 
-  mongodb:
-    <<: *defaults
-    image: mongo:6.0.28
-    container_name: dp-mongodb
-    profiles: [analytics-heavy]
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
-    secrets:
-      - mongo_password
-    volumes:
-      - mongo_data:/data/db
-    networks:
-      - data
-    mem_limit: 512m
-
-  mariadb:
-    <<: *defaults
-    image: mariadb:10.11.20
-    container_name: dp-mariadb
-    profiles: [analytics-heavy]
-    restart: always
-    environment:
-      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_password
-      MARIADB_DATABASE: okul_sistemi
-    secrets:
-      - mariadb_password
-    volumes:
-      - mariadb_data:/var/lib/mysql
-    networks:
-      - data
-    mem_limit: 384m
-
 networks:
   frontend:
     driver: bridge
@@ -455,8 +421,6 @@ networks:
 
 volumes:
   es_data:
-  mongo_data:
-  mariadb_data:
   grafana_data:
   postgres_data:
   alertmanager_data:
@@ -472,9 +436,5 @@ secrets:
     file: ./secrets/redis_password.txt
   postgres_password:
     file: ./secrets/postgres_password.txt
-  mariadb_password:
-    file: ./secrets/mariadb_password.txt
-  mongo_password:
-    file: ./secrets/mongo_password.txt
   smtp_password:
     file: ./secrets/smtp_password.txt

@@ -63,7 +63,7 @@ jobs:
         run: |
           sed 's/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=ci-only/' .env.example > .env
           mkdir -p secrets
-          for name in postgres market_db redis mariadb mongo smtp; do
+          for name in postgres market_db redis smtp; do
             echo ci > "secrets/${name}_password.txt"
           done
           docker compose --profile "*" config -q

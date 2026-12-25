@@ -72,7 +72,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 
 ## Kaynaklar
 
-- Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Varsayılan servislerin toplam sınırı yaklaşık 7 GB, tüm profillerle 10,5 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
+- Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Varsayılan servislerin toplam sınırı yaklaşık 7 GB, tüm profillerle yaklaşık 10 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
 - Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
 - Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
 

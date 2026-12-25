@@ -1,26 +1,35 @@
 # Data Platform
 
 [![CI](https://github.com/Talha8273/Data_Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Talha8273/Data_Platform/actions/workflows/ci.yml)
+[![Sürüm](https://img.shields.io/github/v/release/Talha8273/Data_Platform?label=s%C3%BCr%C3%BCm)](https://github.com/Talha8273/Data_Platform/releases)
 
 Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda Docker Compose ile çalışan veri platformu.
 
+![Grafana panosu: servis durumu, mesaj hızı, gecikme ve bekleyen mesajlar](docs/gorseller/grafana.png)
+
+## Özellikler
+
 - **Akış:** WebSocket verisi Kafka üzerinden PostgreSQL ve Redis'e aktarılır.
-- **Dayanıklılık:** İşlemler tekrar gelse bile yalnızca bir kez kaydedilir; hatalı mesajlar DLQ'ya ayrılır.
+- **Dayanıklılık:** İşlemler tekrar gelse bile bir kez kaydedilir; hatalı mesajlar DLQ'ya ayrılır.
 - **Toplu işleme:** Airflow, 1 dakikalık OHLCV mumlarını üretir ve saklama süresini uygular.
-- **İzleme:** Prometheus, Alertmanager ve hazır bir Grafana panosu.
-- **İşletim:** Günlük yedek, saatlik sağlık kontrolü, bellek ve disk sınırları.
+- **İzleme:** Prometheus alarmları, e-posta bildirimi ve hazır bir Grafana panosu.
+- **Yayınlama:** Taranmış imajlar, tek komutla güncelleme ve hata durumunda otomatik geri dönüş.
+- **Kurulum:** Boş bir Ubuntu sunucuyu hazırlayan Ansible playbook'u.
 
 ## Mimari
 
-```
-Binance WebSocket
-      │
-  ingestor ──► kafka ──► consumer ──► postgres (stock_ticks) ──► airflow ──► candles_1m
-      │          │           └──────► redis    (son fiyat)
-      │          └──► DLQ
-      │
-      └── metrikler ──► prometheus ──► alertmanager ──► e-posta
-                             └───────► grafana
+```mermaid
+flowchart LR
+    binance([Binance WebSocket]) --> ingestor --> kafka[(Kafka)] --> consumer
+    ingestor -. hatalı mesaj .-> dlq[(DLQ)]
+    consumer -. hatalı mesaj .-> dlq
+    consumer --> postgres[(PostgreSQL)]
+    consumer --> redis[(Redis)]
+    postgres <--> airflow[Airflow: mumlar ve saklama]
+    ingestor -. ölçümler .-> prometheus
+    consumer -. ölçümler .-> prometheus
+    prometheus --> grafana[Grafana]
+    prometheus --> alertmanager[Alertmanager] --> eposta([E-posta])
 ```
 
 | Katman | Teknoloji |
@@ -30,48 +39,33 @@ Binance WebSocket
 | Depolama | PostgreSQL 15, Redis 8 |
 | Zamanlanmış işler | Airflow 2.11 |
 | İzleme | Prometheus, Alertmanager, Grafana, cAdvisor |
-| Kurulum ve yayınlama | Ansible, GitHub Container Registry |
-| Kalite | GitHub Actions, pytest, promtool, pip-audit, Trivy, ansible-lint |
-
-Tasarım kararlarının gerekçeleri [docs/tasarim.md](docs/tasarim.md) belgesindedir.
-
-## Proje yapısı
-
-```
-├── services/
-│   ├── ingestor/        Binance → Kafka
-│   └── consumer/        Kafka → PostgreSQL, Redis
-├── ansible/             Sunucu kurulumu
-├── dags/                Airflow görevleri
-├── config/              Servis yapılandırmaları
-├── scripts/             Yedek, güncelleme, sağlık kontrolü, denetimler
-├── tests/               SQL, betik ve alarm kuralı testleri
-├── docs/                Tasarım ve işletim belgeleri
-└── docker-compose.yml
-```
+| Kurulum ve yayınlama | Ansible, GitHub Actions, GitHub Container Registry |
+| Kalite | pytest, promtool, pip-audit, Trivy, ansible-lint |
 
 ## Kurulum
 
-Gereksinimler: Docker Compose v2, en az 6 GB RAM ve 30 GB boş disk.
+En az 6 GB RAM ve 30 GB boş disk gerekir.
 
-Boş bir Ubuntu sunucuda Docker dahil her şeyi kuran Ansible adımları [docs/kurulum.md](docs/kurulum.md) belgesindedir. Docker'ın kurulu olduğu bir makinede elle kurmak için depoyu alın ve gizli dosyaları oluşturun:
+**Boş Ubuntu sunucu:** Docker dahil her şeyi Ansible kurar. Adımlar [docs/kurulum.md](docs/kurulum.md) belgesindedir.
+
+**Docker Compose v2 kurulu makine:** Depoyu alın, parolaları üretin:
 
 ```bash
 git clone https://github.com/Talha8273/Data_Platform.git && cd Data_Platform
 mkdir -p secrets && chmod 700 secrets
-for name in postgres market_db redis mariadb mongo smtp; do
+for name in postgres market_db redis smtp; do
   openssl rand -base64 24 > "secrets/${name}_password.txt"
 done
 cp .env.example .env && chmod 600 .env
 ```
 
-`.env` dosyasında `ADMIN_PASSWORD` değerini belirleyin ve platformu başlatın:
+`.env` dosyasında `ADMIN_PASSWORD` değerini belirleyip başlatın:
 
 ```bash
 docker compose up -d --build
 ```
 
-Yaklaşık 10 dakika sonra durumu denetleyin:
+Yaklaşık 10 dakika sonra denetleyin:
 
 ```bash
 bash scripts/smoke_test.sh
@@ -79,11 +73,13 @@ bash scripts/smoke_test.sh
 
 ## Yapılandırma
 
+`.env` dosyasındaki değişkenler:
+
 | Değişken | Açıklama |
 |---|---|
+| `ADMIN_PASSWORD` | Grafana, Airflow ve Kafka UI için `admin` parolası. Zorunlu, en az 12 karakter önerilir |
 | `BIND_ADDR` | Arayüzlerin dinlediği adres. Varsayılan `127.0.0.1` |
 | `APP_VERSION` | Çalışan uygulama sürümü. Güncelleme betiği yazar; boşsa yerelde derlenen imaj kullanılır |
-| `ADMIN_PASSWORD` | Grafana, Airflow ve Kafka UI için `admin` parolası. Zorunlu, en az 12 karakter önerilir |
 | `SMTP_SMARTHOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_REQUIRE_TLS` | Alarm e-postası sunucusu. İsteğe bağlı |
 | `ALERT_EMAIL_TO` | Alarmların gönderileceği adres. İsteğe bağlı |
 
@@ -103,12 +99,22 @@ Arayüzler yalnızca sunucunun kendisinden erişilebilir. Uzaktan erişim için 
 ssh -L 3000:127.0.0.1:3000 -L 8080:127.0.0.1:8080 kullanici@sunucu
 ```
 
-Varsayılan olarak kapalı olan servisler profillerle açılır:
+İki servis grubu varsayılan olarak kapalıdır ve `docker compose --profile <ad> up -d` ile açılır: `analytics-heavy` (Elasticsearch, Kibana, Filebeat) ve `admin-tools` (Portainer).
 
-| Profil | Servisler |
-|---|---|
-| `analytics-heavy` | Elasticsearch, Kibana, Filebeat, MongoDB, MariaDB |
-| `admin-tools` | Portainer |
+## Proje yapısı
+
+```
+├── services/
+│   ├── ingestor/        Binance → Kafka
+│   └── consumer/        Kafka → PostgreSQL, Redis
+├── dags/                Airflow görevleri
+├── config/              Servis yapılandırmaları
+├── ansible/             Sunucu kurulumu
+├── scripts/             Güncelleme, yedek, sağlık kontrolü, denetimler
+├── tests/               SQL, betik ve alarm kuralı testleri
+├── docs/                Belgeler
+└── docker-compose.yml
+```
 
 ## Testler
 
@@ -123,7 +129,7 @@ SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull
 
 ## Belgeler
 
-- [Tasarım kararları](docs/tasarim.md)
 - [Sunucu kurulumu](docs/kurulum.md): boş Ubuntu'yu Ansible ile kurma
 - [Yayınlama](docs/yayinlama.md): sürüm çıkarma, güncelleme, geri alma
 - [İşletim kılavuzu](docs/isletim.md): yedek, geri yükleme, alarmlar, parola değişikliği
+- [Tasarım kararları](docs/tasarim.md): seçimlerin gerekçeleri ve bilinen sınırlamalar
