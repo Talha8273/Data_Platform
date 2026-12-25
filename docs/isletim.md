@@ -108,14 +108,6 @@ Listede `#* PHC0` satırı görünmelidir. Ana makinenin saati otomatik eşitlen
 
 Saniyede yaklaşık 45 işlemde `stock_ticks` günde 0,8 GB, 7 günde yaklaşık 6 GB yer kaplar. Container günlükleri 3 × 10 MB ile sınırlıdır.
 
-## Nginx üzerinden erişim
-
-Nginx 8888 portunda ana makine adına göre yönlendirir. İstemcinin `hosts` dosyasına şu satır eklenir:
-
-```
-<sunucu-ip>  grafana.lab.local kibana.lab.local prometheus.lab.local kafka.lab.local airflow.lab.local portainer.lab.local
-```
-
 ## cAdvisor
 
 Container adları `/run/containerd/containerd.sock` üzerinden okunur. Bellek paneli boşsa:

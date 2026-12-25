@@ -37,7 +37,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 
 | Ağ | Amaç | İnternet |
 |---|---|---|
-| `frontend` | Arayüzler ve ters vekil | Var |
+| `frontend` | Arayüzler | Var |
 | `backend` | Ingestor, Kafka ve Kafka UI | Var |
 | `monitoring` | Prometheus, Alertmanager, Grafana, cAdvisor | Var |
 | `metrics` | Prometheus'un uygulama metriklerini okuması | Yok |
@@ -49,8 +49,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Servis parolaları `secrets/` altındaki dosyalardan okunur.
 - Tüm container'larda `no-new-privileges` etkindir; çoğunda Linux yetkileri tamamen kaldırılmıştır.
 - Kafka ve ingestor portları `BIND_ADDR` değerinden bağımsız olarak yerel adreste kalır.
-- Portainer, Docker soketi üzerinden sunucuda tam yetkiye sahip olduğundan ayrı bir profildedir.
-- Nginx tanımadığı `Host` başlıklarını reddeder.
+- Docker soketi sunucuda tam yetki verebildiğinden hiçbir servise ayrıca bağlanmaz. Tek istisna, container bilgisini `/var/run` üzerinden okuyan cAdvisor'dır.
 
 ## Yayınlama
 
@@ -61,7 +60,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Trivy imajı özetiyle (digest) sabitlenmiştir; etiketi sonradan değiştirilen bir araç çalıştırılmaz.
 - `setuptools` ve `wheel` yalnızca kurulumda gerekir ve bilinen açıklar taşır; imajlardan kaldırılır.
 - Güncelleme betiği smoke test'ten önce 150 saniye bekler. Smoke test son işlemin 120 saniyeden yeni olmasını istediğinden, daha erken bakmak eski sürümün yazdığı veriyi yeni sürümün başarısı sayardı.
-- Compose, içeriği değişen ayar dosyaları için container'ı yenilemez. Betik iki sürüm arasında ayarı değişen servisleri yeniden oluşturur.
+- Compose, içeriği değişen ayar dosyaları için container'ı yenilemez. Betik iki sürüm arasında ayarı değişen servisleri yeniden oluşturur, yeni sürümde bulunmayan servislerin container'larını kaldırır. Volume'lere dokunmaz.
 
 ## İzleme
 
@@ -72,7 +71,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 
 ## Kaynaklar
 
-- Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Varsayılan servislerin toplam sınırı yaklaşık 7 GB, tüm profillerle yaklaşık 10 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
+- Bellek sınırları yük altında ölçülen kullanıma göre belirlenmiştir. Servislerin toplam sınırı yaklaşık 7 GB'tır; ölçülen kullanım belirgin biçimde daha düşüktür.
 - Airflow web sunucusu tek işçiyle çalışır. Her işçi kullanıldıkça yaklaşık 250 MB bellek tüketir.
 - Airflow verileri kalıcı bir volume'dedir. Önceki çalışmadan kalan pid dosyası web sunucusunun açılmasını engellediği için başlangıçta silinir.
 
@@ -93,7 +92,7 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 ## Bilinen sınırlamalar
 
 - Airflow `standalone` kipinde ve SQLite ile çalışır; 2.x imajındaki kütüphane açıkları Airflow 3'e geçişle giderilecektir.
-- Prometheus, Alertmanager, Kibana ve Elasticsearch'te oturum açma yoktur; Kafka iç ağda parolasızdır.
+- Prometheus ve Alertmanager'da oturum açma yoktur; Kafka iç ağda parolasızdır.
 - Yedekler aynı sunucuda tutulur.
 - Consumer 1 günden uzun kapalı kalırsa Kafka'dan silinen mesajlar geri getirilemez.
 - `orjson 3.13.0` için bildirilen dört açığın düzeltilmiş sürümü yoktur. Uygulama liste serileştirmediği ve `memoryview` okumadığı için ilgili kod yolları kullanılmaz; mesajlar yalnızca Binance'ten TLS ile alınır. İstisnalar `scripts/audit_requirements.sh` dosyasındadır.

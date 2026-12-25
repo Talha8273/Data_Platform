@@ -66,7 +66,7 @@ jobs:
           for name in postgres market_db redis smtp; do
             echo ci > "secrets/${name}_password.txt"
           done
-          docker compose --profile "*" config -q
+          docker compose config -q
           docker compose build --pull
 
       - name: İmaj güvenliği
