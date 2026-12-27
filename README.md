@@ -1,5 +1,7 @@
 # Data Platform
 
+**Türkçe** | [English](README.en.md)
+
 [![CI](https://github.com/Talha8273/Data_Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Talha8273/Data_Platform/actions/workflows/ci.yml)
 [![Sürüm](https://img.shields.io/github/v/release/Talha8273/Data_Platform?label=s%C3%BCr%C3%BCm)](https://github.com/Talha8273/Data_Platform/releases)
 
