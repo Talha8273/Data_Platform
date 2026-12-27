@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONTAINER_PREFIX = "dp-"
 APP_IMAGE = "ghcr.io/talha8273/data_platform-{name}:${{APP_VERSION:-local}}"
 LOCAL_ONLY = {"kafka", "ingestor", "prometheus", "alertmanager"}
-SKIPPED_DIRS = {".git", "graphify-out", "venv", ".venv"}
+SKIPPED_DIRS = {".git", "venv", ".venv"}
 HOST_PORT = r"(?:\w+://)?([a-z][a-z0-9-]*):\d+"
 
 
