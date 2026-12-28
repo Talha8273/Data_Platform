@@ -25,7 +25,7 @@ export const METIN = tr ? {
   her: { mum: (d) => `Her mum ${d}`, cizgi: (d) => `Her nokta ${d}`, alan: (d) => `Her nokta ${d}`, degisim: (d) => `Her sütun ${d}`, islem: (d) => `Her sütun ${d}` },
   notlar: {
     mum: "Kutu açılış ve kapanış, ince çizgi en düşük ve en yüksek fiyattır. İçi boş yeşil kutu yükseliş, dolu kırmızı kutu düşüştür.",
-    cizgi: "Çizgi, her dilimin kapanış fiyatını birleştirir. Noktalı yatay çizgi dönemin başındaki fiyattır. Soluk noktalı parçalarda kayıt yoktur.",
+    cizgi: "Çizgi, her dilimin kapanış fiyatını birleştirir. Noktalı yatay çizgi dönemin başındaki fiyattır.",
     alan: "Çizgi grafiğin dolgulu hâli. Yönü görmek için uygundur; eksen sıfırdan başlamadığı için dolgunun büyüklüğü bir şey anlatmaz.",
     degisim: "Kapanışın bir önceki dilimin kapanışına göre yüzde değişimi. Yukarı sütun artış, aşağı sütun düşüştür. Önceki dilim eksikse çizilmez.",
     islem: "Seçili çiftin dakikadaki işlem sayısı. Yalnızca kaydın açık olduğu dakikalar sayılır.",
@@ -34,6 +34,7 @@ export const METIN = tr ? {
   dar: " Taralı bantlarda kayıt yok; yer kazanmak için dar çizilir.",
   darSure: " Üstteki sayı boşluğun süresidir.",
   azSaat: (s, m, n, g) => `Yeterli kaydı olan ${n} saat içinde en yoğunu ${s}: dakikada yaklaşık ${m} işlem. Kayıttaki ${g} güne dayanır, günün geri kalanı henüz karşılaştırılamaz.`,
+  kopuk: " Soluk noktalı parçalarda kayıt yoktur.",
   genis: " Uzun sürede bir günden kısa boşluklar taranmaz.",
   donem: { 1: "Son 1 gün", 7: "Son 1 hafta", 30: "Son 1 ay", 90: "Son 3 ay", tumu: "Bütün kayıt" },
   kilit: (n, g) => `${n}/${g} gün`,
@@ -72,7 +73,7 @@ export const METIN = tr ? {
   her: { mum: (d) => `Each candle covers ${d}`, cizgi: (d) => `Each point covers ${d}`, alan: (d) => `Each point covers ${d}`, degisim: (d) => `Each bar covers ${d}`, islem: (d) => `Each bar covers ${d}` },
   notlar: {
     mum: "The box spans open and close, the thin line spans low and high. A hollow green box means the price rose, a filled red one means it fell.",
-    cizgi: "The line joins the closing price of each interval. The dotted horizontal line is the price at the start of the period. Faint dotted stretches have no recording.",
+    cizgi: "The line joins the closing price of each interval. The dotted horizontal line is the price at the start of the period.",
     alan: "The line chart with a fill. Good for seeing direction; the axis does not start at zero, so the size of the fill means nothing.",
     degisim: "Percent change of the close against the previous interval’s close. Bars up are gains, bars down are losses. Left out when the previous interval is missing.",
     islem: "Trades per minute for the selected pair. Only minutes with recording are counted.",
@@ -81,6 +82,7 @@ export const METIN = tr ? {
   dar: " Hatched bands have no recording; they are drawn narrow to save space.",
   darSure: " The number above a band is its length.",
   azSaat: (s, m, n, g) => `Among the ${n} hours with enough data, the busiest is ${s}, with about ${m} trades per minute. Based on ${g} days of recording; the rest of the day cannot be compared yet.`,
+  kopuk: " Faint dotted stretches have no recording.",
   genis: " Over long periods, gaps shorter than a day are not hatched.",
   donem: { 1: "Last day", 7: "Last week", 30: "Last month", 90: "Last 3 months", tumu: "Whole recording" },
   kilit: (n, g) => `${n}/${g} days`,

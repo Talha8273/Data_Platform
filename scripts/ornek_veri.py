@@ -1,0 +1,107 @@
+import json
+import math
+import random
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HEDEF = Path(__file__).resolve().parent.parent / "site" / "veri" / "piyasa.json"
+TR = timezone(timedelta(hours=3))
+BASLANGIC = datetime(2026, 9, 28, tzinfo=TR)
+GUN_SAYISI = 91
+DAKIKA = GUN_SAYISI * 1440
+SON = DAKIKA
+TEPE = 43 * 1440 + 720
+DIP = 53 * 1440 + 720
+
+CIFTLER = {
+    "BTCUSDT": {
+        "son": 94500, "hane": 2, "oynaklik": 0.0004, "ortak": 0.9, "islem": 0.62,
+        "degisim": {1: 0.01, 7: -0.03, 30: 0.05, 90: 0.08, 91: 0.12},
+        "capa": {TEPE: 100000, DIP: 80000}, "sinir": (80000, 100000),
+    },
+    "ETHUSDT": {
+        "son": 3300, "hane": 2, "oynaklik": 0.0005, "ortak": 0.9, "islem": 0.33,
+        "degisim": {1: 0.015, 7: -0.04, 30: 0.06, 90: 0.1, 91: 0.15},
+        "capa": {TEPE: 3600, DIP: 2700}, "sinir": (2700, 3600),
+    },
+    "USDTTRY": {
+        "son": 51.5, "hane": 3, "oynaklik": 0.00004, "ortak": 0.0, "islem": 0.04,
+        "degisim": {1: 0.0005, 7: 0.004, 30: 0.015, 90: 0.045, 91: 0.046},
+        "capa": {}, "sinir": (1, 1000),
+    },
+    "PAXGTRY": {
+        "son": 185000, "hane": 0, "oynaklik": 0.0002, "ortak": 0.3, "islem": 0.01,
+        "degisim": {1: -0.005, 7: 0.02, 30: 0.03, 90: 0.12, 91: 0.125},
+        "capa": {}, "sinir": (1, 1000000),
+    },
+}
+
+
+def yogunluk(saat):
+    return 500 + 1500 * math.exp(-(((saat - 17) / 4) ** 2))
+
+
+def fiyat_yolu(ayar, ortak, rastgele):
+    capalar = {SON - gun * 1440: ayar["son"] / (1 + d) for gun, d in ayar["degisim"].items()}
+    capalar.update(ayar["capa"])
+    capalar[SON] = ayar["son"]
+    noktalar = sorted(capalar.items())
+    alt, ust = (math.log(s) for s in ayar["sinir"])
+    kalan = math.sqrt(1 - ayar["ortak"] ** 2)
+    yol = [math.log(noktalar[0][1])]
+    for (t0, p0), (t1, p1) in zip(noktalar, noktalar[1:]):
+        adim = [
+            ayar["oynaklik"] * math.sqrt(yogunluk(t % 1440 // 60) / 1000)
+            * (ayar["ortak"] * ortak[t] + kalan * rastgele.gauss(0, 1))
+            for t in range(t0, t1)
+        ]
+        duzeltme = (math.log(p1 / p0) - sum(adim)) / (t1 - t0)
+        ham = math.log(p0)
+        for a in adim:
+            ham += a + duzeltme
+            yer = ham
+            while yer > ust + 1e-12 or yer < alt - 1e-12:
+                yer = 2 * ust - yer if yer > ust else 2 * alt - yer
+            yol.append(yer)
+    return [round(math.exp(v), ayar["hane"]) for v in yol]
+
+
+def dilimler(ayar, yol, gunluk, bas, rastgele):
+    satirlar = []
+    for i in range(0, DAKIKA, 15):
+        parca = yol[i:i + 16]
+        r2 = sum(math.log(b / a) ** 2 for a, b in zip(parca, parca[1:]))
+        islem = sum(
+            max(1, round(yogunluk(t % 1440 // 60) * ayar["islem"] * gunluk[t // 1440] * rastgele.uniform(0.9, 1.1)))
+            for t in range(i, i + 15)
+        )
+        satirlar.append([
+            bas + i * 60, parca[0], max(parca), min(parca), parca[-1],
+            islem, 15, round(r2 * 1e8, 3), 15,
+        ])
+    return satirlar
+
+
+def uret():
+    rastgele = random.Random(8273)
+    bas = int(BASLANGIC.timestamp())
+    ortak = [rastgele.gauss(0, 1) for _ in range(DAKIKA)]
+    gunluk = [rastgele.uniform(0.8, 1.2) for _ in range(GUN_SAYISI)]
+    semboller = {
+        ad: dilimler(ayar, fiyat_yolu(ayar, ortak, rastgele), gunluk, bas, rastgele)
+        for ad, ayar in CIFTLER.items()
+    }
+    return {
+        "ornek": True,
+        "baslangic": bas,
+        "bitis": bas + DAKIKA * 60,
+        "mum_sayisi": DAKIKA * len(CIFTLER),
+        "islem_sayisi": sum(s[5] for liste in semboller.values() for s in liste),
+        "bosluklar": [],
+        "acik": [[bas + i * 60, 15] for i in range(0, DAKIKA, 15)],
+        "semboller": semboller,
+    }
+
+
+if __name__ == "__main__":
+    HEDEF.write_text(json.dumps(uret(), separators=(",", ":")) + "\n", encoding="utf-8")

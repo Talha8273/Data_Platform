@@ -196,7 +196,10 @@ function fiyatCiz() {
   const sembol = seciliCift();
   const { satirlar, basi, degisim } = kesit(sembol, bas, son);
   bul("cift-ad").textContent = ciftAdi(sembol);
-  bul("mum-aciklama").textContent = METIN.notlar[tur] + (son - bas > GENIS ? METIN.genis : "");
+  const bosluklu = veri.bosluklar.some(([a, b]) => b > bas && a < son);
+  bul("mum-aciklama").textContent = METIN.notlar[tur]
+    + (bosluklu && (tur === "cizgi" || tur === "alan") ? METIN.kopuk : "")
+    + (bosluklu && son - bas > GENIS ? METIN.genis : "");
   if (!satirlar.length) {
     basligiYaz(null, null, ad);
     return bosGoster(kutular.mum, okumalar.mum);
@@ -566,6 +569,7 @@ async function basla() {
     return;
   }
   for (const e of document.querySelectorAll("[data-ornek]")) e.hidden = !veri.ornek;
+  for (const e of document.querySelectorAll("[data-bosluk]")) e.hidden = !veri.bosluklar.length;
   bul("aralik").textContent = METIN.aralik(gunUzun(veri.baslangic), gunUzun(veri.bitis - 60), sayi(veri.mum_sayisi), sayi(veri.islem_sayisi));
   await document.fonts.ready;
   anlariHazirla();

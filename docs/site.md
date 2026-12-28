@@ -37,6 +37,17 @@ curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/s
 
 Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
 
+Şimdilik sayfada örnek veri var. `python3 scripts/ornek_veri.py` onu yeniden üretir; aynı komut hep aynı dosyayı verir. Veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
+
+| Çift | 1 gün | 1 hafta | 1 ay | 3 ay | Bütün kayıt | En büyük düşüş (3 ay) |
+|---|---|---|---|---|---|---|
+| BTC/USDT | +%1 | -%3 | +%5 | +%8 | +%12 | -%20 (100.000 → 80.000) |
+| ETH/USDT | +%1,5 | -%4 | +%6 | +%10 | +%15 | -%25 (3.600 → 2.700) |
+| USDT/TRY | +%0,05 | +%0,4 | +%1,5 | +%4,5 | +%4,6 | - |
+| PAXG/TRY | -%0,5 | +%2 | +%3 | +%12 | +%12,5 | - |
+
+En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir.
+
 ## Hesaplar
 
 - Veri 15 dakikalık dilimlerde tutulur. Saatler Türkiye saatidir.
