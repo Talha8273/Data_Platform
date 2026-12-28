@@ -4,12 +4,17 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Türkçe ve İngilizce metinler. Birinde yapılan değişiklik diğerine de yazılır |
-| `js/grafik.js` | Grafikler ve günlük tablo |
-| `js/harita.js` | Mimari haritasının animasyonu |
+| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, tahmin oyunu, fiyat grafikleri, benzetim ve gerçek arıza |
+| `altyapi.html`, `en/infrastructure.html` | Teknik ayrıntılar: mimari, kararlar, denemeler, sınırlar |
+| `js/kayit.js` | Oynatıcı, tahmin oyunu ve grafikler |
+| `js/benzetim.js` | "Sistemi boz" benzetimi |
+| `js/dedektif.js` | Arıza sorusu |
+| `js/harita.js` | Mimari haritası |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
-| `yazi/` | Barlow yazı tipi (SIL Open Font License) |
+| `yazi/` | Baloo 2 ve Nunito yazı tipleri (SIL Open Font License) |
+
+Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır.
 
 ## Bilgisayarda açma
 
@@ -35,6 +40,18 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 - Dört sembolün hiçbirinde 5 dakikadan uzun süre mum yoksa bu aralık boşluk sayılır. Tek sembolün eksik dakikası boşluk değildir; o dakikada işlem olmamış olabilir.
 - **Oynaklık:** Art arda gelen iki dakikanın kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / adet)` olur. Boşluğun iki yanındaki fiyatlar karşılaştırılmaz; 30'dan az ölçümü olan saat çizilmez.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
+
+- **Balonlar:** Her çift kendi en yoğun 15 dakikasına göre büyür. Farklı çiftlerin balonları birbiriyle karşılaştırılmaz.
+
+## Benzetim
+
+Benzetim sunucuya bağlanmaz ve mesaj sayıları temsilîdir. Zaman 10 kat hızlıdır. Kuralları [tasarim.md](tasarim.md), [olaylar.md](olaylar.md) ve alarm kurallarından gelir; bunlar değişirse `js/benzetim.js` de güncellenir.
+
+| Kapatılan | Sonuç |
+|---|---|
+| Binance veya Ingestor | O sıradaki işlemler alınmaz |
+| Kafka | Ingestor mesajları 30 saniye tutar, sonra düşürür |
+| Consumer veya PostgreSQL | Mesajlar Kafka'da bekler; 1 günlük sınır gösterilmez |
 
 ## Yayınlama
 

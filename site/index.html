@@ -5,111 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#eaf2e7">
-<title>Data Platform: Binance işlem akışı için veri platformu</title>
-<meta name="description" content="Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda çalışan veri platformu.">
+<meta name="theme-color" content="#f3f0fa">
+<title>Data Platform: kripto piyasasının kaydı</title>
+<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, tahmin et, sistemi boz.">
 <link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
-<link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/stil.css">
-<script type="module" src="./js/grafik.js"></script>
-<script type="module" src="./js/harita.js"></script>
+<script type="module" src="./js/kayit.js"></script>
+<script type="module" src="./js/benzetim.js"></script>
+<script type="module" src="./js/dedektif.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
 <header class="ust kap">
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Bölümler">
-    <a href="#yolculuk">Mimari</a>
-    <a href="#veri">Veri</a>
-    <a href="#kararlar">Kararlar</a>
-    <a href="#ariza">Arıza</a>
-    <a href="#sinirlar">Sınırlar</a>
+    <a href="#tahmin">Tahmin et</a>
+    <a href="#veri">Fiyatlar</a>
+    <a href="#boz">Sistemi boz</a>
+    <a href="#dedektif">Dedektif</a>
+    <a href="altyapi.html">Altyapı</a>
   </nav>
   <a class="dil" href="en/" hreflang="en" lang="en">English</a>
 </header>
 
 <main id="icerik">
 <section class="giris" aria-labelledby="baslik">
-  <div class="kap">
-    <h1 id="baslik">Binance’in canlı işlem akışını toplayan, saklayan ve izleyen veri platformu</h1>
-    <div class="tanitim">
-      <p>Dört işlem çiftinin alım satımlarını kaydeder, bir sorun çıkınca <span class="bir">e-postayla</span> haber verir. Tek sunucuda Docker Compose ile çalışır. Hazırlayan: Talha Cürmen.</p>
-      <a class="dugme" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da incele</a>
-    </div>
+  <div class="kap acilis">
+    <h1 id="baslik">Kripto piyasasını kaydeden bir veri platformu</h1>
+    <p>Binance’teki dört işlem çiftinin alım satımlarını toplar, saklar ve bir sorun çıkınca <span class="bir">e-postayla</span> haber verir. Kaydı aşağıdan oynatabilirsin.</p>
   </div>
-  <figure class="serit">
-    <div class="kap serit-ust">
-      <h2>Dakikadaki işlem sayısı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
-      <p class="okuma" id="serit-okuma"></p>
+  <div class="oynatici kap" id="kayit" role="group" aria-labelledby="kayit-b">
+    <div class="oynatici-ust">
+      <h2 id="kayit-b">Piyasa kaydı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+      <p class="saat" id="an"></p>
     </div>
-    <div class="cizim" id="serit" data-ad="Dakikadaki işlem sayısı grafiği"></div>
-    <figcaption class="kap">
-      <p><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok. Sunucu her gün kapatıldığı için kayıtta boşluklar var; kapalıyken yapılan işlemler sonradan alınmıyor.</p>
-      <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an uydurma veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
-      <noscript><p>Grafikler JavaScript ile çizilir. Metinlerin tamamı onsuz da okunabilir.</p></noscript>
-    </figcaption>
-  </figure>
-</section>
-
-<section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
-  <div class="kap">
-    <div class="bolum-ust">
-      <h2 id="yolculuk-b">Bir işlemin Binance’ten Grafana’ya yolculuğu</h2>
-      <button type="button" class="dugme ikinci" id="oynat" data-durdur="Animasyonu durdur" data-baslat="Animasyonu başlat" hidden>Animasyonu başlat</button>
-    </div>
-    <svg class="harita" viewBox="0 0 1120 400" role="img" aria-labelledby="harita-ad harita-ac">
-      <title id="harita-ad">Mimari haritası</title>
-      <desc id="harita-ac">Veri hattı: Binance, Ingestor, Kafka, Consumer, PostgreSQL, Grafana. Consumer ayrıca Redis’e yazar. Airflow, PostgreSQL üzerinde çalışır. Hatalı mesajlar DLQ’ya ayrılır. Prometheus ölçümleri toplar, Grafana’ya ve Alertmanager üzerinden e-postaya iletir.</desc>
-      <g class="hat olcum">
-        <path d="M250 130V310L280 340H1050"/>
-        <path d="M660 130V340"/>
-        <path d="M730 340L780 290H1020L1050 260V130"/>
-      </g>
-      <g class="hat hata">
-        <path d="M250 130L350 230H455"/>
-        <path d="M660 130L560 230H455"/>
-      </g>
-      <g class="hat akis">
-        <path d="M660 130L740 50H860"/>
-        <path d="M860 130V215"/>
-        <path id="veri-yolu" d="M60 130H1050"/>
-      </g>
-      <g class="durak" translate="no">
-        <circle cx="60" cy="130" r="13"/><text x="60" y="100">Binance</text>
-        <circle cx="250" cy="130" r="13"/><text x="250" y="100">Ingestor</text>
-        <circle cx="455" cy="130" r="13"/><text x="455" y="100">Kafka</text>
-        <circle cx="660" cy="130" r="13"/><text x="630" y="100">Consumer</text>
-        <circle cx="860" cy="130" r="13"/><text x="860" y="100">PostgreSQL</text>
-        <circle cx="1050" cy="130" r="13"/><text x="1050" y="100">Grafana</text>
-      </g>
-      <g class="durak kucuk" translate="no">
-        <circle cx="860" cy="50" r="9"/><text class="sag" x="880" y="56">Redis</text>
-        <circle cx="860" cy="215" r="9"/><text class="sag" x="880" y="221">Airflow</text>
-        <circle cx="455" cy="230" r="9"/><text x="455" y="262">DLQ</text>
-        <circle cx="660" cy="340" r="9"/><text x="660" y="374">Prometheus</text>
-        <circle cx="860" cy="340" r="9"/><text x="860" y="374">Alertmanager</text>
-        <circle cx="1050" cy="340" r="9"/><text x="1050" y="374">E-posta</text>
-      </g>
-      <circle id="vagon" class="vagon" cx="0" cy="0" r="8" transform="translate(60 130)"/>
-    </svg>
-    <ul class="hatlar">
-      <li class="akis">Veri</li>
-      <li class="hata">Hatalı mesaj</li>
-      <li class="olcum">Ölçüm ve alarm</li>
+    <ul class="balonlar" id="balonlar">
+      <li class="btcusdt" data-sembol="BTCUSDT"><div class="balon"></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="ethusdt" data-sembol="ETHUSDT"><div class="balon"></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="usdttry" data-sembol="USDTTRY"><div class="balon"></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="paxgtry" data-sembol="PAXGTRY"><div class="balon"></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
     </ul>
-    <ol class="duraklar" id="duraklar">
-      <li><h3 translate="no">Binance</h3><p>BTC/USDT, ETH/USDT, USDT/TRY ve PAXG/TRY işlemleri WebSocket bağlantısıyla gelir.</p></li>
-      <li><h3 translate="no">Ingestor</h3><p>Her mesajı doğrular ve Kafka’ya gönderir. Hatalı olanı ayrı bir kuyruğa (DLQ) koyar.</p></li>
-      <li><h3 translate="no">Kafka</h3><p>Mesajları en çok 1&nbsp;gün bekletir. Sonraki adım durursa mesajlar burada bekler. Kafka yerine onunla uyumlu Redpanda çalışır.</p></li>
-      <li><h3 translate="no">Consumer</h3><p>Mesajları toplu yazar: kalıcı kayıt PostgreSQL’e, son fiyat Redis’e. “Okudum” onayını yazım bitince verir.</p></li>
-      <li><h3 translate="no">PostgreSQL</h3><p>İşlemleri 7&nbsp;gün saklar. Airflow bunlardan 5&nbsp;dakikada bir, 1&nbsp;dakikalık fiyat özetleri (mum) üretir.</p></li>
-      <li><h3 translate="no">Grafana</h3><p>Piyasayı ve sistemin sağlığını gösterir. Sorunları Prometheus yakalar, Alertmanager <span class="bir">e-postayla</span> bildirir.</p></li>
-    </ol>
+    <p class="uyku" id="uyku"></p>
+    <div class="cizim" id="serit"></div>
+    <div class="kumanda">
+      <button type="button" class="dugme" id="kayit-oynat" data-durdur="Duraklat" data-baslat="Kaydı oynat">Kaydı oynat</button>
+      <label for="zaman">Zamanda gezin</label>
+      <input type="range" id="zaman" name="zaman" min="0" value="0" step="1" autocomplete="off">
+      <button type="button" class="dugme ikinci" id="gune-git">Bu günün grafiklerini aç</button>
+    </div>
+    <div class="aciklama">
+      <p>Balon, o çiftin kendi en yoğun anına göre büyür. Alttaki çizgi dört çiftin dakikadaki toplam işlem sayısıdır.</p>
+      <p><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir.</p>
+      <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an uydurma veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
+      <noscript><p>Kayıt ve oyunlar JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
+    </div>
   </div>
 </section>
 
-<section class="veri kap" id="veri" aria-labelledby="veri-b">
-  <h2 id="veri-b">Toplanan veri <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+<section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
+  <div class="kap">
+    <h2 id="tahmin-b">Sence en hareketli saat hangisi? <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p>Dört çiftin toplamında, dakikadaki işlem sayısının en yüksek olduğu saati bul. Saatler Türkiye saatidir.</p>
+    <form class="tahmin-form" id="tahmin-form">
+      <label for="tahmin-saat">Tahminim <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
+      <input type="range" id="tahmin-saat" name="tahmin" min="0" max="23" value="12" autocomplete="off">
+      <button type="submit" class="dugme">Tahminimi dene</button>
+      <button type="button" class="dugme ikinci" id="tahmin-goster">Yanıtı göster</button>
+    </form>
+    <p class="tahmin-sonuc" id="tahmin-sonuc" role="status"></p>
+    <figure id="saat-kutu" hidden>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Saatlere göre yoğunluk grafiği"></div>
+      <figcaption><p>Her nokta bir günün o saatidir. Kısa çizgi günlerin ortancasıdır ve en az 3&nbsp;gün varsa çizilir.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="veri" id="veri" aria-labelledby="veri-b">
+  <div class="kap">
+  <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
   <p class="aralik" id="aralik"></p>
   <form class="secim" id="secim">
     <fieldset>
@@ -119,152 +95,112 @@
       <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
       <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
-    <fieldset>
-      <legend>Tarih aralığı</legend>
-      <label><input type="radio" name="gun" value="0" checked><span>Tümü</span></label>
-      <label><input type="radio" name="gun" value="3"><span>Son 3&nbsp;gün</span></label>
-      <label><input type="radio" name="gun" value="1"><span>Son gün</span></label>
-    </fieldset>
+    <div class="gun-sec">
+      <label for="gun">Gün</label>
+      <select id="gun" name="gun" autocomplete="off"><option value="">Bütün günler</option></select>
+    </div>
   </form>
-
   <figure>
     <h3>Fiyat</h3>
     <p class="okuma" id="mum-okuma"></p>
     <div class="cizim" id="mum" data-ad="Mum grafiği"></div>
-    <figcaption><p>Her mum bir zaman dilimini özetler: gövde açılış ve kapanış, ince çizgi en düşük ve en yüksek fiyattır. İçi boş gövde yükseliş, dolu gövde düşüştür.</p></figcaption>
+    <figcaption><p>Kutu açılış ve kapanış, ince çizgi en düşük ve en yüksek fiyattır. İçi boş kutu yükseliş, dolu kutu düşüştür.</p></figcaption>
   </figure>
-
   <figure>
     <h3>Oynaklık</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
-    <figcaption><p>Bir saat içinde fiyatın dakikadan dakikaya tipik değişimi. Yalnızca art arda gelen dakikalar kullanılır; 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
+    <figcaption><p>Fiyat bir dakikadan diğerine tipik olarak ne kadar oynadı? Her nokta bir saattir; 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
   </figure>
-
-  <figure>
-    <h3>Saatlere göre yoğunluk</h3>
-    <p class="okuma" id="saat-okuma"></p>
-    <div class="cizim" id="saat" data-ad="Saatlere göre yoğunluk grafiği"></div>
-    <figcaption><p>Her nokta bir günün o saatidir; yatay çizgi günlerin ortancasıdır ve en az 3&nbsp;gün varsa çizilir. Kayıt süresinin tamamını kullanır, tarih seçiminden etkilenmez.</p></figcaption>
-  </figure>
-
-  <details>
-    <summary>Günlük tabloyu göster</summary>
+  <details class="acilir">
+    <summary>Günlük tablo</summary>
     <div class="tablo" tabindex="0" role="region" aria-label="Günlük tablo"><table id="gunluk"><thead><tr><th scope="col">Gün</th><th scope="col">Verisi olan süre</th><th scope="col">İşlem, dört çift</th></tr></thead><tbody></tbody></table></div>
   </details>
-</section>
-
-<section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
-  <div class="kap">
-  <h2 id="kararlar-b">Tasarım kararları ve bedelleri</h2>
-  <article>
-    <h3>Önce yaz, sonra onayla</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Consumer yazım sırasında durursa, okunmuş sayılan mesajlar kaybolur.</dd></div>
-      <div><dt>Seçim</dt><dd>Kafka’ya onay, PostgreSQL ve Redis yazımı bitince verilir.</dd></div>
-      <div><dt>Bedel</dt><dd>Aynı mesaj yeniden gelebilir. Veritabanı, işlem numarasına bakıp ikinci kaydı engeller.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Bozuk satırı ayıkla</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Toplu kayıtta tek bir bozuk satır, geçerli satırların da reddedilmesine yol açar.</dd></div>
-      <div><dt>Seçim</dt><dd>Reddedilen grup, bozuk satır bulunana kadar ikiye bölünür. Bozuk satır DLQ’ya gider.</dd></div>
-      <div><dt>Bedel</dt><dd>Bozuk satır içeren grup için veritabanına birden çok deneme yapılır.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Yeni sürümü sunucu çeker</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Sunucuya internetten erişilemez; erişim bilgisini GitHub’a koymak da risk olur.</dd></div>
-      <div><dt>Seçim</dt><dd>GitHub Actions imajları test eder, tarar ve yayınlar. Sunucu bunları kendisi indirir.</dd></div>
-      <div><dt>Bedel</dt><dd>Yayınlamak yetmez; sunucuda güncelleme betiğini elle çalıştırmak gerekir.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Hatalı sürümden kendiliğinden dön</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Yeni sürüm açılabilir ama veri akışını bozabilir.</dd></div>
-      <div><dt>Seçim</dt><dd>Betik geçişten sonra sistemi denetler. Sonuç hatalıysa kodu, ayarları ve imajları birlikte geri alır.</dd></div>
-      <div><dt>Bedel</dt><dd>Her güncellemede yaklaşık 3&nbsp;dakika beklenir. PostgreSQL gibi veri tutan servislerin imaj değişiminde betik durur; geçiş elle yapılır.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Yedeği saate değil, yaşa bağla</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Sunucu her gün kapatılıyor; sabit saatteki yedek hiç çalışmayabiliyordu.</dd></div>
-      <div><dt>Seçim</dt><dd>10&nbsp;dakikada bir bakılır; son yedek 20&nbsp;saatten eskiyse yenisi alınır.</dd></div>
-      <div><dt>Bedel</dt><dd>Yedeğin alınacağı saat önceden belli değildir.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Her servise yalnızca gereken yetki</h3>
-    <dl>
-      <div><dt>Sorun</dt><dd>Panodaki bir hata, tam yetkili bir bağlantıyla veriyi bozabilir.</dd></div>
-      <div><dt>Seçim</dt><dd>Grafana veritabanını yalnızca okuyabilir. Consumer ve Airflow yalnızca kendi tablolarının sahibidir.</dd></div>
-      <div><dt>Bedel</dt><dd>Yönetilecek ek rol ve parola. Eski sürümlerden geçiş bir kez elle adım gerektirdi.</dd></div>
-    </dl>
-  </article>
   </div>
 </section>
 
-<section class="ariza" id="ariza" aria-labelledby="ariza-b">
+<section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="ariza-b">25 Aralık 2026: veri durdu, neden kod değildi</h2>
-    <p class="ozet">Saat 16:40 dolayında yeni işlem gelmedi ve iki alarm etkinleşti: biri Binance bağlantısının koptuğunu, diğeri veritabanına veri yazılmadığını bildirdi. Güncelleme betiği de ön kontrolde hatayı görüp hiçbir şeyi değiştirmeden durdu.</p>
-    <h3>Nedeni bulan dört kontrol</h3>
-    <ol class="kontroller">
-      <li><h4>Ingestor günlüğü</h4><code class="kotu" translate="no">SSL: WRONG_VERSION_NUMBER</code><p>Karşı taraf güvenli bağlantı (TLS) konuşmuyor.</p></li>
-      <li><h4>Adres sorgusu</h4><p class="sonuc">Geçerli adresler döndü</p><p>DNS’te sorun görünmüyor.</p></li>
-      <li><h4>Başka bir siteye bağlantı</h4><p class="sonuc">Google 200 döndürdü</p><p>İnternet çalışıyor.</p></li>
-      <li><h4>Binance’e şifresiz istek</h4><p class="sonuc kotu">İnternet sağlayıcısının uyarı sayfasına yönlendi</p><p>Bağlantı yolda kesiliyor.</p></li>
-    </ol>
-    <dl class="sonuclar">
-      <div><dt>Neden</dt><dd>Sunucu başka bir ağda açılmıştı ve o ağın içerik filtresi Binance’i engelliyordu.</dd></div>
-      <div><dt>Çözüm</dt><dd>Filtresiz ağa dönmek. Ingestor kendisi yeniden bağlanır.</dd></div>
-      <div><dt>Kayıp</dt><dd>Kesinti sırasındaki işlemler geri getirilemez. Önceki kayıtlar etkilenmedi.</dd></div>
-      <div><dt>Ders</dt><dd>Bağlantı hatasında önce ağ yoluna bak.</dd></div>
+    <h2 id="boz-b">Hadi, sistemi boz</h2>
+    <p>Bir işlem, kaydedilene kadar beş duraktan geçer. Bir durağa basıp kapat, mesajlara ne olduğunu izle. Sonra yeniden aç.</p>
+    <div class="sahne" id="sahne">
+      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
+      <ol class="istasyonlar">
+      <li data-durak="binance">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
+        <p>İşlemler buradan gelir</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="ingestor">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
+        <p>Mesajı alır ve doğrular</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="kafka">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
+        <p>Mesajları sırada bekletir</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="consumer">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
+        <p>Sıradakileri alıp yazar</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="postgres">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
+        <p>Kalıcı olarak saklar</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      </ol>
+    </div>
+    <dl class="sayac">
+      <div class="iyi"><dt>Kaydedilen</dt><dd id="s-kayit">0</dd></div>
+      <div class="bekle"><dt>Bekleyen</dt><dd id="s-bekle">0</dd></div>
+      <div class="kotu"><dt>Kaybolan</dt><dd id="s-kayip">0</dd></div>
     </dl>
+    <div class="anlati" id="anlati" role="status"><p>Her şey çalışıyor. Bir durağa bas.</p></div>
+    <div class="kumanda">
+      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Benzetimi duraklat" data-baslat="Benzetimi başlat">Benzetimi başlat</button>
+      <button type="button" class="dugme ikinci" id="sifirla">Baştan başla</button>
+    </div>
+    <p class="not">Bu bir benzetimdir, gerçek sunucuya bağlı değildir. Zaman 10&nbsp;kat hızlıdır ve mesaj sayıları temsilîdir; kurallar projenin belgelerinden alındı.</p>
   </div>
 </section>
 
-<section class="denemeler kap" aria-labelledby="deneme-b">
-  <h2 id="deneme-b">Bilerek bozulan sistem</h2>
-  <p>Bu denemeler gerçek sunucuda değil, <strong>sahte veri akışıyla çalışan ayrı bir kopyada</strong> yapıldı.</p>
-  <div class="tablo" tabindex="0" role="region" aria-labelledby="deneme-b"><table>
-    <thead><tr><th scope="col">Deneme</th><th scope="col">Sonuç</th></tr></thead>
-    <tbody>
-      <tr><td>Redis 6&nbsp;saniye durduruldu, ardından PostgreSQL yeniden başlatıldı</td><td>Kayıp ve tekrar yok</td></tr>
-      <tr class="kayip"><td>Kafka 45&nbsp;saniye donduruldu</td><td>314&nbsp;mesaj kayboldu, alarm etkinleşti</td></tr>
-      <tr><td>Üç yedek aynı anda başlatıldı</td><td>Sırayla çalıştı, hata yok</td></tr>
-      <tr><td>Veritabanı yedekten geri yüklendi</td><td>Sonraki işlemler Kafka’dan yeniden okundu, boşluk yok</td></tr>
-    </tbody>
-  </table></div>
+<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
+  <div class="kap">
+    <h2 id="dedektif-b">Gerçek olay: veri neden durdu?</h2>
+    <p>25 Aralık 2026, saat 16:40 dolayı. Yeni işlem gelmiyor. İki alarm çaldı: Binance bağlantısı kopuk ve veritabanına veri yazılmıyor. İpuçlarını aç, suçluyu bul.</p>
+    <div class="ipuclari">
+      <details><summary>1. ipucu: programın günlüğü</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>Karşı taraf güvenli bağlantı dilini (TLS) konuşmuyor.</p></details>
+      <details><summary>2. ipucu: Binance’in adresi</summary><p>Adres sorgusu geçerli adresler döndürdü. Adres defterinde (DNS) sorun görünmüyor.</p></details>
+      <details><summary>3. ipucu: başka bir site</summary><p>Aynı sunucudan Google açılıyor. İnternet çalışıyor.</p></details>
+      <details><summary>4. ipucu: Binance’e şifresiz istek</summary><p>Yanıt Binance’ten gelmedi. İstek, internet sağlayıcısının uyarı sayfasına yönlendi.</p></details>
+    </div>
+    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
+      <h3 id="suclu-b">Suçlu kim?</h3>
+      <button type="button" class="dugme ikinci" data-ipucu="Kod değildi. Güncelleme de yapılmamıştı: betik, ön kontrolde hatayı görüp hiçbir şeyi değiştirmeden durdu.">Koddaki bir hata</button>
+      <button type="button" class="dugme ikinci" data-ipucu="Binance değildi. 4. ipucuna bak: yanıt Binance’ten gelmiyor.">Binance’in kendisi</button>
+      <button type="button" class="dugme ikinci" data-dogru>Sunucunun bağlı olduğu ağ</button>
+    </div>
+    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
+    <details class="yanit" id="yanit"><summary>Olayın aslı</summary>
+      <p>Sunucu kapatılıp başka bir ağda açılmıştı. O ağdaki içerik filtresi Binance’i engelliyordu. Kodda ve sunucuda hata yoktu.</p>
+      <p>Çözüm, filtresiz ağa dönmekti; program kendisi yeniden bağlanıyor. Kesinti sırasındaki işlemler geri getirilemedi. Çıkarılan ders: bağlantı hatasında önce ağ yoluna bak.</p>
+    </details>
+  </div>
 </section>
 
-<section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
-  <h2 id="sinirlar-b">Bilinen sınırlar</h2>
-  <ul>
-    <li>Her şey tek sunucuda. Sunucu durursa sistemin tamamı durur.</li>
-    <li>Sunucu kapalıyken yapılan işlemler sonradan alınmaz.</li>
-    <li>Kafka 30&nbsp;saniyeden uzun durursa bekleyen mesajlar kaybolur; alarm bunu bildirir.</li>
-    <li>Yedekler aynı sunucuda durur; başka bir makineye elle kopyalanmalıdır.</li>
-    <li>Airflow’un 2.x imajında bilinen kütüphane açıkları var; Airflow 3’e geçişle giderilecek.</li>
-  </ul>
-</section>
-
-<section class="pano kap" aria-labelledby="pano-b">
-  <h2 id="pano-b">Sistemin sağlığını gösteren pano</h2>
-  <figure>
-    <a href="./gorseller/grafana.png"><img src="./gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana panosu: dört servis açık, Binance bağlı; mesaj hızı, yazılan satır, gecikme ve bekleyen mesaj grafikleri"></a>
-    <figcaption><p>Grafana’daki Akış Sağlığı panosunun ekran görüntüsü; canlı değildir. Büyütmek için görüntüyü aç.</p></figcaption>
-  </figure>
+<section class="merak kap" aria-labelledby="merak-b">
+  <h2 id="merak-b">Arka tarafı merak ediyor musun?</h2>
+  <p>Mimari haritası, tasarım kararları ve bedelleri, kesinti denemeleri ve sistemin bilinen sınırları ayrı bir sayfada.</p>
+  <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
 </section>
 </main>
 
 <footer class="kap">
-  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/tasarim.md">Tasarım belgesi</a> <a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Olay kaydı</a></p>
-  <p>Bu site çerez, izleyici veya analitik kullanmaz.</p>
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="altyapi.html">Altyapı</a></p>
+  <p>Hazırlayan: Talha Cürmen. Bu site çerez, izleyici veya analitik kullanmaz.</p>
 </footer>
 </body>
 </html>

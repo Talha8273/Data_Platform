@@ -5,111 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#eaf2e7">
-<title>Data Platform: a data platform for Binance trades</title>
-<meta name="description" content="A data platform that ingests, stores and monitors Binance's live trade stream on a single server.">
+<meta name="theme-color" content="#f3f0fa">
+<title>Data Platform: a recording of the crypto market</title>
+<meta name="description" content="A data platform that records Binance trades. Play the recording, take a guess, break the system.">
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
-<link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../yazi/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../yazi/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
-<script type="module" src="../js/grafik.js"></script>
-<script type="module" src="../js/harita.js"></script>
+<script type="module" src="../js/kayit.js"></script>
+<script type="module" src="../js/benzetim.js"></script>
+<script type="module" src="../js/dedektif.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
 <header class="ust kap">
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Sections">
-    <a href="#yolculuk">Architecture</a>
-    <a href="#veri">Data</a>
-    <a href="#kararlar">Decisions</a>
-    <a href="#ariza">Outage</a>
-    <a href="#sinirlar">Limits</a>
+    <a href="#tahmin">Guess</a>
+    <a href="#veri">Prices</a>
+    <a href="#boz">Break it</a>
+    <a href="#dedektif">Detective</a>
+    <a href="infrastructure.html">Infrastructure</a>
   </nav>
   <a class="dil" href="../" hreflang="tr" lang="tr">Türkçe</a>
 </header>
 
 <main id="icerik">
 <section class="giris" aria-labelledby="baslik">
-  <div class="kap">
-    <h1 id="baslik">A data platform that ingests, stores and monitors Binance’s live trade stream</h1>
-    <div class="tanitim">
-      <p>It records trades for four pairs and sends an email when something breaks. Everything runs on one server with Docker Compose. Built by Talha Cürmen.</p>
-      <a class="dugme" href="https://github.com/Talha8273/Data_Platform">View the code on GitHub</a>
-    </div>
+  <div class="kap acilis">
+    <h1 id="baslik">A data platform that records the crypto market</h1>
+    <p>It collects and stores trades for four pairs on Binance, and sends an email when something breaks. Press play below to watch the recording.</p>
   </div>
-  <figure class="serit">
-    <div class="kap serit-ust">
-      <h2>Trades per minute <span class="ornek" data-ornek hidden>Sample data</span></h2>
-      <p class="okuma" id="serit-okuma"></p>
+  <div class="oynatici kap" id="kayit" role="group" aria-labelledby="kayit-b">
+    <div class="oynatici-ust">
+      <h2 id="kayit-b">Market recording <span class="ornek" data-ornek hidden>Sample data</span></h2>
+      <p class="saat" id="an"></p>
     </div>
-    <div class="cizim" id="serit" data-ad="Trades per minute chart"></div>
-    <figcaption class="kap">
-      <p><span class="tarali" aria-hidden="true"></span>Hatched areas have no data. The server is shut down every day, so the record has gaps, and trades made meanwhile are not recovered.</p>
-      <p data-ornek hidden><strong>The charts on this page currently use made-up data.</strong> The real recording has not been added yet.</p>
-      <noscript><p>The charts need JavaScript. All of the text can be read without it.</p></noscript>
-    </figcaption>
-  </figure>
-</section>
-
-<section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
-  <div class="kap">
-    <div class="bolum-ust">
-      <h2 id="yolculuk-b">A trade’s journey from Binance to Grafana</h2>
-      <button type="button" class="dugme ikinci" id="oynat" data-durdur="Pause animation" data-baslat="Play animation" hidden>Play animation</button>
-    </div>
-    <svg class="harita" viewBox="0 0 1120 400" role="img" aria-labelledby="harita-ad harita-ac">
-      <title id="harita-ad">Architecture map</title>
-      <desc id="harita-ac">Data line: Binance, Ingestor, Kafka, Consumer, PostgreSQL, Grafana. The Consumer also writes to Redis. Airflow works on PostgreSQL. Invalid messages go to the DLQ. Prometheus collects metrics and feeds Grafana and, through Alertmanager, email.</desc>
-      <g class="hat olcum">
-        <path d="M250 130V310L280 340H1050"/>
-        <path d="M660 130V340"/>
-        <path d="M730 340L780 290H1020L1050 260V130"/>
-      </g>
-      <g class="hat hata">
-        <path d="M250 130L350 230H455"/>
-        <path d="M660 130L560 230H455"/>
-      </g>
-      <g class="hat akis">
-        <path d="M660 130L740 50H860"/>
-        <path d="M860 130V215"/>
-        <path id="veri-yolu" d="M60 130H1050"/>
-      </g>
-      <g class="durak" translate="no">
-        <circle cx="60" cy="130" r="13"/><text x="60" y="100">Binance</text>
-        <circle cx="250" cy="130" r="13"/><text x="250" y="100">Ingestor</text>
-        <circle cx="455" cy="130" r="13"/><text x="455" y="100">Kafka</text>
-        <circle cx="660" cy="130" r="13"/><text x="630" y="100">Consumer</text>
-        <circle cx="860" cy="130" r="13"/><text x="860" y="100">PostgreSQL</text>
-        <circle cx="1050" cy="130" r="13"/><text x="1050" y="100">Grafana</text>
-      </g>
-      <g class="durak kucuk" translate="no">
-        <circle cx="860" cy="50" r="9"/><text class="sag" x="880" y="56">Redis</text>
-        <circle cx="860" cy="215" r="9"/><text class="sag" x="880" y="221">Airflow</text>
-        <circle cx="455" cy="230" r="9"/><text x="455" y="262">DLQ</text>
-        <circle cx="660" cy="340" r="9"/><text x="660" y="374">Prometheus</text>
-        <circle cx="860" cy="340" r="9"/><text x="860" y="374">Alertmanager</text>
-        <circle cx="1050" cy="340" r="9"/><text x="1050" y="374">Email</text>
-      </g>
-      <circle id="vagon" class="vagon" cx="0" cy="0" r="8" transform="translate(60 130)"/>
-    </svg>
-    <ul class="hatlar">
-      <li class="akis">Data</li>
-      <li class="hata">Invalid messages</li>
-      <li class="olcum">Metrics and alerts</li>
+    <ul class="balonlar" id="balonlar">
+      <li class="btcusdt" data-sembol="BTCUSDT"><div class="balon"></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="ethusdt" data-sembol="ETHUSDT"><div class="balon"></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="usdttry" data-sembol="USDTTRY"><div class="balon"></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="paxgtry" data-sembol="PAXGTRY"><div class="balon"></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
     </ul>
-    <ol class="duraklar" id="duraklar">
-      <li><h3 translate="no">Binance</h3><p>BTC/USDT, ETH/USDT, USDT/TRY and PAXG/TRY trades arrive over a WebSocket connection.</p></li>
-      <li><h3 translate="no">Ingestor</h3><p>Validates each message and sends it to Kafka. Invalid ones go to a separate queue (DLQ).</p></li>
-      <li><h3 translate="no">Kafka</h3><p>Holds messages for up to 1&nbsp;day, so they wait here if the next step stops. It is Redpanda, which speaks the Kafka API.</p></li>
-      <li><h3 translate="no">Consumer</h3><p>Writes in batches: the permanent record to PostgreSQL, the latest price to Redis. It confirms messages only after writing.</p></li>
-      <li><h3 translate="no">PostgreSQL</h3><p>Keeps trades for 7&nbsp;days. Every 5&nbsp;minutes Airflow turns them into 1-minute price summaries (candles).</p></li>
-      <li><h3 translate="no">Grafana</h3><p>Shows the market and the system’s health. Prometheus detects problems and Alertmanager emails them.</p></li>
-    </ol>
+    <p class="uyku" id="uyku"></p>
+    <div class="cizim" id="serit"></div>
+    <div class="kumanda">
+      <button type="button" class="dugme" id="kayit-oynat" data-durdur="Pause" data-baslat="Play recording">Play recording</button>
+      <label for="zaman">Move through time</label>
+      <input type="range" id="zaman" name="zaman" min="0" value="0" step="1" autocomplete="off">
+      <button type="button" class="dugme ikinci" id="gune-git">Open this day’s charts</button>
+    </div>
+    <div class="aciklama">
+      <p>Each bubble grows relative to that pair’s own busiest moment. The line below is the total number of trades per minute across the four pairs.</p>
+      <p><span class="tarali" aria-hidden="true"></span>Hatched areas have no data. The server is shut down every day, so the recording has gaps. It is not a live feed.</p>
+      <p data-ornek hidden><strong>The charts on this page currently use made-up data.</strong> The real recording has not been added yet.</p>
+      <noscript><p>The recording and the games need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
+    </div>
   </div>
 </section>
 
-<section class="veri kap" id="veri" aria-labelledby="veri-b">
-  <h2 id="veri-b">The collected data <span class="ornek" data-ornek hidden>Sample data</span></h2>
+<section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
+  <div class="kap">
+    <h2 id="tahmin-b">Which hour do you think is the busiest? <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p>Find the hour with the most trades per minute across all four pairs. Hours are in Türkiye time (UTC+3).</p>
+    <form class="tahmin-form" id="tahmin-form">
+      <label for="tahmin-saat">My guess <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
+      <input type="range" id="tahmin-saat" name="tahmin" min="0" max="23" value="12" autocomplete="off">
+      <button type="submit" class="dugme">Check my guess</button>
+      <button type="button" class="dugme ikinci" id="tahmin-goster">Show the answer</button>
+    </form>
+    <p class="tahmin-sonuc" id="tahmin-sonuc" role="status"></p>
+    <figure id="saat-kutu" hidden>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Activity by hour chart"></div>
+      <figcaption><p>Each dot is that hour on one day. The short line is the median across days, drawn when there are at least 3.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="veri" id="veri" aria-labelledby="veri-b">
+  <div class="kap">
+  <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
   <p class="aralik" id="aralik"></p>
   <form class="secim" id="secim">
     <fieldset>
@@ -119,152 +95,112 @@
       <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
       <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
-    <fieldset>
-      <legend>Date range</legend>
-      <label><input type="radio" name="gun" value="0" checked><span>All</span></label>
-      <label><input type="radio" name="gun" value="3"><span>Last 3&nbsp;days</span></label>
-      <label><input type="radio" name="gun" value="1"><span>Last day</span></label>
-    </fieldset>
+    <div class="gun-sec">
+      <label for="gun">Day</label>
+      <select id="gun" name="gun" autocomplete="off"><option value="">All days</option></select>
+    </div>
   </form>
-
   <figure>
     <h3>Price</h3>
     <p class="okuma" id="mum-okuma"></p>
     <div class="cizim" id="mum" data-ad="Candlestick chart"></div>
-    <figcaption><p>Each candle sums up one period: the body spans open and close, the thin line spans low and high. A hollow body means the price rose, a filled one means it fell.</p></figcaption>
+    <figcaption><p>The box spans open and close, the thin line spans low and high. A hollow box means the price rose, a filled one means it fell.</p></figcaption>
   </figure>
-
   <figure>
     <h3>Volatility</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
-    <figcaption><p>The typical minute-to-minute price change within an hour. Only consecutive minutes count, and hours with fewer than 30&nbsp;measurements are left out.</p></figcaption>
+    <figcaption><p>How much did the price typically move from one minute to the next? Each dot is one hour. Hours with fewer than 30 measurements are left out.</p></figcaption>
   </figure>
-
-  <figure>
-    <h3>Activity by hour</h3>
-    <p class="okuma" id="saat-okuma"></p>
-    <div class="cizim" id="saat" data-ad="Activity by hour chart"></div>
-    <figcaption><p>Each dot is that hour on one day. The horizontal line is the median across days, drawn when there are at least 3. This chart uses the full recording and ignores the date range.</p></figcaption>
-  </figure>
-
-  <details>
-    <summary>Show the daily table</summary>
+  <details class="acilir">
+    <summary>Daily table</summary>
     <div class="tablo" tabindex="0" role="region" aria-label="Daily table"><table id="gunluk"><thead><tr><th scope="col">Day</th><th scope="col">Time with data</th><th scope="col">Trades, all four pairs</th></tr></thead><tbody></tbody></table></div>
   </details>
-</section>
-
-<section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
-  <div class="kap">
-  <h2 id="kararlar-b">Design decisions and what they cost</h2>
-  <article>
-    <h3>Write first, confirm later</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>If the Consumer stops mid-write, messages already marked as read are lost.</dd></div>
-      <div><dt>Choice</dt><dd>Kafka gets the confirmation only after PostgreSQL and Redis are written.</dd></div>
-      <div><dt>Cost</dt><dd>The same message can arrive again. The database checks the trade number and rejects the second copy.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Isolate the bad row</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>One bad row in a batch gets the valid rows rejected too.</dd></div>
-      <div><dt>Choice</dt><dd>A rejected batch is split in half until the bad row is found and sent to the DLQ.</dd></div>
-      <div><dt>Cost</dt><dd>A batch with a bad row takes several attempts against the database.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>The server pulls each release</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>The server cannot be reached from the internet, and storing its credentials on GitHub would be a risk.</dd></div>
-      <div><dt>Choice</dt><dd>GitHub Actions tests, scans and publishes the images. The server downloads them itself.</dd></div>
-      <div><dt>Cost</dt><dd>Publishing is not enough: someone has to run the update script on the server.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Roll back a bad release automatically</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>A new release can start up and still break the data flow.</dd></div>
-      <div><dt>Choice</dt><dd>The script checks the system after switching. If that fails, code, settings and images go back together.</dd></div>
-      <div><dt>Cost</dt><dd>Every update waits about 3&nbsp;minutes. The script stops when the image of a service that holds data, such as PostgreSQL, changes; that step is manual.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Back up by age, not by the clock</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>The server is shut down daily, so a backup at a fixed time might never run.</dd></div>
-      <div><dt>Choice</dt><dd>A job checks every 10&nbsp;minutes and takes a backup if the last one is over 20&nbsp;hours old.</dd></div>
-      <div><dt>Cost</dt><dd>The time of the backup is not known in advance.</dd></div>
-    </dl>
-  </article>
-  <article>
-    <h3>Only the access each service needs</h3>
-    <dl>
-      <div><dt>Problem</dt><dd>With a full-access connection, a dashboard mistake could damage the data.</dd></div>
-      <div><dt>Choice</dt><dd>Grafana can only read the database. The Consumer and Airflow own only their own tables.</dd></div>
-      <div><dt>Cost</dt><dd>Extra roles and passwords to manage. Upgrading from older versions needed a one-time manual step.</dd></div>
-    </dl>
-  </article>
   </div>
 </section>
 
-<section class="ariza" id="ariza" aria-labelledby="ariza-b">
+<section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="ariza-b">25 December 2026: the data stopped, and the code was not to blame</h2>
-    <p class="ozet">Around 16:40 no new trades arrived and two alerts fired: one for the lost Binance connection, one for no data reaching the database. The update script found the problem in its pre-check and stopped without changing anything.</p>
-    <h3>Four checks that found the cause</h3>
-    <ol class="kontroller">
-      <li><h4>Ingestor log</h4><code class="kotu" translate="no">SSL: WRONG_VERSION_NUMBER</code><p>The other side is not speaking TLS, the secure protocol.</p></li>
-      <li><h4>Address lookup</h4><p class="sonuc">Valid addresses came back</p><p>DNS does not look like the problem.</p></li>
-      <li><h4>Connection to another site</h4><p class="sonuc">Google returned 200</p><p>The internet works.</p></li>
-      <li><h4>Unencrypted request to Binance</h4><p class="sonuc kotu">Redirected to the internet provider’s warning page</p><p>The connection is cut on the way.</p></li>
-    </ol>
-    <dl class="sonuclar">
-      <div><dt>Cause</dt><dd>The server had been started on another network whose content filter blocked Binance.</dd></div>
-      <div><dt>Fix</dt><dd>Go back to a network without the filter. The Ingestor reconnects by itself.</dd></div>
-      <div><dt>Loss</dt><dd>Trades made during the outage cannot be recovered. Earlier records were not affected.</dd></div>
-      <div><dt>Lesson</dt><dd>For a connection error, check the network path first.</dd></div>
+    <h2 id="boz-b">Go on, break the system</h2>
+    <p>A trade passes five stops before it is saved. Press a stop to switch it off and watch what happens to the messages. Then switch it back on.</p>
+    <div class="sahne" id="sahne">
+      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
+      <ol class="istasyonlar">
+      <li data-durak="binance">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
+        <p>Trades come from here</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="ingestor">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
+        <p>Receives and checks messages</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="kafka">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
+        <p>Keeps messages in a queue</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="consumer">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
+        <p>Takes them and writes them</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="postgres">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
+        <p>Stores them for good</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      </ol>
+    </div>
+    <dl class="sayac">
+      <div class="iyi"><dt>Saved</dt><dd id="s-kayit">0</dd></div>
+      <div class="bekle"><dt>Waiting</dt><dd id="s-bekle">0</dd></div>
+      <div class="kotu"><dt>Lost</dt><dd id="s-kayip">0</dd></div>
     </dl>
+    <div class="anlati" id="anlati" role="status"><p>Everything is running. Press a stop.</p></div>
+    <div class="kumanda">
+      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Pause simulation" data-baslat="Start simulation">Start simulation</button>
+      <button type="button" class="dugme ikinci" id="sifirla">Start over</button>
+    </div>
+    <p class="not">This is a simulation and is not connected to the real server. Time runs 10 times faster and the message counts are only illustrative; the rules come from the project’s documentation.</p>
   </div>
 </section>
 
-<section class="denemeler kap" aria-labelledby="deneme-b">
-  <h2 id="deneme-b">Breaking the system on purpose</h2>
-  <p>These tests ran on <strong>a separate copy fed with simulated data</strong>, not on the real server.</p>
-  <div class="tablo" tabindex="0" role="region" aria-labelledby="deneme-b"><table>
-    <thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
-    <tbody>
-      <tr><td>Redis stopped for 6&nbsp;seconds, then PostgreSQL restarted</td><td>No loss, no duplicates</td></tr>
-      <tr class="kayip"><td>Kafka frozen for 45&nbsp;seconds</td><td>314&nbsp;messages lost, alert fired</td></tr>
-      <tr><td>Three backups started at once</td><td>Ran one after another, no errors</td></tr>
-      <tr><td>Database restored from a backup</td><td>Later trades were read again from Kafka, no gaps</td></tr>
-    </tbody>
-  </table></div>
+<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
+  <div class="kap">
+    <h2 id="dedektif-b">A real case: why did the data stop?</h2>
+    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the culprit.</p>
+    <div class="ipuclari">
+      <details><summary>Clue 1: the program’s log</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>The other side is not speaking TLS, the secure protocol.</p></details>
+      <details><summary>Clue 2: Binance’s address</summary><p>The lookup returned valid addresses. The address book (DNS) does not look like the problem.</p></details>
+      <details><summary>Clue 3: another website</summary><p>Google opens from the same server. The internet works.</p></details>
+      <details><summary>Clue 4: an unencrypted request to Binance</summary><p>The reply did not come from Binance. The request was redirected to the internet provider’s warning page.</p></details>
+    </div>
+    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
+      <h3 id="suclu-b">Who is the culprit?</h3>
+      <button type="button" class="dugme ikinci" data-ipucu="It was not the code. No update had gone in either: the script saw the error in its pre-check and stopped without changing anything.">A bug in the code</button>
+      <button type="button" class="dugme ikinci" data-ipucu="It was not Binance. Look at clue 4: the reply is not coming from Binance.">Binance itself</button>
+      <button type="button" class="dugme ikinci" data-dogru>The network the server is on</button>
+    </div>
+    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
+    <details class="yanit" id="yanit"><summary>What really happened</summary>
+      <p>The server had been shut down and started on another network. A content filter there was blocking Binance. Nothing was wrong with the code or the server.</p>
+      <p>The fix was to return to a network without the filter; the program reconnects by itself. Trades made during the outage could not be recovered. The lesson: for a connection error, check the network path first.</p>
+    </details>
+  </div>
 </section>
 
-<section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
-  <h2 id="sinirlar-b">Known limits</h2>
-  <ul>
-    <li>Everything is on one server. If it stops, the whole system stops.</li>
-    <li>Trades made while the server is off are not recovered.</li>
-    <li>If Kafka is down for more than 30&nbsp;seconds, waiting messages are lost and an alert reports it.</li>
-    <li>Backups stay on the same server and must be copied elsewhere by hand.</li>
-    <li>The Airflow 2.x image has known library vulnerabilities, to be fixed by moving to Airflow 3.</li>
-  </ul>
-</section>
-
-<section class="pano kap" aria-labelledby="pano-b">
-  <h2 id="pano-b">The system health dashboard</h2>
-  <figure>
-    <a href="../gorseller/grafana.png"><img src="../gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana dashboard: four services up, Binance connected; charts for message rate, rows written, latency and waiting messages"></a>
-    <figcaption><p>A screenshot of the stream health dashboard in Grafana, not a live view. Its labels are in Turkish. Open the image to enlarge it.</p></figcaption>
-  </figure>
+<section class="merak kap" aria-labelledby="merak-b">
+  <h2 id="merak-b">Curious about what is behind it?</h2>
+  <p>The architecture map, the design decisions and their costs, the failure tests and the known limits are on a separate page.</p>
+  <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
 </section>
 </main>
 
 <footer class="kap">
-  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/tasarim.md">Design document (Turkish)</a> <a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Incident report (Turkish)</a></p>
-  <p>This site uses no cookies, trackers or analytics.</p>
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="infrastructure.html">Infrastructure</a></p>
+  <p>Built by Talha Cürmen. This site uses no cookies, trackers or analytics.</p>
 </footer>
 </body>
 </html>

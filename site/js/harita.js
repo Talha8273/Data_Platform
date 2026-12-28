@@ -3,7 +3,8 @@ const BEKLEME = 1500;
 
 const dugme = document.getElementById("oynat");
 const vagon = document.getElementById("vagon");
-const duraklar = [...document.querySelectorAll("#duraklar li")];
+const parcalar = document.getElementById("parcalar");
+const duraklar = [...document.querySelectorAll(".harita a")];
 const konumlar = [60, 250, 455, 660, 860, 1050];
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -59,8 +60,23 @@ azHareket.addEventListener("change", () => {
   oynuyor = !azHareket.matches;
   guncelle();
 });
+parcalar.classList.add("panel");
+parcalar.setAttribute("aria-live", "polite");
+function sec(ad) {
+  const hedef = document.getElementById(ad);
+  hedef.open = true;
+  for (const durak of duraklar) durak.classList.toggle("secili", durak.getAttribute("href") === `#${ad}`);
+}
+for (const durak of duraklar) {
+  durak.addEventListener("click", (e) => {
+    e.preventDefault();
+    sec(durak.getAttribute("href").slice(1));
+  });
+}
+sec("ingestor");
+
 new IntersectionObserver(([kayit]) => {
   gorunur = kayit.isIntersecting;
   guncelle();
-}).observe(document.getElementById("yolculuk"));
+}).observe(document.getElementById("harita"));
 guncelle();
