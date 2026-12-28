@@ -12,6 +12,9 @@
 <link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/stil.css">
+<link rel="modulepreload" href="./js/ortak.js">
+<link rel="modulepreload" href="./js/takvim.js">
+<link rel="modulepreload" href="./js/metrik.js">
 <script type="module" src="./js/kayit.js"></script>
 </head>
 <body>
@@ -21,6 +24,7 @@
   <nav aria-label="Bölümler">
     <a href="#kayit">Kayıt</a>
     <a href="#veri">Fiyatlar</a>
+    <a href="#kiyas">Kıyasla</a>
     <a href="#yogunluk">Yoğun saatler</a>
     <a href="altyapi.html">Altyapı</a>
   </nav>
@@ -65,52 +69,93 @@
   <div class="kap">
   <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
   <p class="aralik" id="aralik"></p>
-  <form class="secim" id="secim">
-    <fieldset>
-      <legend>İşlem çifti</legend>
-      <label><input type="radio" name="sembol" value="BTCUSDT" checked><span translate="no">BTC/USDT</span></label>
-      <label><input type="radio" name="sembol" value="ETHUSDT"><span translate="no">ETH/USDT</span></label>
-      <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
-      <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
+  <div class="panel-yeri">
+  <form class="fiyat-panel" id="secim">
+    <fieldset class="secim-satir">
+      <legend class="gizli">İşlem çifti</legend>
+        <label><input type="radio" name="sembol" value="BTCUSDT" autocomplete="off" checked><span translate="no">BTC/USDT</span></label>
+        <label><input type="radio" name="sembol" value="ETHUSDT" autocomplete="off"><span translate="no">ETH/USDT</span></label>
+        <label><input type="radio" name="sembol" value="USDTTRY" autocomplete="off"><span translate="no">USDT/TRY</span></label>
+        <label><input type="radio" name="sembol" value="PAXGTRY" autocomplete="off"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
-    <fieldset>
-      <legend>Süre</legend>
-      <label><input type="radio" name="sure" value="1"><span>1 gün</span></label>
-      <label><input type="radio" name="sure" value="7"><span>1 hafta</span></label>
-      <label><input type="radio" name="sure" value="30"><span>1 ay</span></label>
-      <label><input type="radio" name="sure" value="90"><span>3 ay</span></label>
-      <label><input type="radio" name="sure" value="tumu" checked><span>Tümü</span></label>
-    </fieldset>
-    <div class="gun-sec">
-      <label for="gun">Tek gün seç</label>
-      <select id="gun" name="gun" autocomplete="off"><option value="">Seçilmedi</option></select>
+    <div class="fiyat-bas">
+      <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
+      <p class="fiyat-alt" id="fiyat-alt"></p>
+    </div>
+    <div class="cizim" id="mum" data-ad="Fiyat grafiği. Oklarla gez, Shift ve oklarla aralık seç."></div>
+    <div class="fiyat-kumanda">
+      <fieldset class="donemler">
+        <legend class="gizli">Dönem</legend>
+        <label><input type="radio" name="sure" value="1" autocomplete="off" aria-label="1 gün" aria-describedby="s-1"><span><b>1G</b><small id="s-1"></small></span></label>
+        <label><input type="radio" name="sure" value="7" autocomplete="off" checked aria-label="1 hafta" aria-describedby="s-7"><span><b>1H</b><small id="s-7"></small></span></label>
+        <label><input type="radio" name="sure" value="30" autocomplete="off" aria-label="1 ay" aria-describedby="s-30"><span><b>1A</b><small id="s-30"></small></span></label>
+        <label><input type="radio" name="sure" value="90" autocomplete="off" aria-label="3 ay" aria-describedby="s-90"><span><b>3A</b><small id="s-90"></small></span></label>
+        <label><input type="radio" name="sure" value="tumu" autocomplete="off" aria-label="Bütün kayıt" aria-describedby="s-tumu"><span><b>Tümü</b><small id="s-tumu"></small></span></label>
+      </fieldset>
+      <button type="button" class="tarih" id="tarih-ac" popovertarget="takvim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Tarih seç</span></button>
+      <fieldset class="turler">
+        <legend class="gizli">Grafik türü</legend>
+        <label title="Çizgi"><input type="radio" name="grafik" value="cizgi" autocomplete="off" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Çizgi</b></span></label>
+        <label title="Mum"><input type="radio" name="grafik" value="mum" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Mum</b></span></label>
+        <label title="Alan"><input type="radio" name="grafik" value="alan" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolgu" d="M3 16l5-6 4 4 4-8 5 5v9H3z"/><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Alan</b></span></label>
+        <label title="Yüzde değişim"><input type="radio" name="grafik" value="degisim" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Yüzde değişim</b></span></label>
+        <label title="İşlem yoğunluğu"><input type="radio" name="grafik" value="islem" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">İşlem yoğunluğu</b></span></label>
+      </fieldset>
+      <button type="button" class="yuvarlak" id="buyut" aria-label="Grafiği büyüt" data-ac="Grafiği büyüt" data-kapat="Büyük grafiği kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <p class="okuma" id="mum-okuma"></p>
+    <p class="not" id="mum-aciklama"></p>
+    <div class="takvim" id="takvim" popover role="dialog" aria-label="Tarih aralığı seç">
+      <div class="takvim-ust">
+        <button type="button" class="yuvarlak" id="ay-geri" aria-label="Önceki ay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <p id="takvim-ay" aria-live="polite"></p>
+        <button type="button" class="yuvarlak" id="ay-ileri" aria-label="Sonraki ay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="takvim-izgara hafta" id="takvim-hafta" aria-hidden="true"></div>
+      <div class="takvim-izgara" id="takvim-gunler"></div>
+      <p class="takvim-durum" id="takvim-durum" aria-live="polite"></p>
     </div>
   </form>
-  <div class="degisim" id="degisim" role="group" aria-label="Seçili çiftin değişimi"></div>
-  <figure>
-    <h3>Fiyat</h3>
-    <fieldset class="secim-satir">
-      <legend>Grafik türü</legend>
-      <label><input type="radio" name="grafik" value="mum" form="secim" checked><span>Mum</span></label>
-      <label><input type="radio" name="grafik" value="cizgi" form="secim"><span>Çizgi</span></label>
-      <label><input type="radio" name="grafik" value="alan" form="secim"><span>Alan</span></label>
-      <label><input type="radio" name="grafik" value="degisim" form="secim"><span>Yüzde değişim</span></label>
-      <label><input type="radio" name="grafik" value="islem" form="secim"><span>İşlem yoğunluğu</span></label>
-    </fieldset>
-    <p class="okuma" id="mum-okuma"></p>
-    <div class="cizim" id="mum" data-ad="Fiyat grafiği"></div>
-    <figcaption><p id="mum-aciklama"></p></figcaption>
-  </figure>
+  </div>
   <figure>
     <h3>Oynaklık</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
     <figcaption><p>Fiyat bir dakikadan diğerine tipik olarak ne kadar oynadı? 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
   </figure>
+  <figure>
+    <h3>En büyük düşüş</h3>
+    <p class="sonuc" id="dusus-sonuc"></p>
+    <p class="okuma" id="dusus-okuma"></p>
+    <div class="cizim" id="dusus" data-ad="Tepeden düşüş grafiği"></div>
+    <figcaption><p>Fiyat, o ana kadarki en yüksek değerinin yüzde kaç altında? Çukur derinleştikçe düşüş büyür. 15&nbsp;dakikalık kapanışlardan hesaplanır: fiyat / o ana kadarki tepe − 1.</p></figcaption>
+  </figure>
   <details class="acilir">
     <summary>Günlük tablo</summary>
     <div class="tablo" tabindex="0" role="region" aria-label="Günlük tablo"><table id="gunluk"><thead><tr><th scope="col">Gün</th><th scope="col">Verisi olan süre</th><th scope="col">İşlem, dört çift</th></tr></thead><tbody></tbody></table></div>
   </details>
+  </div>
+</section>
+
+<section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
+  <div class="kap">
+    <h2 id="kiyas-b">Çiftleri kıyasla <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p>İstediğin kadar çift seç. Hepsi dönemin başında yüzde sıfırdan başlar. <span id="kiyas-donem"></span> <a href="#veri">Dönemi değiştir</a></p>
+    <fieldset class="secim-satir coklu" id="kiyas-ciftler">
+      <legend>İşlem çiftleri</legend>
+    </fieldset>
+    <figure>
+      <h3>Yüzde değişim</h3>
+      <p class="okuma" id="kiyas-okuma"></p>
+      <div class="cizim" id="kiyas-grafik" data-ad="Çiftlerin yüzde değişim grafiği"></div>
+    </figure>
+    <figure>
+      <h3>Birlikte mi hareket ediyorlar?</h3>
+      <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
+      <div class="tablo" tabindex="0" role="region" aria-label="Korelasyon tablosu"><table class="korelasyon" id="korelasyon"></table></div>
+      <figcaption><p>Korelasyon −1 ile 1 arasındadır. 1’e yakınsa iki çift aynı anda aynı yöne, −1’e yakınsa ters yöne gider; 0’a yakınsa belirgin bir doğrusal ilişki yoktur. 15&nbsp;dakikalık getirilerden hesaplanır (Pearson). Birlikte hareket etmek, birinin diğerine neden olduğunu göstermez.</p></figcaption>
+    </figure>
   </div>
 </section>
 
@@ -132,6 +177,7 @@
   <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
 </section>
 </main>
+<dialog class="buyut-kutu" id="buyut-kutu" aria-label="Büyük fiyat grafiği"></dialog>
 
 <footer class="kap">
   <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="altyapi.html">Altyapı</a></p>

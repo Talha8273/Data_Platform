@@ -12,6 +12,9 @@
 <link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
+<link rel="modulepreload" href="../js/ortak.js">
+<link rel="modulepreload" href="../js/takvim.js">
+<link rel="modulepreload" href="../js/metrik.js">
 <script type="module" src="../js/kayit.js"></script>
 </head>
 <body>
@@ -21,6 +24,7 @@
   <nav aria-label="Sections">
     <a href="#kayit">Recording</a>
     <a href="#veri">Prices</a>
+    <a href="#kiyas">Compare</a>
     <a href="#yogunluk">Busy hours</a>
     <a href="infrastructure.html">Infrastructure</a>
   </nav>
@@ -65,52 +69,93 @@
   <div class="kap">
   <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
   <p class="aralik" id="aralik"></p>
-  <form class="secim" id="secim">
-    <fieldset>
-      <legend>Pair</legend>
-      <label><input type="radio" name="sembol" value="BTCUSDT" checked><span translate="no">BTC/USDT</span></label>
-      <label><input type="radio" name="sembol" value="ETHUSDT"><span translate="no">ETH/USDT</span></label>
-      <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
-      <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
+  <div class="panel-yeri">
+  <form class="fiyat-panel" id="secim">
+    <fieldset class="secim-satir">
+      <legend class="gizli">Pair</legend>
+        <label><input type="radio" name="sembol" value="BTCUSDT" autocomplete="off" checked><span translate="no">BTC/USDT</span></label>
+        <label><input type="radio" name="sembol" value="ETHUSDT" autocomplete="off"><span translate="no">ETH/USDT</span></label>
+        <label><input type="radio" name="sembol" value="USDTTRY" autocomplete="off"><span translate="no">USDT/TRY</span></label>
+        <label><input type="radio" name="sembol" value="PAXGTRY" autocomplete="off"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
-    <fieldset>
-      <legend>Period</legend>
-      <label><input type="radio" name="sure" value="1"><span>1 day</span></label>
-      <label><input type="radio" name="sure" value="7"><span>1 week</span></label>
-      <label><input type="radio" name="sure" value="30"><span>1 month</span></label>
-      <label><input type="radio" name="sure" value="90"><span>3 months</span></label>
-      <label><input type="radio" name="sure" value="tumu" checked><span>All</span></label>
-    </fieldset>
-    <div class="gun-sec">
-      <label for="gun">Pick one day</label>
-      <select id="gun" name="gun" autocomplete="off"><option value="">None</option></select>
+    <div class="fiyat-bas">
+      <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
+      <p class="fiyat-alt" id="fiyat-alt"></p>
+    </div>
+    <div class="cizim" id="mum" data-ad="Price chart. Move with the arrow keys, select a range with Shift and the arrow keys."></div>
+    <div class="fiyat-kumanda">
+      <fieldset class="donemler">
+        <legend class="gizli">Period</legend>
+        <label><input type="radio" name="sure" value="1" autocomplete="off" aria-label="1 day" aria-describedby="s-1"><span><b>1D</b><small id="s-1"></small></span></label>
+        <label><input type="radio" name="sure" value="7" autocomplete="off" checked aria-label="1 week" aria-describedby="s-7"><span><b>1W</b><small id="s-7"></small></span></label>
+        <label><input type="radio" name="sure" value="30" autocomplete="off" aria-label="1 month" aria-describedby="s-30"><span><b>1M</b><small id="s-30"></small></span></label>
+        <label><input type="radio" name="sure" value="90" autocomplete="off" aria-label="3 months" aria-describedby="s-90"><span><b>3M</b><small id="s-90"></small></span></label>
+        <label><input type="radio" name="sure" value="tumu" autocomplete="off" aria-label="Whole recording" aria-describedby="s-tumu"><span><b>All</b><small id="s-tumu"></small></span></label>
+      </fieldset>
+      <button type="button" class="tarih" id="tarih-ac" popovertarget="takvim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Pick dates</span></button>
+      <fieldset class="turler">
+        <legend class="gizli">Chart type</legend>
+        <label title="Line"><input type="radio" name="grafik" value="cizgi" autocomplete="off" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Line</b></span></label>
+        <label title="Candles"><input type="radio" name="grafik" value="mum" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Candles</b></span></label>
+        <label title="Area"><input type="radio" name="grafik" value="alan" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolgu" d="M3 16l5-6 4 4 4-8 5 5v9H3z"/><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Area</b></span></label>
+        <label title="Percent change"><input type="radio" name="grafik" value="degisim" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Percent change</b></span></label>
+        <label title="Trading activity"><input type="radio" name="grafik" value="islem" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">Trading activity</b></span></label>
+      </fieldset>
+      <button type="button" class="yuvarlak" id="buyut" aria-label="Enlarge chart" data-ac="Enlarge chart" data-kapat="Close large chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <p class="okuma" id="mum-okuma"></p>
+    <p class="not" id="mum-aciklama"></p>
+    <div class="takvim" id="takvim" popover role="dialog" aria-label="Choose a date range">
+      <div class="takvim-ust">
+        <button type="button" class="yuvarlak" id="ay-geri" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <p id="takvim-ay" aria-live="polite"></p>
+        <button type="button" class="yuvarlak" id="ay-ileri" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="takvim-izgara hafta" id="takvim-hafta" aria-hidden="true"></div>
+      <div class="takvim-izgara" id="takvim-gunler"></div>
+      <p class="takvim-durum" id="takvim-durum" aria-live="polite"></p>
     </div>
   </form>
-  <div class="degisim" id="degisim" role="group" aria-label="Change of the selected pair"></div>
-  <figure>
-    <h3>Price</h3>
-    <fieldset class="secim-satir">
-      <legend>Chart type</legend>
-      <label><input type="radio" name="grafik" value="mum" form="secim" checked><span>Candles</span></label>
-      <label><input type="radio" name="grafik" value="cizgi" form="secim"><span>Line</span></label>
-      <label><input type="radio" name="grafik" value="alan" form="secim"><span>Area</span></label>
-      <label><input type="radio" name="grafik" value="degisim" form="secim"><span>Percent change</span></label>
-      <label><input type="radio" name="grafik" value="islem" form="secim"><span>Trading activity</span></label>
-    </fieldset>
-    <p class="okuma" id="mum-okuma"></p>
-    <div class="cizim" id="mum" data-ad="Price chart"></div>
-    <figcaption><p id="mum-aciklama"></p></figcaption>
-  </figure>
+  </div>
   <figure>
     <h3>Volatility</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
     <figcaption><p>How much did the price typically move from one minute to the next? Hours with fewer than 30 measurements are left out.</p></figcaption>
   </figure>
+  <figure>
+    <h3>Largest drop</h3>
+    <p class="sonuc" id="dusus-sonuc"></p>
+    <p class="okuma" id="dusus-okuma"></p>
+    <div class="cizim" id="dusus" data-ad="Drop from peak chart"></div>
+    <figcaption><p>How far is the price below its highest value so far? The deeper the dip, the larger the drop. Calculated from 15-minute closes: price / peak so far − 1.</p></figcaption>
+  </figure>
   <details class="acilir">
     <summary>Daily table</summary>
     <div class="tablo" tabindex="0" role="region" aria-label="Daily table"><table id="gunluk"><thead><tr><th scope="col">Day</th><th scope="col">Time with data</th><th scope="col">Trades, all four pairs</th></tr></thead><tbody></tbody></table></div>
   </details>
+  </div>
+</section>
+
+<section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
+  <div class="kap">
+    <h2 id="kiyas-b">Compare the pairs <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p>Choose as many pairs as you like. They all start at zero percent at the beginning of the period. <span id="kiyas-donem"></span> <a href="#veri">Change the period</a></p>
+    <fieldset class="secim-satir coklu" id="kiyas-ciftler">
+      <legend>Pairs</legend>
+    </fieldset>
+    <figure>
+      <h3>Percent change</h3>
+      <p class="okuma" id="kiyas-okuma"></p>
+      <div class="cizim" id="kiyas-grafik" data-ad="Percent change of the pairs"></div>
+    </figure>
+    <figure>
+      <h3>Do they move together?</h3>
+      <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
+      <div class="tablo" tabindex="0" role="region" aria-label="Correlation table"><table class="korelasyon" id="korelasyon"></table></div>
+      <figcaption><p>Correlation runs from −1 to 1. Near 1 the two pairs move the same way at the same time, near −1 they move in opposite ways, and near 0 there is no clear linear link. Calculated from 15-minute returns (Pearson). Moving together does not mean one causes the other.</p></figcaption>
+    </figure>
   </div>
 </section>
 
@@ -132,6 +177,7 @@
   <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
 </section>
 </main>
+<dialog class="buyut-kutu" id="buyut-kutu" aria-label="Large price chart"></dialog>
 
 <footer class="kap">
   <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="infrastructure.html">Infrastructure</a></p>

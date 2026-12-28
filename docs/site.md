@@ -4,9 +4,12 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, değişim kutuları, fiyat, oynaklık ve yoğun saat grafikleri |
+| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, fiyat paneli, oynaklık, en büyük düşüş, çift kıyaslama, korelasyon ve yoğun saat grafikleri |
 | `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, servis durdurma benzetimi, kurallar, kapsam |
-| `js/kayit.js` | Oynatıcı ve grafikler |
+| `js/kayit.js` | Oynatıcı, fiyat paneli, oynaklık ve yoğun saatler |
+| `js/ortak.js` | Metinler, biçimler ve ortak çizim araçları |
+| `js/takvim.js` | Tarih aralığı seçici |
+| `js/metrik.js` | En büyük düşüş, kıyaslama ve korelasyon |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
@@ -39,7 +42,11 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 - Veri 15 dakikalık dilimlerde tutulur. Saatler Türkiye saatidir.
 - Dört sembolün hiçbirinde 5 dakikadan uzun süre mum yoksa bu aralık boşluk sayılır. Tek sembolün eksik dakikası boşluk değildir; o dakikada işlem olmamış olabilir.
 - **Oynaklık:** Art arda gelen iki dakikanın kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / adet)` olur. Boşluğun iki yanındaki fiyatlar karşılaştırılmaz; 30'dan az ölçümü olan saat çizilmez.
-- **Değişim kutuları:** Son fiyat 1, 7, 30 ve 90 gün önceki en yakın 15 dakikalık kapanışla karşılaştırılır. En yakın kayıt 12 saatten uzaksa değer yazılmaz. Kayıt yeterince uzun değilse kutu ne kadar dolduğunu gösterir; veri uzadıkça kendiliğinden dolar.
+- **Dönem değişimi:** Dönemin son fiyatı başlangıç fiyatıyla karşılaştırılır. Başlangıç, dönemden önceki son kapanıştır; o kapanış 12 saatten eskiyse dönemin ilk açılış fiyatı kullanılır. Kayıt yeterince uzun değilse 1 ay ve 3 ay kilitli görünür, veri uzadıkça kendiliğinden açılır.
+- **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
+- **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
+- **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
+- **En büyük düşüş:** Seçili dönemde 15 dakikalık kapanışın o ana kadarki tepeye oranı, eksi 1. En küçük değer alınır.
 - **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
