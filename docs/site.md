@@ -4,12 +4,12 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, fiyat paneli, oynaklık, en büyük düşüş, çift kıyaslama, korelasyon ve yoğun saat grafikleri |
+| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
 | `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, servis durdurma benzetimi, kurallar, kapsam |
 | `js/kayit.js` | Oynatıcı, fiyat paneli, oynaklık ve yoğun saatler |
 | `js/ortak.js` | Metinler, biçimler ve ortak çizim araçları |
 | `js/takvim.js` | Tarih aralığı seçici |
-| `js/metrik.js` | En büyük düşüş, kıyaslama ve korelasyon |
+| `js/metrik.js` | Dönem özeti, kıyaslama ve korelasyon |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
@@ -39,10 +39,10 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 
 Şimdilik sayfada örnek veri var. `python3 scripts/ornek_veri.py` onu yeniden üretir; aynı komut hep aynı dosyayı verir. Veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
 
-| Çift | 1 gün | 1 hafta | 1 ay | 3 ay | Bütün kayıt | En büyük düşüş (3 ay) |
+| Çift | 1 gün | 1 hafta | 1 ay | 3 ay | Bütün kayıt | En düşük / en yüksek (3 ay) |
 |---|---|---|---|---|---|---|
-| BTC/USDT | +%1 | -%3 | +%5 | +%8 | +%12 | -%20 (100.000 → 80.000) |
-| ETH/USDT | +%1,5 | -%4 | +%6 | +%10 | +%15 | -%25 (3.600 → 2.700) |
+| BTC/USDT | +%1 | -%3 | +%5 | +%8 | +%12 | 80.000 / 100.000 |
+| ETH/USDT | +%1,5 | -%4 | +%6 | +%10 | +%15 | 2.700 / 3.600 |
 | USDT/TRY | +%0,05 | +%0,4 | +%1,5 | +%4,5 | +%4,6 | - |
 | PAXG/TRY | -%0,5 | +%2 | +%3 | +%12 | +%12,5 | - |
 
@@ -58,7 +58,7 @@ En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin
 - **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
-- **En büyük düşüş:** Seçili dönemde 15 dakikalık kapanışın o ana kadarki tepeye oranı, eksi 1. En küçük değer alınır.
+- **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır.
 - **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.

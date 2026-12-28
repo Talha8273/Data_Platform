@@ -80,6 +80,7 @@
     </fieldset>
     <div class="fiyat-bas">
       <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="cift-tanim" id="cift-tanim"></p>
       <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
       <p class="fiyat-alt" id="fiyat-alt"></p>
     </div>
@@ -98,7 +99,6 @@
         <legend class="gizli">Chart type</legend>
         <label title="Line"><input type="radio" name="grafik" value="cizgi" autocomplete="off" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Line</b></span></label>
         <label title="Candles"><input type="radio" name="grafik" value="mum" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Candles</b></span></label>
-        <label title="Area"><input type="radio" name="grafik" value="alan" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolgu" d="M3 16l5-6 4 4 4-8 5 5v9H3z"/><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Area</b></span></label>
         <label title="Percent change"><input type="radio" name="grafik" value="degisim" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Percent change</b></span></label>
         <label title="Trading activity"><input type="radio" name="grafik" value="islem" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">Trading activity</b></span></label>
       </fieldset>
@@ -118,23 +118,27 @@
     </div>
   </form>
   </div>
+  <section class="ozet" id="ozet" aria-labelledby="ozet-b" hidden>
+    <h3 id="ozet-b">Summary of the selected period</h3>
+    <p class="ozet-donem" id="ozet-donem"></p>
+    <div class="aralik-olcer">
+      <p><span>Lowest</span><strong id="en-dusuk"></strong><small id="en-dusuk-an"></small></p>
+      <div class="aralik-cubuk" aria-hidden="true"><i id="aralik-isaret"></i></div>
+      <p><span>Highest</span><strong id="en-yuksek"></strong><small id="en-yuksek-an"></small></p>
+    </div>
+    <p class="aralik-cumle" id="aralik-cumle"></p>
+    <dl>
+      <div><dt>Average price</dt><dd id="ortalama"></dd><dd class="acik">The average of prices checked every 15&nbsp;minutes during the period.</dd></div>
+      <div><dt>Number of trades</dt><dd id="islem-toplam"></dd><dd class="acik">How many times this pair was bought and sold. It is not an amount of money.</dd></div>
+      <div><dt>Movement within a day</dt><dd id="gun-hareket"></dd><dd class="acik">The gap between a day’s lowest and highest price; the median of all days.</dd></div>
+    </dl>
+  </section>
   <figure>
-    <h3>Volatility</h3>
+    <h3>How much does the price move? (volatility)</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
-    <figcaption><p>How much did the price typically move from one minute to the next? Hours with fewer than 30 measurements are left out.</p></figcaption>
+    <figcaption><p>The higher the line, the faster the price is moving. It does not show direction: rises and falls both push it up. The value is the typical change from one minute to the next. Hours with fewer than 30 measurements are left out.</p></figcaption>
   </figure>
-  <figure>
-    <h3>Largest drop</h3>
-    <p class="sonuc" id="dusus-sonuc"></p>
-    <p class="okuma" id="dusus-okuma"></p>
-    <div class="cizim" id="dusus" data-ad="Drop from peak chart"></div>
-    <figcaption><p>How far is the price below its highest value so far? The deeper the dip, the larger the drop. Calculated from 15-minute closes: price / peak so far − 1. Peaks and lows during hours without a recording are unknown.</p></figcaption>
-  </figure>
-  <details class="acilir">
-    <summary>Daily table</summary>
-    <div class="tablo" tabindex="0" role="region" aria-label="Daily table"><table id="gunluk"><thead><tr><th scope="col">Day</th><th scope="col">Time with data</th><th scope="col">Trades, all four pairs</th></tr></thead><tbody></tbody></table></div>
-  </details>
   </div>
 </section>
 
@@ -175,6 +179,13 @@
   <h2 id="merak-b">How the system is built</h2>
   <p>Explore how this data is collected on a clickable diagram, follow a single trade from start to finish, and see what happens if a service stops.</p>
   <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
+</section>
+
+<section class="gunluk kap" aria-label="Daily table">
+  <details class="acilir">
+    <summary>Daily table</summary>
+    <div class="tablo" tabindex="0" role="region" aria-label="Daily table"><table id="gunluk"><thead><tr><th scope="col">Day</th><th scope="col">Time with data</th><th scope="col">Trades, all four pairs</th></tr></thead><tbody></tbody></table></div>
+  </details>
 </section>
 </main>
 <dialog class="buyut-kutu" id="buyut-kutu" aria-label="Large price chart"></dialog>

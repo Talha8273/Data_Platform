@@ -22,11 +22,10 @@ export const METIN = tr ? {
   ortanca: "ortanca", gunluk: (n) => `${n} günlük veri`,
   sonuc: (s, m, n) => `En yoğun saat ${s}. Bu saatte dakikada yaklaşık ${m} işlem yapılıyor. Kayıttaki ${n} güne dayanır.`,
   azVeri: "Saatleri karşılaştırmak için en az 3 günlük kayıt gerekir.",
-  her: { mum: (d) => `Her mum ${d}`, cizgi: (d) => `Her nokta ${d}`, alan: (d) => `Her nokta ${d}`, degisim: (d) => `Her sütun ${d}`, islem: (d) => `Her sütun ${d}` },
+  her: { mum: (d) => `Her mum ${d}`, cizgi: (d) => `Her nokta ${d}`, degisim: (d) => `Her sütun ${d}`, islem: (d) => `Her sütun ${d}` },
   notlar: {
     mum: "Kutu açılış ve kapanış, ince çizgi en düşük ve en yüksek fiyattır. İçi boş yeşil kutu yükseliş, dolu kırmızı kutu düşüştür.",
     cizgi: "Çizgi, her dilimin kapanış fiyatını birleştirir. Noktalı yatay çizgi dönemin başındaki fiyattır.",
-    alan: "Çizgi grafiğin dolgulu hâli. Yönü görmek için uygundur; eksen sıfırdan başlamadığı için dolgunun büyüklüğü bir şey anlatmaz.",
     degisim: "Kapanışın bir önceki dilimin kapanışına göre yüzde değişimi. Yukarı sütun artış, aşağı sütun düşüştür. Önceki dilim eksikse çizilmez.",
     islem: "Seçili çiftin dakikadaki işlem sayısı. Yalnızca kaydın açık olduğu dakikalar sayılır.",
   },
@@ -44,9 +43,6 @@ export const METIN = tr ? {
   ipucu: "Bir noktaya dokun: o anın fiyatı. Basılı tutup sürükle: iki an arasındaki değişim.",
   basla: "Başlangıç gününü seç.", bitir: "Bitiş gününü seç. Tek gün için aynı güne yeniden bas.",
   tarihSec: "Tarih seç", kayitYok: "kayıt yok", oncekiAy: "Önceki ay", sonrakiAy: "Sonraki ay",
-  dusus: (y, t, ft, d, fd) => `En büyük düşüş ${y}: ${t} tepesinden (${ft}) ${d} dibine (${fd}).`,
-  ipucuDusus: "0 çizgisi: fiyat o ana kadarki tepesinde.",
-  dususYok: "Bu dönemde fiyat tepe noktasının altına inmedi.",
   secYok: "Çizmek için en az bir çift seç.",
   ikiSec: "Korelasyon için en az iki çift seç.",
   iliskiYok: "Bu dönemde seçili çiftler arasında belirgin bir birlikte hareket yok.",
@@ -54,6 +50,13 @@ export const METIN = tr ? {
   enCok: (a, b, r) => `Birlikte en benzer hareket eden: ${a} ile ${b} (${r}).`,
   olcum: (n) => `${n} ölçüm`,
   donemi: (d) => `Dönem: ${d}.`,
+  tanim: {
+    BTCUSDT: "1 Bitcoin’in fiyatı. USDT, değeri 1 ABD dolarına yakın tutulan dijital paradır.",
+    ETHUSDT: "1 Ether’in fiyatı. USDT, değeri 1 ABD dolarına yakın tutulan dijital paradır.",
+    USDTTRY: "1 USDT’nin Türk lirası fiyatı. USDT, değeri 1 ABD dolarına yakın tutulan dijital paradır.",
+    PAXGTRY: "1 PAXG’nin Türk lirası fiyatı. PAXG, bir ons altını temsil eden dijital paradır.",
+  },
+  yer: (p) => (p < 0.2 ? "Son fiyat, dönemin en düşüğüne yakın." : p > 0.8 ? "Son fiyat, dönemin en yükseğine yakın." : "Son fiyat, dönemin en düşüğü ile en yükseği arasında."),
   veriYok: "veri yok", azGun: "ortanca için az gün",
   saatler: "Türkiye saatiyle günün saatleri",
   bos: "Bu aralıkta çizilecek kadar ölçüm yok. Daha geniş bir tarih aralığı veya başka bir çift seç.",
@@ -70,11 +73,10 @@ export const METIN = tr ? {
   ortanca: "median", gunluk: (n) => `${n} ${n === 1 ? "day" : "days"} of data`,
   sonuc: (s, m, n) => `The busiest hour is ${s}, with about ${m} trades per minute. Based on ${n} days of recording.`,
   azVeri: "Comparing hours needs at least 3 days of recording.",
-  her: { mum: (d) => `Each candle covers ${d}`, cizgi: (d) => `Each point covers ${d}`, alan: (d) => `Each point covers ${d}`, degisim: (d) => `Each bar covers ${d}`, islem: (d) => `Each bar covers ${d}` },
+  her: { mum: (d) => `Each candle covers ${d}`, cizgi: (d) => `Each point covers ${d}`, degisim: (d) => `Each bar covers ${d}`, islem: (d) => `Each bar covers ${d}` },
   notlar: {
     mum: "The box spans open and close, the thin line spans low and high. A hollow green box means the price rose, a filled red one means it fell.",
     cizgi: "The line joins the closing price of each interval. The dotted horizontal line is the price at the start of the period.",
-    alan: "The line chart with a fill. Good for seeing direction; the axis does not start at zero, so the size of the fill means nothing.",
     degisim: "Percent change of the close against the previous interval’s close. Bars up are gains, bars down are losses. Left out when the previous interval is missing.",
     islem: "Trades per minute for the selected pair. Only minutes with recording are counted.",
   },
@@ -92,9 +94,6 @@ export const METIN = tr ? {
   ipucu: "Tap a point to see its price. Press and drag to see the change between two moments.",
   basla: "Choose the first day.", bitir: "Choose the last day. Press the same day again for a single day.",
   tarihSec: "Pick dates", kayitYok: "no recording", oncekiAy: "Previous month", sonrakiAy: "Next month",
-  dusus: (y, t, ft, d, fd) => `Largest drop ${y}: from the peak on ${t} (${ft}) to the low on ${d} (${fd}).`,
-  ipucuDusus: "The 0 line means the price is at its peak so far.",
-  dususYok: "The price never fell below its peak in this period.",
   secYok: "Choose at least one pair to draw.",
   ikiSec: "Choose at least two pairs for a correlation.",
   iliskiYok: "The selected pairs show no clear shared movement in this period.",
@@ -102,6 +101,13 @@ export const METIN = tr ? {
   enCok: (a, b, r) => `Moving most alike: ${a} and ${b} (${r}).`,
   olcum: (n) => `${n} points`,
   donemi: (d) => `Period: ${d}.`,
+  tanim: {
+    BTCUSDT: "The price of 1 Bitcoin. USDT is a digital currency kept close to 1 US dollar.",
+    ETHUSDT: "The price of 1 Ether. USDT is a digital currency kept close to 1 US dollar.",
+    USDTTRY: "The price of 1 USDT in Turkish lira. USDT is a digital currency kept close to 1 US dollar.",
+    PAXGTRY: "The price of 1 PAXG in Turkish lira. PAXG is a digital currency that stands for one ounce of gold.",
+  },
+  yer: (p) => (p < 0.2 ? "The last price is close to the lowest of the period." : p > 0.8 ? "The last price is close to the highest of the period." : "The last price is between the lowest and the highest of the period."),
   veriYok: "no data", azGun: "too few days for a median",
   saatler: "Hour of the day, Türkiye time (UTC+3)",
   bos: "There are not enough measurements to draw here. Choose a wider date range or another pair.",
@@ -378,4 +384,10 @@ export function kesit(sembol, bas, son) {
 export function cizgiAdimi(x, bas, son, enAz = 2.5) {
   if (son - bas > GENIS) return GUN;
   return [900, 1800, 3600, 7200, 14400, 21600, 43200, 86400].find((a) => a * x.piksel >= enAz) ?? GUN;
+}
+
+export function ortanca(liste) {
+  const s = [...liste].sort((a, b) => a - b);
+  const o = s.length >> 1;
+  return s.length % 2 ? s[o] : (s[o - 1] + s[o]) / 2;
 }

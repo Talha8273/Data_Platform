@@ -80,6 +80,7 @@
     </fieldset>
     <div class="fiyat-bas">
       <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="cift-tanim" id="cift-tanim"></p>
       <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
       <p class="fiyat-alt" id="fiyat-alt"></p>
     </div>
@@ -98,7 +99,6 @@
         <legend class="gizli">Grafik türü</legend>
         <label title="Çizgi"><input type="radio" name="grafik" value="cizgi" autocomplete="off" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Çizgi</b></span></label>
         <label title="Mum"><input type="radio" name="grafik" value="mum" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Mum</b></span></label>
-        <label title="Alan"><input type="radio" name="grafik" value="alan" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolgu" d="M3 16l5-6 4 4 4-8 5 5v9H3z"/><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Alan</b></span></label>
         <label title="Yüzde değişim"><input type="radio" name="grafik" value="degisim" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Yüzde değişim</b></span></label>
         <label title="İşlem yoğunluğu"><input type="radio" name="grafik" value="islem" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">İşlem yoğunluğu</b></span></label>
       </fieldset>
@@ -118,23 +118,27 @@
     </div>
   </form>
   </div>
+  <section class="ozet" id="ozet" aria-labelledby="ozet-b" hidden>
+    <h3 id="ozet-b">Seçili dönemin özeti</h3>
+    <p class="ozet-donem" id="ozet-donem"></p>
+    <div class="aralik-olcer">
+      <p><span>En düşük</span><strong id="en-dusuk"></strong><small id="en-dusuk-an"></small></p>
+      <div class="aralik-cubuk" aria-hidden="true"><i id="aralik-isaret"></i></div>
+      <p><span>En yüksek</span><strong id="en-yuksek"></strong><small id="en-yuksek-an"></small></p>
+    </div>
+    <p class="aralik-cumle" id="aralik-cumle"></p>
+    <dl>
+      <div><dt>Ortalama fiyat</dt><dd id="ortalama"></dd><dd class="acik">Dönem boyunca 15&nbsp;dakikada bir bakılan fiyatların ortalaması.</dd></div>
+      <div><dt>Alım satım sayısı</dt><dd id="islem-toplam"></dd><dd class="acik">Bu çiftte kaç kez alım satım yapıldığı. Para tutarı değildir.</dd></div>
+      <div><dt>Bir gündeki hareket</dt><dd id="gun-hareket"></dd><dd class="acik">Bir günün en düşük ve en yüksek fiyatı arasındaki fark; günlerin ortancası.</dd></div>
+    </dl>
+  </section>
   <figure>
-    <h3>Oynaklık</h3>
+    <h3>Fiyat ne kadar oynuyor? (oynaklık)</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
-    <figcaption><p>Fiyat bir dakikadan diğerine tipik olarak ne kadar oynadı? 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
+    <figcaption><p>Çizgi yükseldikçe fiyat daha hızlı oynuyor demektir. Yönü göstermez: artış da düşüş de çizgiyi yükseltir. Değer, bir dakikadan diğerine tipik değişimdir. 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
   </figure>
-  <figure>
-    <h3>En büyük düşüş</h3>
-    <p class="sonuc" id="dusus-sonuc"></p>
-    <p class="okuma" id="dusus-okuma"></p>
-    <div class="cizim" id="dusus" data-ad="Tepeden düşüş grafiği"></div>
-    <figcaption><p>Fiyat, o ana kadarki en yüksek değerinin yüzde kaç altında? Çukur derinleştikçe düşüş büyür. 15&nbsp;dakikalık kapanışlardan hesaplanır: fiyat / o ana kadarki tepe − 1. Kayıt olmayan saatlerdeki tepe ve dipler bilinmez.</p></figcaption>
-  </figure>
-  <details class="acilir">
-    <summary>Günlük tablo</summary>
-    <div class="tablo" tabindex="0" role="region" aria-label="Günlük tablo"><table id="gunluk"><thead><tr><th scope="col">Gün</th><th scope="col">Verisi olan süre</th><th scope="col">İşlem, dört çift</th></tr></thead><tbody></tbody></table></div>
-  </details>
   </div>
 </section>
 
@@ -175,6 +179,13 @@
   <h2 id="merak-b">Sistemin altyapısı</h2>
   <p>Bu verinin nasıl toplandığını tıklanabilir bir şemada gez, tek bir işlemi baştan sona takip et, bir servis durursa ne olacağını gör.</p>
   <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
+</section>
+
+<section class="gunluk kap" aria-label="Günlük tablo">
+  <details class="acilir">
+    <summary>Günlük tablo</summary>
+    <div class="tablo" tabindex="0" role="region" aria-label="Günlük tablo"><table id="gunluk"><thead><tr><th scope="col">Gün</th><th scope="col">Verisi olan süre</th><th scope="col">İşlem, dört çift</th></tr></thead><tbody></tbody></table></div>
+  </details>
 </section>
 </main>
 <dialog class="buyut-kutu" id="buyut-kutu" aria-label="Büyük fiyat grafiği"></dialog>

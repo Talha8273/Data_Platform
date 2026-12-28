@@ -1,4 +1,4 @@
-import { DILIM, METIN, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, sayi, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { DILIM, GUN, METIN, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sayi, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 
 const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
@@ -10,40 +10,25 @@ const stil = (s) => {
   return { renk: RENKLER[i % RENKLER.length], kesik: i >= RENKLER.length };
 };
 
-export function dususCiz({ bas, son, sembol }) {
-  const kutu = bul("dusus");
-  const okuma = bul("dusus-okuma");
+export function ozetYaz({ bas, son, ad }, sembol) {
   const { satirlar } = kesit(sembol, bas, son);
-  if (!satirlar.length) {
-    bul("dusus-sonuc").textContent = "";
-    return bosGoster(kutu, okuma);
-  }
-  let tepe = satirlar[0];
-  let enKotu = { d: 0 };
-  const noktalar = satirlar.map((s) => {
-    if (s[4] > tepe[4]) tepe = s;
-    const d = s[4] / tepe[4] - 1;
-    if (d < enKotu.d) enKotu = { d, tepe, dip: s };
-    return [s[0], d, d, d, d, 0];
-  });
-  bul("dusus-sonuc").textContent = enKotu.dip
-    ? METIN.dusus(isaretli(enKotu.d), anYaz(enKotu.tepe[0]), fiyatYaz(enKotu.tepe[4]), anYaz(enKotu.dip[0]), fiyatYaz(enKotu.dip[4]))
-    : METIN.dususYok;
-  const c = tuval(kutu, 66, 10, 14, 30);
-  const x = zamanOlcegi(c, bas, son);
-  const adim = cizgiAdimi(x, bas, son);
-  const alt = Math.min(enKotu.d * 1.12, -1e-4);
-  const y = (v) => c.ust + (v / alt) * (c.alt - c.ust);
-  dikeyEksen(c, y, alt, 0, 3, (v, h) => yuzde(v, Math.max(0, h - 2)));
-  zamanEkseni(c, x, bas, son);
-  bosluklariCiz(c, x, bas, son);
-  const liste = dilimle(noktalar, adim).map((m) => ({ t: m.t, v: m.l }));
-  for (const n of liste) {
-    const sol = x(n.t);
-    ekle(c.svg, "rect", { class: "cukur", x: sol, y: c.ust, width: Math.max(1, x(n.t + adim) - sol), height: Math.max(0, y(n.v) - c.ust) });
-  }
-  if (enKotu.dip) ekle(c.svg, "circle", { class: "dip", cx: x.orta(enKotu.dip[0], DILIM), cy: y(enKotu.d), r: 5 });
-  imlecKur(c, liste.map((n) => ({ x: x.orta(n.t, adim), metin: `${anYaz(n.t)}: ${isaretli(n.v)}` })), okuma, METIN.ipucuDusus);
+  bul("ozet").hidden = !satirlar.length;
+  if (!satirlar.length) return;
+  const birim = sembol.endsWith("TRY") ? "TRY" : "USDT";
+  const enDusuk = satirlar.reduce((e, s) => (s[3] < e[3] ? s : e));
+  const enYuksek = satirlar.reduce((e, s) => (s[2] > e[2] ? s : e));
+  const [alt, ust] = [enDusuk[3], enYuksek[2]];
+  const yer = ust > alt ? (satirlar.at(-1)[4] - alt) / (ust - alt) : 0.5;
+  bul("ozet-donem").textContent = `${ciftAdi(sembol)}, ${ad}`;
+  bul("en-dusuk").textContent = fiyatYaz(alt);
+  bul("en-dusuk-an").textContent = anYaz(enDusuk[0]);
+  bul("en-yuksek").textContent = fiyatYaz(ust);
+  bul("en-yuksek-an").textContent = anYaz(enYuksek[0]);
+  bul("aralik-isaret").style.left = `${yer * 100}%`;
+  bul("aralik-cumle").textContent = METIN.yer(yer);
+  bul("ortalama").textContent = `${fiyatYaz(satirlar.reduce((n, s) => n + s[4], 0) / satirlar.length)} ${birim}`;
+  bul("islem-toplam").textContent = sayi(satirlar.reduce((n, s) => n + s[5], 0));
+  bul("gun-hareket").textContent = yuzde(ortanca(dilimle(satirlar, GUN).map((g) => g.h / g.l - 1)), 2);
 }
 
 export function kiyasCiz({ bas, son, ad }, secilen) {
