@@ -58,6 +58,10 @@ export function ozetYaz({ bas, son, ad }, sembol) {
   const birim = birimi(sembol);
   const hacim = hacimTopla(satirlar);
   bul("hacim-kutu").hidden = hacim === null;
+  bul("buyukluk-kutu").hidden = hacim === null;
+  const islem = satirlar.reduce((n, s) => n + s[5], 0);
+  const buyukluk = hacim / islem;
+  bul("buyukluk").textContent = hacim === null ? "" : `${sayi(buyukluk, buyukluk < 100 ? 2 : 0)} ${birim}`;
   bul("hacim-toplam").textContent = hacim === null ? "" : `${buyukSayi(hacim)} ${birim}`;
   const enDusuk = satirlar.reduce((e, s) => (s[3] < e[3] ? s : e));
   const enYuksek = satirlar.reduce((e, s) => (s[2] > e[2] ? s : e));
@@ -71,7 +75,7 @@ export function ozetYaz({ bas, son, ad }, sembol) {
   bul("aralik-isaret").style.left = `${yer * 100}%`;
   bul("aralik-cumle").textContent = METIN.yer(yer);
   bul("ortalama").textContent = `${fiyatYaz(satirlar.reduce((n, s) => n + s[4], 0) / satirlar.length)} ${birim}`;
-  bul("islem-toplam").textContent = sayi(satirlar.reduce((n, s) => n + s[5], 0));
+  bul("islem-toplam").textContent = sayi(islem);
   bul("gun-hareket").textContent = yuzde(ortanca(dilimle(satirlar, GUN).map((g) => g.h / g.l - 1)), 2);
 }
 

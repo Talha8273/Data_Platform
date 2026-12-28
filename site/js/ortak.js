@@ -29,6 +29,9 @@ export const METIN = tr ? {
     degisim: "Kapanışın bir önceki dilimin kapanışına göre yüzde değişimi. Yukarı sütun artış, aşağı sütun düşüştür. Önceki dilim eksikse çizilmez.",
     islem: "Seçili çiftin dakikadaki işlem sayısı. Yalnızca kaydın açık olduğu dakikalar sayılır.",
   },
+  hacimNot: " Alttaki sütunlar işlem hacmidir.",
+  hacimAd: "Hacim",
+  enCokHacim: (d) => `en yüksek ${d}`,
   bosSure: (n) => `${n} sa`,
   dar: " Taralı bantlarda kayıt yok; yer kazanmak için dar çizilir.",
   darSure: " Üstteki sayı boşluğun süresidir.",
@@ -80,6 +83,9 @@ export const METIN = tr ? {
     degisim: "Percent change of the close against the previous interval’s close. Bars up are gains, bars down are losses. Left out when the previous interval is missing.",
     islem: "Trades per minute for the selected pair. Only minutes with recording are counted.",
   },
+  hacimNot: " The bars below show trading volume.",
+  hacimAd: "Volume",
+  enCokHacim: (d) => `highest ${d}`,
   bosSure: (n) => `${n} h`,
   dar: " Hatched bands have no recording; they are drawn narrow to save space.",
   darSure: " The number above a band is its length.",
@@ -357,17 +363,18 @@ export function dilimYaz(adim) {
 export function dilimle(satirlar, adim) {
   const acik = new Map(veri.acik);
   const dilimler = new Map();
-  for (const [t, o, h, l, k, islem] of satirlar) {
+  for (const [t, o, h, l, k, islem, , , , hacim] of satirlar) {
     const a = hizala(t, adim);
     const m = dilimler.get(a);
     const dk = acik.get(t) ?? 0;
-    if (!m) dilimler.set(a, { t: a, o, h, l, c: k, islem, dk });
+    if (!m) dilimler.set(a, { t: a, o, h, l, c: k, islem, dk, hacim });
     else {
       m.h = Math.max(m.h, h);
       m.l = Math.min(m.l, l);
       m.c = k;
       m.islem += islem;
       m.dk += dk;
+      m.hacim += hacim;
     }
   }
   return [...dilimler.values()];

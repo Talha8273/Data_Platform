@@ -57,6 +57,7 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Dönem değişimi:** Dönemin son fiyatı başlangıç fiyatıyla karşılaştırılır. Başlangıç, dönemden önceki son kapanıştır; o kapanış 12 saatten eskiyse dönemin ilk açılış fiyatı kullanılır. Kayıt yeterince uzun değilse 1 ay ve 3 ay kilitli görünür, veri uzadıkça kendiliğinden açılır.
 - **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
 - **İşlem hacmi:** Her dakikalık mumda `miktar * (en yüksek + en düşük + kapanış) / 3`, sonra toplam. Mumda işlem tutarı saklanmadığı için yaklaşıktır. Çiftin sağındaki para birimindedir, bu yüzden USDT ve TRY hacimleri doğrudan karşılaştırılmaz.
+- **Ortalama işlem:** Dönemin hacmi bölü alım satım sayısı. Birkaç çok büyük işlem bu değeri yukarı çeker.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
 - **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır.
