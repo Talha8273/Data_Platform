@@ -16,6 +16,7 @@
 <script type="module" src="../js/benzetim.js"></script>
 <script type="module" src="../js/yolculuk.js"></script>
 <script type="module" src="../js/hiz.js"></script>
+<script type="module" src="../js/yayin.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -23,11 +24,12 @@
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Sections">
     <a href="#harita">Architecture</a>
+    <a href="#araclar">Tools</a>
     <a href="#yolculuk">One trade</a>
     <a href="#hiz">Speed</a>
     <a href="#boz">Resilience</a>
+    <a href="#yayin">Releases</a>
     <a href="#kararlar">Rules</a>
-    <a href="#sinirlar">Scope</a>
     <a href="./">Market</a>
   </nav>
   <a class="dil" href="../altyapi.html" hreflang="tr" lang="tr">Türkçe</a>
@@ -111,6 +113,42 @@
   </div>
 </section>
 
+<section class="araclar" id="araclar" aria-labelledby="araclar-b">
+  <div class="kap">
+    <h2 id="araclar-b">The tools behind it</h2>
+    <p>Each tool is responsible for one job.</p>
+    <table class="arac-tablo" role="table" aria-labelledby="araclar-b">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tool</th><th role="columnheader" scope="col">What does it do?</th><th role="columnheader" scope="col">Why is it needed?</th></tr></thead>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Collecting and moving</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">The Ingestor and the Consumer are written in it. They listen to Binance, check the messages and save them.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The rules for collecting and saving are specific to this project, so they are written as code.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Puts messages in a queue. It speaks the same language as Kafka, so this site simply calls it Kafka.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> If the Consumer stops for a short time, trades are not lost. They wait in the queue.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Storage</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">The database that stores trades and one-minute price summaries.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The permanent copy of the data lives here.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Keeps the latest price of each pair in memory.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The latest price can be read without looking through millions of rows.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Scheduled jobs</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Starts jobs on time: it builds the one-minute summaries and deletes trades older than 7&nbsp;days.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> Nobody has to start these jobs by hand.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Monitoring</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Regularly collects measurements from the services: message counts, delay, memory.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The numbers show when something is wrong.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Sends an email when an alert fires.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> Nobody has to watch a screen all day.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Turns the measurements and prices into charts.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The state of the system fits on one screen.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Setup and releases</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Runs each service in its own box. One file describes them all.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> One command starts the whole system.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Prepares an empty Ubuntu server and installs Docker too.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The setup steps live in a file, not in someone’s memory.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Runs the tests and checks, and publishes new releases.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> A mistake can be caught before it reaches the server.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Scans the images to be published for known security holes.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> If there is a serious hole with a fix available, the release stops.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 <section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
   <div class="kap">
     <h2 id="yolculuk-b">Follow a single trade</h2>
@@ -247,6 +285,49 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
       <button type="button" class="dugme ikinci" id="sifirla">Start over</button>
     </div>
     <p class="not">This is a simulation and is not connected to the real server. Time runs 10 times faster and the message counts are only illustrative; the rules come from the project’s documentation.</p>
+  </div>
+</section>
+
+<section class="yayin" id="yayin" aria-labelledby="yayin-b">
+  <div class="kap">
+    <h2 id="yayin-b">How does code go live?</h2>
+    <p>A new version passes ten steps. Once it has a number, the GitHub steps run by themselves. One command starts the steps on the server. Pick a case to see where it stops.</p>
+    <fieldset class="secim-satir" id="yayin-durum" hidden>
+      <legend>What happens?</legend>
+      <label><input type="radio" name="yayin" value="tamam" autocomplete="off" checked><span>All goes well</span></label>
+      <label><input type="radio" name="yayin" value="test" autocomplete="off"><span>A test fails</span></label>
+      <label><input type="radio" name="yayin" value="tarama" autocomplete="off"><span>A security hole is found</span></label>
+      <label><input type="radio" name="yayin" value="sunucu" autocomplete="off"><span>The new version breaks on the server</span></label>
+    </fieldset>
+    <div class="yayin-yol" id="yayin-adimlar">
+      <div>
+        <h3>On GitHub <small>when the version number is pushed</small></h3>
+        <ol>
+          <li><h4>Version number</h4><p>The code goes into the main branch and gets a number: v1.0.0.</p><span class="hal"></span></li>
+          <li data-hata="test"><h4>Tests</h4><p>The code, the database queries and the alert rules are tested.</p><span class="hal"></span></li>
+          <li><h4>Packaging</h4><p>The Ingestor and the Consumer each become a Docker image.</p><span class="hal"></span></li>
+          <li data-hata="tarama"><h4>Security scan</h4><p>The images are checked for known holes.</p><span class="hal"></span></li>
+          <li><h4>Publishing</h4><p>The images go to GitHub’s package registry.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+      <div>
+        <h3>On the server <small><code translate="no">update.sh v1.0.0</code></small></h3>
+        <ol start="6">
+          <li><h4>Pre-check</h4><p>Is the system healthy now? If not, the update does not start.</p><span class="hal"></span></li>
+          <li><h4>Download</h4><p>The server pulls the new images itself.</p><span class="hal"></span></li>
+          <li><h4>Backup</h4><p>The database is backed up.</p><span class="hal"></span></li>
+          <li><h4>Switch</h4><p>The services start with the new version.</p><span class="hal"></span></li>
+          <li data-hata="sunucu"><h4>Final check</h4><p>It checks that data is flowing, with up to 3 attempts.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="yayin-sonuc" id="yayin-sonuc" role="status" data-gecti="Done" data-kaldi="Stopped here" data-bekliyor="Not reached">
+      <p data-durum="tamam">The new version is running.</p>
+      <p data-durum="test" hidden>The release stops here. No image is published and the server keeps running the old version.</p>
+      <p data-durum="tarama" hidden>If a serious hole has a fix available, the release stops. The server keeps running the old version.</p>
+      <p data-durum="sunucu" hidden>The script puts the code, settings and images back to the previous version together. Data that arrived meanwhile is not deleted.</p>
+    </div>
+    <p class="not">GitHub never connects to the server. This section is an illustration and does not start a real release.</p>
   </div>
 </section>
 

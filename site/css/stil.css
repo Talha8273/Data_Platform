@@ -180,6 +180,32 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .hiz-tablo td:nth-child(2) { width: 100%; padding-inline: 1rem; }
 .hiz-tablo td:last-child { font-weight: 600; text-align: right; }
 .hiz-tablo i { height: 1.15rem; background: #9fb9da; }
+.araclar, .yayin { padding-block: clamp(3rem, 7vw, 5rem); }
+.arac-tablo { width: 100%; margin-top: 1.5rem; border-collapse: collapse; border-radius: 14px; background: #fff; overflow: hidden; }
+.arac-tablo :is(th, td) { padding: 0.8rem 1.25rem; border: 0; text-align: left; vertical-align: top; }
+.arac-tablo thead th { color: var(--soluk); font-weight: 600; }
+.arac-tablo tr + tr { border-top: 1px solid #e4ebf4; }
+.arac-tablo tbody th { width: 12rem; font: 600 1.15rem/1.5 var(--baslik); }
+.arac-tablo th small { display: block; color: var(--soluk); font: 400 1rem/1.4 "Barlow", system-ui, sans-serif; }
+.arac-tablo .arac-grup th { padding-block: 0.5rem; background: var(--acik); font-size: 1.05rem; }
+.arac-etiket { display: none; }
+#yayin-durum { margin-top: 1.25rem; }
+.yayin-yol { display: grid; gap: 1.75rem; margin-top: 1.75rem; }
+.yayin-yol h3 small { margin-left: 0.4rem; color: var(--soluk); font: 400 1rem/1.4 "Barlow", system-ui, sans-serif; }
+.yayin-yol ol { display: grid; gap: 0.6rem; margin: 0.75rem 0 0; padding: 0; list-style: none; counter-reset: yayin; }
+.yayin-yol ol[start] { counter-reset: yayin 5; }
+.yayin-yol li { display: flex; flex-direction: column; padding: 1rem; border-top: 4px solid #cdd8e7; border-radius: 10px; background: #fff; counter-increment: yayin; transition: border-color 0.3s, background-color 0.3s; }
+.yayin-yol h4 { margin: 0; font: 600 1.15rem/1.35 var(--baslik); }
+.yayin-yol h4::before { content: counter(yayin) ". "; color: var(--akis); }
+.yayin-yol li p { margin: 0.3rem 0 0.6rem; line-height: 1.45; }
+.yayin-yol .hal { margin-top: auto; color: var(--soluk); font-weight: 600; }
+.yayin-yol [data-hal="gecti"] { border-color: var(--akis); }
+.yayin-yol [data-hal="gecti"] .hal { color: var(--akis); }
+.yayin-yol [data-hal="kaldi"] { border-color: var(--hata); background: #f6eae8; }
+.yayin-yol [data-hal="kaldi"] .hal { color: var(--hata); }
+.yayin-yol [data-hal="bekliyor"] { background: transparent; }
+.yayin-sonuc { margin-top: 1.5rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--acik); font-size: 1.15rem; }
+.yayin-sonuc p { margin: 0; }
 .yorum { margin-top: 1rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--acik); }
 .yorum[hidden] { display: none; }
 .yorum + figcaption { margin-top: 1rem; }
@@ -469,6 +495,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 
 @media (min-width: 760px) {
   .hiz-yol { grid-template-columns: 1fr 1fr; }
+  .yayin-yol ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .aciklama { grid-template-columns: repeat(2, 1fr); }
     .yol-liste li { grid-template: auto 1fr / 2fr 3fr; }
   .yol-liste pre { grid-area: 1 / 2 / 3 / 3; }
@@ -482,6 +509,13 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .kartlar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 759px) {
+  .arac-tablo, .arac-tablo :is(tbody, tr, th, td) { display: block; width: auto; }
+  .arac-tablo tbody th { width: auto; }
+  .arac-tablo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arac-tablo tr:not(.arac-grup) { padding: 0.9rem 1rem; }
+  .arac-tablo tr:not(.arac-grup) :is(th, td) { padding: 0.1rem 0; }
+  .arac-tablo th small { display: inline; }
+  .arac-etiket { display: inline; color: var(--akis); font-weight: 600; }
   .kartlar { gap: 0.6rem; }
   .kartlar li { padding: 0.85rem; }
   .kart-fiyat { font-size: 1.6rem; }

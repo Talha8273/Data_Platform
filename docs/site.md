@@ -5,13 +5,14 @@
 | Dosya | İçerik |
 |---|---|
 | `index.html`, `en/index.html` | Ana sayfa: oynatılabilen fiyat kartları, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
-| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, servis durdurma benzetimi, kurallar, kapsam |
+| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, araçlar tablosu, bir işlemin adımları, kayıt hızı, yayın adımları, servis durdurma benzetimi, kurallar, kapsam |
 | `js/kayit.js` | Oynatıcı, fiyat paneli, oynaklık ve yoğun saatler |
 | `js/ortak.js` | Metinler, biçimler ve ortak çizim araçları |
 | `js/takvim.js` | Tarih aralığı seçici |
 | `js/metrik.js` | Dönem özeti, kıyaslama ve korelasyon |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
+| `js/yayin.js` | Yayın adımları; sırası [yayinlama.md](yayinlama.md) ve `update.sh` ile aynıdır, onlar değişirse bu da güncellenir |
 | `js/hiz.js` | Kayıt hızı bölümü |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
 | `veri/piyasa.json` | Grafiklerin verisi |
