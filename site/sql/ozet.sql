@@ -7,7 +7,7 @@ WITH veri AS (
            lag(bucket) OVER w AS onceki_bucket,
            lag(close) OVER w AS onceki_close
     FROM candles_1m
-    WHERE bucket >= (SELECT max(bucket) FROM candles_1m) - interval '30 days'
+    WHERE bucket >= (SELECT max(bucket) FROM candles_1m) - interval '100 days'
     WINDOW w AS (PARTITION BY symbol ORDER BY bucket)
 ),
 getiri AS (

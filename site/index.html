@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: kripto piyasasının kaydı</title>
-<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, grafiklerde gezin, en yoğun saati tahmin et.">
+<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, fiyat, değişim, oynaklık ve yoğunluk grafiklerinde gezin.">
 <link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,8 +19,9 @@
 <header class="ust kap">
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Bölümler">
-    <a href="#tahmin">Tahmin et</a>
+    <a href="#kayit">Kayıt</a>
     <a href="#veri">Fiyatlar</a>
+    <a href="#yogunluk">Yoğun saatler</a>
     <a href="altyapi.html">Altyapı</a>
   </nav>
   <a class="dil" href="en/" hreflang="en" lang="en">English</a>
@@ -60,25 +61,6 @@
   </div>
 </section>
 
-<section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
-  <div class="kap">
-    <h2 id="tahmin-b">En yoğun saati tahmin et <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
-    <p>Dört çiftin toplamında, dakikadaki işlem sayısının en yüksek olduğu saati bul. Saatler Türkiye saatidir.</p>
-    <form class="tahmin-form" id="tahmin-form">
-      <label for="tahmin-saat">Tahminim <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
-      <input type="range" id="tahmin-saat" name="tahmin" min="0" max="23" value="12" autocomplete="off">
-      <button type="submit" class="dugme">Tahminimi dene</button>
-      <button type="button" class="dugme ikinci" id="tahmin-goster">Yanıtı göster</button>
-    </form>
-    <p class="tahmin-sonuc" id="tahmin-sonuc" role="status"></p>
-    <figure id="saat-kutu" hidden>
-      <p class="okuma" id="saat-okuma"></p>
-      <div class="cizim" id="saat" data-ad="Saatlere göre yoğunluk grafiği"></div>
-      <figcaption><p>Her nokta bir günün o saatidir. Kısa çizgi günlerin ortancasıdır ve en az 3&nbsp;gün varsa çizilir.</p></figcaption>
-    </figure>
-  </div>
-</section>
-
 <section class="veri" id="veri" aria-labelledby="veri-b">
   <div class="kap">
   <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
@@ -91,22 +73,39 @@
       <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
       <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
+    <fieldset>
+      <legend>Süre</legend>
+      <label><input type="radio" name="sure" value="1"><span>1 gün</span></label>
+      <label><input type="radio" name="sure" value="7"><span>1 hafta</span></label>
+      <label><input type="radio" name="sure" value="30"><span>1 ay</span></label>
+      <label><input type="radio" name="sure" value="90"><span>3 ay</span></label>
+      <label><input type="radio" name="sure" value="tumu" checked><span>Tümü</span></label>
+    </fieldset>
     <div class="gun-sec">
-      <label for="gun">Gün</label>
-      <select id="gun" name="gun" autocomplete="off"><option value="">Bütün günler</option></select>
+      <label for="gun">Tek gün seç</label>
+      <select id="gun" name="gun" autocomplete="off"><option value="">Seçilmedi</option></select>
     </div>
   </form>
+  <div class="degisim" id="degisim" role="group" aria-label="Seçili çiftin değişimi"></div>
   <figure>
     <h3>Fiyat</h3>
+    <fieldset class="secim-satir">
+      <legend>Grafik türü</legend>
+      <label><input type="radio" name="grafik" value="mum" form="secim" checked><span>Mum</span></label>
+      <label><input type="radio" name="grafik" value="cizgi" form="secim"><span>Çizgi</span></label>
+      <label><input type="radio" name="grafik" value="alan" form="secim"><span>Alan</span></label>
+      <label><input type="radio" name="grafik" value="degisim" form="secim"><span>Yüzde değişim</span></label>
+      <label><input type="radio" name="grafik" value="islem" form="secim"><span>İşlem yoğunluğu</span></label>
+    </fieldset>
     <p class="okuma" id="mum-okuma"></p>
-    <div class="cizim" id="mum" data-ad="Mum grafiği"></div>
-    <figcaption><p>Kutu açılış ve kapanış, ince çizgi en düşük ve en yüksek fiyattır. İçi boş kutu yükseliş, dolu kutu düşüştür.</p></figcaption>
+    <div class="cizim" id="mum" data-ad="Fiyat grafiği"></div>
+    <figcaption><p id="mum-aciklama"></p></figcaption>
   </figure>
   <figure>
     <h3>Oynaklık</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
-    <figcaption><p>Fiyat bir dakikadan diğerine tipik olarak ne kadar oynadı? Her nokta bir saattir; 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
+    <figcaption><p>Fiyat bir dakikadan diğerine tipik olarak ne kadar oynadı? 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
   </figure>
   <details class="acilir">
     <summary>Günlük tablo</summary>
@@ -115,9 +114,21 @@
   </div>
 </section>
 
+<section class="yogunluk" id="yogunluk" aria-labelledby="yogunluk-b">
+  <div class="kap">
+    <h2 id="yogunluk-b">Günün en yoğun saatleri <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="yogunluk-sonuc" class="sonuc"></p>
+    <figure>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Saatlere göre yoğunluk grafiği"></div>
+      <figcaption><p>Sütun ne kadar uzunsa o saatte o kadar çok alım satım yapılmış. Değer, dört çiftin dakikadaki toplam işlem sayısının günlere göre ortancasıdır. Taralı saatlerde yeterli kayıt yok.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
 <section class="merak kap" aria-labelledby="merak-b">
   <h2 id="merak-b">Sistemin altyapısı</h2>
-  <p>Bu verinin nasıl toplandığını tıklanabilir bir şemada gez, bir servisi durdurup sonucunu gör, gerçek bir arızanın nedenini bul.</p>
+  <p>Bu verinin nasıl toplandığını tıklanabilir bir şemada gez, tek bir işlemi baştan sona takip et, bir servis durursa ne olacağını gör.</p>
   <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
 </section>
 </main>

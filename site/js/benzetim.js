@@ -13,7 +13,7 @@ const METIN = tr ? {
   acik: "çalışıyor", kapali: "durdu", alarm: "Alarm",
   binance: ["Binance bağlantısı koptu. Yeni işlem gelmiyor ve bu sırada yapılan işlemler sonradan alınamıyor. Bağlantı dönünce akış kendiliğinden sürer.", "5 dakika sonra “Binance bağlantısı kopuk” e-postası."],
   ingestor: ["Ingestor durdu. Binance’ten gelenleri alan yok; bu sıradaki işlemler kaybolur.", "2 dakika sonra “servise ulaşılamıyor” e-postası."],
-  kafka: ["Kafka durdu. Ingestor mesajları 30 saniye elinde tutar (burada 3 saniye), sonra mesajlar kaybolur. Sahte veriyle yapılan denemede Kafka 45 saniye donduruldu ve 314 mesaj kayboldu.", "Kayıp başlayınca “mesaj kaybı var” e-postası."],
+  kafka: ["Kafka durdu. Ingestor mesajları 30 saniye elinde tutar (burada 3 saniye), sonra mesajlar kaybolur.", "Kayıp başlayınca “mesaj kaybı var” e-postası."],
   consumer: ["Consumer durdu. Mesajlar Kafka’da bekler ve kaybolmaz; en çok 1 gün. Açınca kaldığı yerden devam eder.", "2 dakika sonra “servise ulaşılamıyor” e-postası."],
   postgres: ["PostgreSQL durdu. Consumer yazamadığı için “okudum” onayı vermez; mesajlar Kafka’da bekler ve kaybolmaz.", "15 dakika sonra “yeni veri yazılmıyor” e-postası."],
 } : {
@@ -22,7 +22,7 @@ const METIN = tr ? {
   acik: "running", kapali: "stopped", alarm: "Alert",
   binance: ["The Binance connection is down. No new trades arrive, and trades made meanwhile cannot be recovered. The flow resumes by itself when the connection returns.", "an email after 5 minutes: “Binance connection is down”."],
   ingestor: ["The Ingestor stopped. Nobody is receiving what Binance sends, so trades made meanwhile are lost.", "an email after 2 minutes: “service unreachable”."],
-  kafka: ["Kafka stopped. The Ingestor holds messages for 30 seconds (3 seconds here), then they are lost. In a test with simulated data, Kafka was frozen for 45 seconds and 314 messages were lost.", "an email once the loss begins: “messages are being lost”."],
+  kafka: ["Kafka stopped. The Ingestor holds messages for 30 seconds (3 seconds here), then they are lost.", "an email once the loss begins: “messages are being lost”."],
   consumer: ["The Consumer stopped. Messages wait in Kafka for up to 1 day and are not lost. Switch it back on and it carries on where it left off.", "an email after 2 minutes: “service unreachable”."],
   postgres: ["PostgreSQL stopped. The Consumer cannot write, so it does not confirm the messages. They wait in Kafka and are not lost.", "an email after 15 minutes: “no new data is being written”."],
 };

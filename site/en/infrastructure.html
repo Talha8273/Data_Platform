@@ -7,14 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Infrastructure: Data Platform</title>
-<meta name="description" content="The architecture, design decisions, failure tests and known limits of Data Platform.">
+<meta name="description" content="How Data Platform works: a clickable diagram, the journey of one trade and the rules of the system.">
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
 <script type="module" src="../js/harita.js"></script>
 <script type="module" src="../js/benzetim.js"></script>
-<script type="module" src="../js/dedektif.js"></script>
+<script type="module" src="../js/yolculuk.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -22,11 +22,10 @@
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Sections">
     <a href="#harita">Architecture</a>
-    <a href="#boz">Simulation</a>
-    <a href="#dedektif">Outage</a>
-    <a href="#kararlar">Decisions</a>
-    <a href="#denemeler">Tests</a>
-    <a href="#sinirlar">Limits</a>
+    <a href="#yolculuk">One trade</a>
+    <a href="#boz">Resilience</a>
+    <a href="#kararlar">Rules</a>
+    <a href="#sinirlar">Scope</a>
     <a href="./">Market</a>
   </nav>
   <a class="dil" href="../altyapi.html" hreflang="tr" lang="tr">Türkçe</a>
@@ -35,12 +34,12 @@
 <main id="icerik">
 <section class="giris kap acilis" aria-labelledby="baslik">
   <h1 id="baslik">How the system is built</h1>
-  <p>Every service runs on one server with Docker Compose. Explore the diagram, stop a service, solve a real outage.</p>
+  <p>Every service runs on one server with Docker Compose. This page shows how the data gets from Binance to a chart.</p>
 </section>
 <section class="mimari" id="harita" aria-labelledby="harita-b">
   <div class="kap">
     <div class="bolum-ust">
-      <h2 id="harita-b">A trade’s journey</h2>
+      <h2 id="harita-b">System diagram</h2>
       <button type="button" class="dugme ikinci" id="oynat" data-durdur="Pause animation" data-baslat="Play animation" hidden>Play animation</button>
     </div>
     <p>Press a box or a path name to see what it does and what happens if it stops.</p>
@@ -93,14 +92,14 @@
       <details id="kafka" name="parca"><summary><span translate="no">Kafka</span></summary><p class="gorev">Keeps messages in a queue, so the reading side and the writing side do not wait for each other.</p><dl><div><dt>Good to know</dt><dd>It is actually Redpanda, which speaks the Kafka API. Messages are kept for up to 1 day or 256 MB per partition.</dd></div><div><dt>If it stops</dt><dd>The Ingestor holds messages for 30 seconds; after that they are lost and an alert fires.</dd></div></dl></details>
       <details id="consumer" name="parca"><summary><span translate="no">Consumer</span></summary><p class="gorev">Takes messages from Kafka in batches and writes them to PostgreSQL and Redis.</p><dl><div><dt>Good to know</dt><dd>It confirms messages to Kafka only after writing them.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka for up to 1 day. It carries on where it left off.</dd></div></dl></details>
       <details id="postgresql" name="parca"><summary><span translate="no">PostgreSQL</span></summary><p class="gorev">Holds the permanent record of trades and candles.</p><dl><div><dt>Good to know</dt><dd>Raw trades are kept for 7 days. A unique index stops the same trade being stored twice.</dd></div><div><dt>If it stops</dt><dd>The Consumer does not confirm, so messages wait in Kafka. An alert follows after 15 minutes.</dd></div></dl></details>
-      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Keeps the latest price of each pair in memory.</p><dl><div><dt>Good to know</dt><dd>Its memory limit is 64 MB.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka. In a test with simulated data it was stopped for 6 seconds and nothing was lost.</dd></div></dl></details>
+      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Keeps the latest price of each pair in memory.</p><dl><div><dt>Good to know</dt><dd>Its memory limit is 64 MB.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka and are written once Redis is back.</dd></div></dl></details>
       <details id="airflow" name="parca"><summary><span translate="no">Airflow</span></summary><p class="gorev">Builds 1-minute candles from the trades every 5 minutes and deletes expired raw data.</p><dl><div><dt>Good to know</dt><dd>Each pair is recalculated from 15 minutes before its last candle, so late data still gets in.</dd></div><div><dt>If it stops</dt><dd>No new candles are built. Once back, it fills in missing candles from the last 6 days.</dd></div></dl></details>
       <details id="hatali" name="parca"><summary>Invalid message path</summary><p class="gorev">Messages that fail the checks leave the main path.</p><dl><div><dt>Good to know</dt><dd>Both the Ingestor and the Consumer check. Rows the database rejects end up here too.</dd></div><div><dt>If it stops</dt><dd>If the Consumer cannot deliver an invalid message to the DLQ, it does not confirm; it restarts and reads again.</dd></div></dl></details>
       <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">The Kafka queue where invalid messages are set aside.</p><dl><div><dt>Good to know</dt><dd>An alert fires if more than 100 invalid messages arrive in 10 minutes.</dd></div><div><dt>If it stops</dt><dd>It lives inside Kafka, so it stops when Kafka stops.</dd></div></dl></details>
       <details id="olcumler" name="parca"><summary>Metrics path</summary><p class="gorev">The services publish numbers such as messages handled and delay.</p><dl><div><dt>Good to know</dt><dd>These metrics are read over a separate network with no internet access.</dd></div><div><dt>If it stops</dt><dd>An alert fires when a service’s metrics cannot be read for 2 minutes.</dd></div></dl></details>
       <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Collects metrics from the services and evaluates the alert rules.</p><dl><div><dt>Good to know</dt><dd>It has no login, so its port is open only on the local address.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but the alert rules are not evaluated.</dd></div></dl></details>
       <details id="alertmanager" name="parca"><summary><span translate="no">Alertmanager</span></summary><p class="gorev">Sends active alerts by email.</p><dl><div><dt>Good to know</dt><dd>It runs on the same server, so it cannot send anything while the server is off.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but no email arrives.</dd></div></dl></details>
-      <details id="eposta" name="parca"><summary>Email</summary><p class="gorev">The last stop of an alert. It reports a problem without anyone watching a dashboard.</p><dl><div><dt>Good to know</dt><dd>Two alerts fired in the 25 December outage; that story is further down this page.</dd></div><div><dt>If it stops</dt><dd>The alert rules keep working, but the message does not arrive.</dd></div></dl></details>
+      <details id="eposta" name="parca"><summary>Email</summary><p class="gorev">The last stop of an alert. It reports a problem without anyone watching a dashboard.</p><dl><div><dt>Good to know</dt><dd>A continuing alert is repeated every 4 hours.</dd></div><div><dt>If it stops</dt><dd>The alert rules keep working, but the message does not arrive.</dd></div></dl></details>
       <details id="grafana" name="parca"><summary><span translate="no">Grafana</span></summary><p class="gorev">Shows two ready-made dashboards, for the market and for system health.</p><dl><div><dt>Good to know</dt><dd>It connects to the database read-only, so a dashboard mistake cannot change the data.</dd></div><div><dt>If it stops</dt><dd>The dashboards do not open; data is still recorded.</dd></div></dl></details>
     </div>
     <div class="kumanda" id="gezinti" hidden>
@@ -110,9 +109,76 @@
   </div>
 </section>
 
+<section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
+  <div class="kap">
+    <h2 id="yolculuk-b">Follow a single trade</h2>
+    <p>The same information changes shape at every stop. Choose a message and press the steps. The values are examples.</p>
+    <fieldset class="secim-satir" id="mesaj-turu" hidden>
+      <legend>Message</legend>
+      <label><input type="radio" name="mesaj" value="gecerli" autocomplete="off" checked><span>Valid</span></label>
+      <label><input type="radio" name="mesaj" value="hatali-mesaj" autocomplete="off"><span>Invalid</span></label>
+    </fieldset>
+    <div class="adimlar" id="adimlar" role="group" aria-label="Steps" hidden></div>
+    <div id="yol-kutu">
+      <ol class="yol-liste" id="gecerli">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>A trade happens and Binance sends it with short names: s pair, t trade number, p price, q quantity, T time.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;100000.00&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>The message is checked. Names become readable, the price turns from text into a number, and the arrival time is added.</p><pre translate="no"><code>{
+  &quot;symbol&quot;: &quot;BTCUSDT&quot;,
+  &quot;price&quot;: 100000.0,
+  &quot;quantity&quot;: 0.002,
+  &quot;trade_id&quot;: 1001,
+  &quot;event_time&quot;: 1797843600000,
+  &quot;ingest_time&quot;: 1797843600085
+}</code></pre></li>
+        <li data-ad="Kafka"><h3><span translate="no">Kafka</span></h3><p>The message joins the queue. Its key is the pair name, so messages of one pair keep their order.</p><pre translate="no"><code>topic: market.trades.live
+key:   BTCUSDT</code></pre></li>
+        <li data-ad="PostgreSQL"><h3><span translate="no">PostgreSQL</span></h3><p>The Consumer writes it as one table row and puts the latest price in Redis. The same pair and trade number cannot be written twice.</p><pre translate="no"><code>stock_ticks
+symbol   | trade_id | price    | quantity
+BTCUSDT  | 1001     | 100000.0 | 0.002</code></pre></li>
+        <li data-ad="Airflow"><h3><span translate="no">Airflow</span></h3><p>All trades of that minute become one candle: first, highest, lowest and last price, total quantity and number of trades.</p><pre translate="no"><code>candles_1m
+bucket 12:00 | open 100000.0 | high 100020.0
+low 99990.0  | close 100010.0 | trades 420</code></pre></li>
+        <li data-ad="Grafana"><h3><span translate="no">Grafana</span></h3><p>The dashboard reads the database and turns the candles into charts. The charts on this site are drawn from a summary of the same candle table.</p><pre translate="no"><code>SELECT bucket, open, high, low, close
+FROM candles_1m
+WHERE symbol = 'BTCUSDT'</code></pre></li>
+      </ol>
+      <ol class="yol-liste" id="hatali-mesaj">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>In this example the price arrives as zero. A real trade cannot have a zero price.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;0&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>The check requires a price above zero. The message fails the rule and leaves the main path.</p><pre translate="no"><code>price > 0  →  ValidationError</code></pre></li>
+        <li data-ad="DLQ"><h3><span translate="no">DLQ</span></h3><p>The message is not deleted. Its original form and the reason are kept together, so it can be examined later.</p><pre translate="no"><code>topic: market.trades.dlq
+{
+  &quot;raw_payload&quot;: &quot;{ ...&quot;p&quot;: &quot;0&quot;... }&quot;,
+  &quot;error_reason&quot;: &quot;ValidationError&quot;,
+  &quot;error_detail&quot;: &quot;...&quot;,
+  &quot;failed_at&quot;: &quot;2026-12-21T09:00:00+00:00&quot;
+}</code></pre></li>
+        <li data-ad="Prometheus"><h3><span translate="no">Prometheus</span></h3><p>Rejected messages are counted. More than 100 in 10 minutes triggers an alert email. Other messages keep flowing.</p><pre translate="no"><code>market_dlq_total{reason=&quot;ValidationError&quot;} 1</code></pre></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
 <section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="boz-b">Stop a service and see what happens</h2>
+    <h2 id="boz-b">What happens if a service stops?</h2>
     <p>A trade passes five stops before it is saved. Press a stop to switch it off and watch what happens to the messages. Then switch it back on.</p>
     <div class="sahne" id="sahne">
       <svg class="raylar" id="raylar" aria-hidden="true"></svg>
@@ -158,105 +224,65 @@
   </div>
 </section>
 
-<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
-  <div class="kap">
-    <h2 id="dedektif-b">A real outage: why did the data stop?</h2>
-    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the cause.</p>
-    <div class="ipuclari">
-      <details><summary>Clue 1: the program’s log</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>The other side is not speaking TLS, the secure protocol.</p></details>
-      <details><summary>Clue 2: Binance’s address</summary><p>The lookup returned valid addresses. The address book (DNS) does not look like the problem.</p></details>
-      <details><summary>Clue 3: another website</summary><p>Google opens from the same server. The internet works.</p></details>
-      <details><summary>Clue 4: an unencrypted request to Binance</summary><p>The reply did not come from Binance. The request was redirected to the internet provider’s warning page.</p></details>
-    </div>
-    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">What do you think the cause was?</h3>
-      <button type="button" class="dugme ikinci" data-ipucu="It was not the code. No update had gone in either: the script saw the error in its pre-check and stopped without changing anything.">A bug in the code</button>
-      <button type="button" class="dugme ikinci" data-ipucu="It was not Binance. Look at clue 4: the reply is not coming from Binance.">Binance itself</button>
-      <button type="button" class="dugme ikinci" data-dogru>The network the server is on</button>
-    </div>
-    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
-    <details class="yanit" id="yanit"><summary>What really happened</summary>
-      <p>The server had been shut down and started on another network. A content filter there was blocking Binance. Nothing was wrong with the code or the server.</p>
-      <p>The fix was to return to a network without the filter; the program reconnects by itself. Trades made during the outage could not be recovered. The lesson: for a connection error, check the network path first.</p>
-    </details>
-  </div>
-</section>
-
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
-  <h2 id="kararlar-b">Design decisions and what they cost</h2>
+  <h2 id="kararlar-b">The rules working in the background</h2>
   <details class="acilir">
     <summary>Write first, confirm later</summary>
     <dl>
-      <div><dt>Problem</dt><dd>If the Consumer stops mid-write, messages already marked as read are lost.</dd></div>
-      <div><dt>Choice</dt><dd>Kafka gets the confirmation only after PostgreSQL and Redis are written.</dd></div>
-      <div><dt>Cost</dt><dd>The same message can arrive again. The database checks the trade number and rejects the second copy.</dd></div>
+      <div><dt>How it works</dt><dd>Kafka gets the confirmation only after PostgreSQL and Redis are written.</dd></div>
+      <div><dt>Why</dt><dd>If the Consumer stops mid-write, messages already marked as read are lost.</dd></div>
+      <div><dt>In return</dt><dd>The same message can arrive again. The database checks the trade number and rejects the second copy.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Isolate the bad row</summary>
     <dl>
-      <div><dt>Problem</dt><dd>One bad row in a batch gets the valid rows rejected too.</dd></div>
-      <div><dt>Choice</dt><dd>A rejected batch is split in half until the bad row is found and sent to the DLQ.</dd></div>
-      <div><dt>Cost</dt><dd>A batch with a bad row takes several attempts against the database.</dd></div>
+      <div><dt>How it works</dt><dd>A rejected batch is split in half until the bad row is found and sent to the DLQ.</dd></div>
+      <div><dt>Why</dt><dd>One bad row in a batch gets the valid rows rejected too.</dd></div>
+      <div><dt>In return</dt><dd>A batch with a bad row takes several attempts against the database.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>The server pulls each release</summary>
     <dl>
-      <div><dt>Problem</dt><dd>The server cannot be reached from the internet, and storing its credentials on GitHub would be a risk.</dd></div>
-      <div><dt>Choice</dt><dd>GitHub Actions tests, scans and publishes the images. The server downloads them itself.</dd></div>
-      <div><dt>Cost</dt><dd>Publishing is not enough: someone has to run the update script on the server.</dd></div>
+      <div><dt>How it works</dt><dd>GitHub Actions tests, scans and publishes the images. The server downloads them itself.</dd></div>
+      <div><dt>Why</dt><dd>The server cannot be reached from the internet, and storing its credentials on GitHub would be a risk.</dd></div>
+      <div><dt>In return</dt><dd>Publishing is not enough: someone has to run the update script on the server.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Roll back a bad release automatically</summary>
     <dl>
-      <div><dt>Problem</dt><dd>A new release can start up and still break the data flow.</dd></div>
-      <div><dt>Choice</dt><dd>The script checks the system after switching. If that fails, code, settings and images go back together.</dd></div>
-      <div><dt>Cost</dt><dd>Every update waits about 3&nbsp;minutes. The script stops when the image of a service that holds data, such as PostgreSQL, changes; that step is manual.</dd></div>
+      <div><dt>How it works</dt><dd>The script checks the system after switching. If that fails, code, settings and images go back together.</dd></div>
+      <div><dt>Why</dt><dd>A new release can start up and still break the data flow.</dd></div>
+      <div><dt>In return</dt><dd>Every update waits about 3&nbsp;minutes. The script stops when the image of a service that holds data, such as PostgreSQL, changes; that step is manual.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Back up by age, not by the clock</summary>
     <dl>
-      <div><dt>Problem</dt><dd>The server is shut down daily, so a backup at a fixed time might never run.</dd></div>
-      <div><dt>Choice</dt><dd>A job checks every 10&nbsp;minutes and takes a backup if the last one is over 20&nbsp;hours old.</dd></div>
-      <div><dt>Cost</dt><dd>The time of the backup is not known in advance.</dd></div>
+      <div><dt>How it works</dt><dd>A job checks every 10&nbsp;minutes and takes a backup if the last one is over 20&nbsp;hours old.</dd></div>
+      <div><dt>Why</dt><dd>The server is shut down daily, so a fixed backup time could fall while it is off.</dd></div>
+      <div><dt>In return</dt><dd>The time of the backup is not known in advance.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Only the access each service needs</summary>
     <dl>
-      <div><dt>Problem</dt><dd>With a full-access connection, a dashboard mistake could damage the data.</dd></div>
-      <div><dt>Choice</dt><dd>Grafana can only read the database. The Consumer and Airflow own only their own tables.</dd></div>
-      <div><dt>Cost</dt><dd>Extra roles and passwords to manage. Upgrading from older versions needed a one-time manual step.</dd></div>
+      <div><dt>How it works</dt><dd>Grafana can only read the database. The Consumer and Airflow own only their own tables.</dd></div>
+      <div><dt>Why</dt><dd>With a full-access connection, a dashboard mistake could damage the data.</dd></div>
+      <div><dt>In return</dt><dd>Extra roles and passwords to manage.</dd></div>
     </dl>
   </details>
   </div>
 </section>
-<section class="denemeler kap" id="denemeler" aria-labelledby="deneme-b">
-  <h2 id="deneme-b">Breaking the system on purpose</h2>
-  <p>These tests ran on <strong>a separate copy fed with simulated data</strong>, not on the real server.</p>
-  <div class="tablo" tabindex="0" role="region" aria-labelledby="deneme-b"><table>
-    <thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead>
-    <tbody>
-      <tr><td>Redis stopped for 6&nbsp;seconds, then PostgreSQL restarted</td><td>No loss, no duplicates</td></tr>
-      <tr class="kayip"><td>Kafka frozen for 45&nbsp;seconds</td><td>314&nbsp;messages lost, alert fired</td></tr>
-      <tr><td>Three backups started at once</td><td>Ran one after another, no errors</td></tr>
-      <tr><td>Database restored from a backup</td><td>Later trades were read again from Kafka, no gaps</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
 <section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
-  <h2 id="sinirlar-b">Known limits</h2>
+  <h2 id="sinirlar-b">What the system does not cover</h2>
   <ul>
     <li>Everything is on one server. If it stops, the whole system stops.</li>
     <li>Trades made while the server is off are not recovered.</li>
-    <li>If Kafka is down for more than 30&nbsp;seconds, waiting messages are lost and an alert reports it.</li>
     <li>Backups stay on the same server and must be copied elsewhere by hand.</li>
-    <li>The Airflow 2.x image has known library vulnerabilities, to be fixed by moving to Airflow 3.</li>
   </ul>
 </section>
 
@@ -271,7 +297,6 @@
   <h2 id="belge-b">Full documentation</h2>
   <ul class="belgeler">
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/tasarim.md">Design decisions (Turkish)</a></li>
-    <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Incidents and failure tests (Turkish)</a></li>
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/isletim.md">Operations guide (Turkish)</a></li>
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/yayinlama.md">Releases (Turkish)</a></li>
   </ul>

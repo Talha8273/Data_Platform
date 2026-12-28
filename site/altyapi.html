@@ -7,14 +7,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Altyapı: Data Platform</title>
-<meta name="description" content="Data Platform’un mimarisi, tasarım kararları, kesinti denemeleri ve bilinen sınırları.">
+<meta name="description" content="Data Platform’un nasıl çalıştığı: tıklanabilir şema, bir işlemin yolculuğu ve sistemin kuralları.">
 <link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/stil.css">
 <script type="module" src="./js/harita.js"></script>
 <script type="module" src="./js/benzetim.js"></script>
-<script type="module" src="./js/dedektif.js"></script>
+<script type="module" src="./js/yolculuk.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
@@ -22,11 +22,10 @@
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Bölümler">
     <a href="#harita">Mimari</a>
-    <a href="#boz">Benzetim</a>
-    <a href="#dedektif">Arıza</a>
-    <a href="#kararlar">Kararlar</a>
-    <a href="#denemeler">Denemeler</a>
-    <a href="#sinirlar">Sınırlar</a>
+    <a href="#yolculuk">Bir işlem</a>
+    <a href="#boz">Dayanıklılık</a>
+    <a href="#kararlar">Kurallar</a>
+    <a href="#sinirlar">Kapsam</a>
     <a href="./">Piyasa</a>
   </nav>
   <a class="dil" href="en/infrastructure.html" hreflang="en" lang="en">English</a>
@@ -35,12 +34,12 @@
 <main id="icerik">
 <section class="giris kap acilis" aria-labelledby="baslik">
   <h1 id="baslik">Sistemin altyapısı</h1>
-  <p>Bütün servisler tek sunucuda, Docker Compose ile çalışır. Şemada gez, bir servisi durdur, gerçek bir arızayı çöz.</p>
+  <p>Bütün servisler tek sunucuda, Docker Compose ile çalışır. Bu sayfa verinin Binance’ten grafiğe nasıl geldiğini gösterir.</p>
 </section>
 <section class="mimari" id="harita" aria-labelledby="harita-b">
   <div class="kap">
     <div class="bolum-ust">
-      <h2 id="harita-b">Bir işlemin yolculuğu</h2>
+      <h2 id="harita-b">Sistemin şeması</h2>
       <button type="button" class="dugme ikinci" id="oynat" data-durdur="Animasyonu durdur" data-baslat="Animasyonu başlat" hidden>Animasyonu başlat</button>
     </div>
     <p>Şemada bir kutuya veya yol adına bas; ne yaptığını ve durursa ne olacağını gör.</p>
@@ -93,14 +92,14 @@
       <details id="kafka" name="parca"><summary><span translate="no">Kafka</span></summary><p class="gorev">Mesajları sırada bekletir. Böylece okuyan ve yazan taraf birbirini beklemez.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Aslında Kafka ile uyumlu Redpanda çalışır. Mesajlar en çok 1 gün veya bölüm başına 256 MB tutulur.</dd></div><div><dt>Durursa</dt><dd>Ingestor mesajları 30 saniye elinde tutar, sonra kayıp başlar ve alarm gelir.</dd></div></dl></details>
       <details id="consumer" name="parca"><summary><span translate="no">Consumer</span></summary><p class="gorev">Mesajları Kafka’dan toplu alır, PostgreSQL ve Redis’e yazar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Kafka’ya “okudum” onayını ancak yazım bitince verir.</dd></div><div><dt>Durursa</dt><dd>Mesajlar Kafka’da en çok 1 gün bekler. Açılınca kaldığı yerden devam eder.</dd></div></dl></details>
       <details id="postgresql" name="parca"><summary><span translate="no">PostgreSQL</span></summary><p class="gorev">İşlemlerin ve mumların kalıcı kaydını tutar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Ham işlemler 7 gün saklanır. Benzersiz indeks, aynı işlemin iki kez yazılmasını önler.</dd></div><div><dt>Durursa</dt><dd>Consumer onay vermez, mesajlar Kafka’da bekler. 15 dakika sonra alarm gelir.</dd></div></dl></details>
-      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Her çiftin son fiyatını bellekte tutar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bellek sınırı 64 MB’tır.</dd></div><div><dt>Durursa</dt><dd>Mesajlar Kafka’da bekler. Sahte veriyle yapılan denemede 6 saniye durduruldu, kayıp olmadı.</dd></div></dl></details>
+      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Her çiftin son fiyatını bellekte tutar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bellek sınırı 64 MB’tır.</dd></div><div><dt>Durursa</dt><dd>Mesajlar Kafka’da bekler, Redis açılınca yazılır.</dd></div></dl></details>
       <details id="airflow" name="parca"><summary><span translate="no">Airflow</span></summary><p class="gorev">5 dakikada bir, işlemlerden 1 dakikalık mumları üretir. Süresi dolan ham veriyi siler.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Her çift kendi son mumundan 15 dakika geriden yeniden hesaplanır; geciken veri de mumlara girer.</dd></div><div><dt>Durursa</dt><dd>Yeni mum üretilmez. Açılınca son 6 günün eksik mumlarını tamamlar.</dd></div></dl></details>
       <details id="hatali" name="parca"><summary>Hatalı mesaj yolu</summary><p class="gorev">Doğrulamadan geçmeyen mesajlar ana yoldan ayrılır.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Hem Ingestor hem Consumer denetler. Veritabanının reddettiği satır da buraya gelir.</dd></div><div><dt>Durursa</dt><dd>Consumer hatalı mesajı DLQ’ya teslim edemezse onay vermez; yeniden başlar ve tekrar okur.</dd></div></dl></details>
       <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">Hatalı mesajların ayrıldığı Kafka kuyruğu.</p><dl><div><dt>Bilmekte fayda var</dt><dd>10 dakikada 100’den fazla hatalı mesaj gelirse alarm etkinleşir.</dd></div><div><dt>Durursa</dt><dd>Kafka’nın içindedir; Kafka durursa o da durur.</dd></div></dl></details>
       <details id="olcumler" name="parca"><summary>Ölçüm yolu</summary><p class="gorev">Servisler kaç mesaj işlediğini ve ne kadar geciktiğini sayı olarak sunar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bu ölçümler internete çıkışı olmayan ayrı bir ağdan okunur.</dd></div><div><dt>Durursa</dt><dd>Bir servisin ölçümü 2 dakika okunamazsa alarm etkinleşir.</dd></div></dl></details>
       <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Servislerin ölçümlerini toplar ve alarm kurallarını denetler.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Oturum açma özelliği yoktur, bu yüzden portu yalnızca yerel adreste açıktır.</dd></div><div><dt>Durursa</dt><dd>Veri kaydı sürer ama alarm kuralları denetlenmez.</dd></div></dl></details>
       <details id="alertmanager" name="parca"><summary><span translate="no">Alertmanager</span></summary><p class="gorev">Etkinleşen alarmları e-postayla iletir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Aynı sunucuda çalıştığı için sunucu kapalıyken bildirim gönderemez.</dd></div><div><dt>Durursa</dt><dd>Veri kaydı sürer ama e-posta gelmez.</dd></div></dl></details>
-      <details id="eposta" name="parca"><summary>E-posta</summary><p class="gorev">Alarmın son durağı. Sorunu panoya bakmadan öğrenmeyi sağlar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>25 Aralık arızasında iki alarm etkinleşti; olay bu sayfanın aşağısında.</dd></div><div><dt>Durursa</dt><dd>Alarm kuralları çalışmaya devam eder ama haber ulaşmaz.</dd></div></dl></details>
+      <details id="eposta" name="parca"><summary>E-posta</summary><p class="gorev">Alarmın son durağı. Sorunu panoya bakmadan öğrenmeyi sağlar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Süren bir alarm 4 saatte bir yeniden hatırlatılır.</dd></div><div><dt>Durursa</dt><dd>Alarm kuralları çalışmaya devam eder ama haber ulaşmaz.</dd></div></dl></details>
       <details id="grafana" name="parca"><summary><span translate="no">Grafana</span></summary><p class="gorev">Piyasa ve sistem sağlığı için iki hazır pano gösterir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Veritabanına yalnızca okuma yetkisiyle bağlanır; panodaki bir hata veriyi değiştiremez.</dd></div><div><dt>Durursa</dt><dd>Panolar açılmaz, veri kaydı sürer.</dd></div></dl></details>
     </div>
     <div class="kumanda" id="gezinti" hidden>
@@ -110,9 +109,76 @@
   </div>
 </section>
 
+<section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
+  <div class="kap">
+    <h2 id="yolculuk-b">Tek bir işlemi takip et</h2>
+    <p>Aynı bilgi her durakta biçim değiştirir. Mesajı seç, adımlara bas. Değerler örnektir.</p>
+    <fieldset class="secim-satir" id="mesaj-turu" hidden>
+      <legend>Mesaj</legend>
+      <label><input type="radio" name="mesaj" value="gecerli" autocomplete="off" checked><span>Geçerli</span></label>
+      <label><input type="radio" name="mesaj" value="hatali-mesaj" autocomplete="off"><span>Hatalı</span></label>
+    </fieldset>
+    <div class="adimlar" id="adimlar" role="group" aria-label="Adımlar" hidden></div>
+    <div id="yol-kutu">
+      <ol class="yol-liste" id="gecerli">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>Bir alım satım olur ve Binance onu kısa adlarla yollar: s çift, t işlem numarası, p fiyat, q miktar, T zaman.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;100000.00&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>Mesaj denetlenir. Adlar okunur hâle gelir, yazıyla gelen fiyat sayıya çevrilir ve alınma zamanı eklenir.</p><pre translate="no"><code>{
+  &quot;symbol&quot;: &quot;BTCUSDT&quot;,
+  &quot;price&quot;: 100000.0,
+  &quot;quantity&quot;: 0.002,
+  &quot;trade_id&quot;: 1001,
+  &quot;event_time&quot;: 1797843600000,
+  &quot;ingest_time&quot;: 1797843600085
+}</code></pre></li>
+        <li data-ad="Kafka"><h3><span translate="no">Kafka</span></h3><p>Mesaj sıraya girer. Anahtarı çift adı olduğu için aynı çiftin mesajları sırasını korur.</p><pre translate="no"><code>topic: market.trades.live
+key:   BTCUSDT</code></pre></li>
+        <li data-ad="PostgreSQL"><h3><span translate="no">PostgreSQL</span></h3><p>Consumer mesajı tabloya bir satır olarak yazar, son fiyatı da Redis’e koyar. Aynı çift ve işlem numarası ikinci kez yazılamaz.</p><pre translate="no"><code>stock_ticks
+symbol   | trade_id | price    | quantity
+BTCUSDT  | 1001     | 100000.0 | 0.002</code></pre></li>
+        <li data-ad="Airflow"><h3><span translate="no">Airflow</span></h3><p>O dakikadaki bütün işlemler tek bir muma özetlenir: ilk, en yüksek, en düşük ve son fiyat, toplam miktar, işlem sayısı.</p><pre translate="no"><code>candles_1m
+bucket 12:00 | open 100000.0 | high 100020.0
+low 99990.0  | close 100010.0 | trades 420</code></pre></li>
+        <li data-ad="Grafana"><h3><span translate="no">Grafana</span></h3><p>Pano veritabanını okur ve mumları grafiğe çevirir. Bu sitedeki grafikler de aynı mum tablosunun özetinden çizilir.</p><pre translate="no"><code>SELECT bucket, open, high, low, close
+FROM candles_1m
+WHERE symbol = 'BTCUSDT'</code></pre></li>
+      </ol>
+      <ol class="yol-liste" id="hatali-mesaj">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>Bu örnekte fiyat sıfır geliyor. Gerçek bir işlemde fiyat sıfır olamaz.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;0&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>Denetim, fiyatın sıfırdan büyük olmasını ister. Mesaj kuralı geçemez ve ana yoldan ayrılır.</p><pre translate="no"><code>price > 0  →  ValidationError</code></pre></li>
+        <li data-ad="DLQ"><h3><span translate="no">DLQ</span></h3><p>Mesaj silinmez. İlk hâli ve neden reddedildiği birlikte saklanır; sonradan incelenebilir.</p><pre translate="no"><code>topic: market.trades.dlq
+{
+  &quot;raw_payload&quot;: &quot;{ ...&quot;p&quot;: &quot;0&quot;... }&quot;,
+  &quot;error_reason&quot;: &quot;ValidationError&quot;,
+  &quot;error_detail&quot;: &quot;...&quot;,
+  &quot;failed_at&quot;: &quot;2026-12-21T09:00:00+00:00&quot;
+}</code></pre></li>
+        <li data-ad="Prometheus"><h3><span translate="no">Prometheus</span></h3><p>Ayrılan mesajlar sayılır. 10 dakikada 100’ü geçerse alarm e-postası gider. Diğer mesajların yolu kesilmez.</p><pre translate="no"><code>market_dlq_total{reason=&quot;ValidationError&quot;} 1</code></pre></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
 <section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="boz-b">Bir servisi durdur, sonucunu gör</h2>
+    <h2 id="boz-b">Bir servis durursa ne olur?</h2>
     <p>Bir işlem, kaydedilene kadar beş duraktan geçer. Bir durağa basıp kapat, mesajlara ne olduğunu izle. Sonra yeniden aç.</p>
     <div class="sahne" id="sahne">
       <svg class="raylar" id="raylar" aria-hidden="true"></svg>
@@ -158,105 +224,65 @@
   </div>
 </section>
 
-<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
-  <div class="kap">
-    <h2 id="dedektif-b">Gerçek arıza: veri neden durdu?</h2>
-    <p>25 Aralık 2026, saat 16:40 dolayı. Yeni işlem gelmiyor. İki alarm etkinleşti: Binance bağlantısı kopuk ve veritabanına veri yazılmıyor. İpuçlarını aç, nedeni bul.</p>
-    <div class="ipuclari">
-      <details><summary>1. ipucu: programın günlüğü</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>Karşı taraf güvenli bağlantı dilini (TLS) konuşmuyor.</p></details>
-      <details><summary>2. ipucu: Binance’in adresi</summary><p>Adres sorgusu geçerli adresler döndürdü. Adres defterinde (DNS) sorun görünmüyor.</p></details>
-      <details><summary>3. ipucu: başka bir site</summary><p>Aynı sunucudan Google açılıyor. İnternet çalışıyor.</p></details>
-      <details><summary>4. ipucu: Binance’e şifresiz istek</summary><p>Yanıt Binance’ten gelmedi. İstek, internet sağlayıcısının uyarı sayfasına yönlendi.</p></details>
-    </div>
-    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">Sence neden neydi?</h3>
-      <button type="button" class="dugme ikinci" data-ipucu="Kod değildi. Güncelleme de yapılmamıştı: betik, ön kontrolde hatayı görüp hiçbir şeyi değiştirmeden durdu.">Koddaki bir hata</button>
-      <button type="button" class="dugme ikinci" data-ipucu="Binance değildi. 4. ipucuna bak: yanıt Binance’ten gelmiyor.">Binance’in kendisi</button>
-      <button type="button" class="dugme ikinci" data-dogru>Sunucunun bağlı olduğu ağ</button>
-    </div>
-    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
-    <details class="yanit" id="yanit"><summary>Olayın aslı</summary>
-      <p>Sunucu kapatılıp başka bir ağda açılmıştı. O ağdaki içerik filtresi Binance’i engelliyordu. Kodda ve sunucuda hata yoktu.</p>
-      <p>Çözüm, filtresiz ağa dönmekti; program kendisi yeniden bağlanıyor. Kesinti sırasındaki işlemler geri getirilemedi. Çıkarılan ders: bağlantı hatasında önce ağ yoluna bak.</p>
-    </details>
-  </div>
-</section>
-
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
-  <h2 id="kararlar-b">Tasarım kararları ve bedelleri</h2>
+  <h2 id="kararlar-b">Arka planda işleyen kurallar</h2>
   <details class="acilir">
     <summary>Önce yaz, sonra onayla</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Consumer yazım sırasında durursa, okunmuş sayılan mesajlar kaybolur.</dd></div>
-      <div><dt>Seçim</dt><dd>Kafka’ya onay, PostgreSQL ve Redis yazımı bitince verilir.</dd></div>
-      <div><dt>Bedel</dt><dd>Aynı mesaj yeniden gelebilir. Veritabanı, işlem numarasına bakıp ikinci kaydı engeller.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>Kafka’ya onay, PostgreSQL ve Redis yazımı bitince verilir.</dd></div>
+      <div><dt>Neden</dt><dd>Consumer yazım sırasında durursa, okunmuş sayılan mesajlar kaybolur.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Aynı mesaj yeniden gelebilir. Veritabanı, işlem numarasına bakıp ikinci kaydı engeller.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Bozuk satırı ayıkla</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Toplu kayıtta tek bir bozuk satır, geçerli satırların da reddedilmesine yol açar.</dd></div>
-      <div><dt>Seçim</dt><dd>Reddedilen grup, bozuk satır bulunana kadar ikiye bölünür. Bozuk satır DLQ’ya gider.</dd></div>
-      <div><dt>Bedel</dt><dd>Bozuk satır içeren grup için veritabanına birden çok deneme yapılır.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>Reddedilen grup, bozuk satır bulunana kadar ikiye bölünür. Bozuk satır DLQ’ya gider.</dd></div>
+      <div><dt>Neden</dt><dd>Toplu kayıtta tek bir bozuk satır, geçerli satırların da reddedilmesine yol açar.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Bozuk satır içeren grup için veritabanına birden çok deneme yapılır.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Yeni sürümü sunucu çeker</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Sunucuya internetten erişilemez; erişim bilgisini GitHub’a koymak da risk olur.</dd></div>
-      <div><dt>Seçim</dt><dd>GitHub Actions imajları test eder, tarar ve yayınlar. Sunucu bunları kendisi indirir.</dd></div>
-      <div><dt>Bedel</dt><dd>Yayınlamak yetmez; sunucuda güncelleme betiğini elle çalıştırmak gerekir.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>GitHub Actions imajları test eder, tarar ve yayınlar. Sunucu bunları kendisi indirir.</dd></div>
+      <div><dt>Neden</dt><dd>Sunucuya internetten erişilemez; erişim bilgisini GitHub’a koymak da risk olur.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Yayınlamak yetmez; sunucuda güncelleme betiğini elle çalıştırmak gerekir.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Hatalı sürümden kendiliğinden dön</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Yeni sürüm açılabilir ama veri akışını bozabilir.</dd></div>
-      <div><dt>Seçim</dt><dd>Betik geçişten sonra sistemi denetler. Sonuç hatalıysa kodu, ayarları ve imajları birlikte geri alır.</dd></div>
-      <div><dt>Bedel</dt><dd>Her güncellemede yaklaşık 3&nbsp;dakika beklenir. PostgreSQL gibi veri tutan servislerin imaj değişiminde betik durur; geçiş elle yapılır.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>Betik geçişten sonra sistemi denetler. Sonuç hatalıysa kodu, ayarları ve imajları birlikte geri alır.</dd></div>
+      <div><dt>Neden</dt><dd>Yeni sürüm açılabilir ama veri akışını bozabilir.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Her güncellemede yaklaşık 3&nbsp;dakika beklenir. PostgreSQL gibi veri tutan servislerin imaj değişiminde betik durur; geçiş elle yapılır.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Yedeği saate değil, yaşa bağla</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Sunucu her gün kapatılıyor; sabit saatteki yedek hiç çalışmayabiliyordu.</dd></div>
-      <div><dt>Seçim</dt><dd>10&nbsp;dakikada bir bakılır; son yedek 20&nbsp;saatten eskiyse yenisi alınır.</dd></div>
-      <div><dt>Bedel</dt><dd>Yedeğin alınacağı saat önceden belli değildir.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>10&nbsp;dakikada bir bakılır; son yedek 20&nbsp;saatten eskiyse yenisi alınır.</dd></div>
+      <div><dt>Neden</dt><dd>Sunucu her gün kapatılır; sabit saatteki bir yedek kapalı olduğu ana denk gelebilir.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Yedeğin alınacağı saat önceden belli değildir.</dd></div>
     </dl>
   </details>
   <details class="acilir">
     <summary>Her servise yalnızca gereken yetki</summary>
     <dl>
-      <div><dt>Sorun</dt><dd>Panodaki bir hata, tam yetkili bir bağlantıyla veriyi bozabilir.</dd></div>
-      <div><dt>Seçim</dt><dd>Grafana veritabanını yalnızca okuyabilir. Consumer ve Airflow yalnızca kendi tablolarının sahibidir.</dd></div>
-      <div><dt>Bedel</dt><dd>Yönetilecek ek rol ve parola. Eski sürümlerden geçiş bir kez elle adım gerektirdi.</dd></div>
+      <div><dt>Nasıl çalışır</dt><dd>Grafana veritabanını yalnızca okuyabilir. Consumer ve Airflow yalnızca kendi tablolarının sahibidir.</dd></div>
+      <div><dt>Neden</dt><dd>Panodaki bir hata, tam yetkili bir bağlantıyla veriyi bozabilir.</dd></div>
+      <div><dt>Karşılığında</dt><dd>Yönetilecek ek rol ve parola.</dd></div>
     </dl>
   </details>
   </div>
 </section>
-<section class="denemeler kap" id="denemeler" aria-labelledby="deneme-b">
-  <h2 id="deneme-b">Bilerek bozulan sistem</h2>
-  <p>Bu denemeler gerçek sunucuda değil, <strong>sahte veri akışıyla çalışan ayrı bir kopyada</strong> yapıldı.</p>
-  <div class="tablo" tabindex="0" role="region" aria-labelledby="deneme-b"><table>
-    <thead><tr><th scope="col">Deneme</th><th scope="col">Sonuç</th></tr></thead>
-    <tbody>
-      <tr><td>Redis 6&nbsp;saniye durduruldu, ardından PostgreSQL yeniden başlatıldı</td><td>Kayıp ve tekrar yok</td></tr>
-      <tr class="kayip"><td>Kafka 45&nbsp;saniye donduruldu</td><td>314&nbsp;mesaj kayboldu, alarm etkinleşti</td></tr>
-      <tr><td>Üç yedek aynı anda başlatıldı</td><td>Sırayla çalıştı, hata yok</td></tr>
-      <tr><td>Veritabanı yedekten geri yüklendi</td><td>Sonraki işlemler Kafka’dan yeniden okundu, boşluk yok</td></tr>
-    </tbody>
-  </table></div>
-</section>
-
 <section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
-  <h2 id="sinirlar-b">Bilinen sınırlar</h2>
+  <h2 id="sinirlar-b">Sistemin kapsamı</h2>
   <ul>
     <li>Her şey tek sunucuda. Sunucu durursa sistemin tamamı durur.</li>
     <li>Sunucu kapalıyken yapılan işlemler sonradan alınmaz.</li>
-    <li>Kafka 30&nbsp;saniyeden uzun durursa bekleyen mesajlar kaybolur; alarm bunu bildirir.</li>
     <li>Yedekler aynı sunucuda durur; başka bir makineye elle kopyalanmalıdır.</li>
-    <li>Airflow’un 2.x imajında bilinen kütüphane açıkları var; Airflow 3’e geçişle giderilecek.</li>
   </ul>
 </section>
 
@@ -271,7 +297,6 @@
   <h2 id="belge-b">Belgelerin tamamı</h2>
   <ul class="belgeler">
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/tasarim.md">Tasarım kararları</a></li>
-    <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Olaylar ve kesinti denemeleri</a></li>
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/isletim.md">İşletim kılavuzu</a></li>
     <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/yayinlama.md">Yayınlama</a></li>
   </ul>

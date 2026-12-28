@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: a recording of the crypto market</title>
-<meta name="description" content="A data platform that records Binance trades. Play the recording, explore the charts, guess the busiest hour.">
+<meta name="description" content="A data platform that records Binance trades. Play the recording, explore price, change, volatility and activity charts.">
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,8 +19,9 @@
 <header class="ust kap">
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Sections">
-    <a href="#tahmin">Guess</a>
+    <a href="#kayit">Recording</a>
     <a href="#veri">Prices</a>
+    <a href="#yogunluk">Busy hours</a>
     <a href="infrastructure.html">Infrastructure</a>
   </nav>
   <a class="dil" href="../" hreflang="tr" lang="tr">Türkçe</a>
@@ -60,25 +61,6 @@
   </div>
 </section>
 
-<section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
-  <div class="kap">
-    <h2 id="tahmin-b">Guess the busiest hour <span class="ornek" data-ornek hidden>Sample data</span></h2>
-    <p>Find the hour with the most trades per minute across all four pairs. Hours are in Türkiye time (UTC+3).</p>
-    <form class="tahmin-form" id="tahmin-form">
-      <label for="tahmin-saat">My guess <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
-      <input type="range" id="tahmin-saat" name="tahmin" min="0" max="23" value="12" autocomplete="off">
-      <button type="submit" class="dugme">Check my guess</button>
-      <button type="button" class="dugme ikinci" id="tahmin-goster">Show the answer</button>
-    </form>
-    <p class="tahmin-sonuc" id="tahmin-sonuc" role="status"></p>
-    <figure id="saat-kutu" hidden>
-      <p class="okuma" id="saat-okuma"></p>
-      <div class="cizim" id="saat" data-ad="Activity by hour chart"></div>
-      <figcaption><p>Each dot is that hour on one day. The short line is the median across days, drawn when there are at least 3.</p></figcaption>
-    </figure>
-  </div>
-</section>
-
 <section class="veri" id="veri" aria-labelledby="veri-b">
   <div class="kap">
   <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
@@ -91,22 +73,39 @@
       <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
       <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
+    <fieldset>
+      <legend>Period</legend>
+      <label><input type="radio" name="sure" value="1"><span>1 day</span></label>
+      <label><input type="radio" name="sure" value="7"><span>1 week</span></label>
+      <label><input type="radio" name="sure" value="30"><span>1 month</span></label>
+      <label><input type="radio" name="sure" value="90"><span>3 months</span></label>
+      <label><input type="radio" name="sure" value="tumu" checked><span>All</span></label>
+    </fieldset>
     <div class="gun-sec">
-      <label for="gun">Day</label>
-      <select id="gun" name="gun" autocomplete="off"><option value="">All days</option></select>
+      <label for="gun">Pick one day</label>
+      <select id="gun" name="gun" autocomplete="off"><option value="">None</option></select>
     </div>
   </form>
+  <div class="degisim" id="degisim" role="group" aria-label="Change of the selected pair"></div>
   <figure>
     <h3>Price</h3>
+    <fieldset class="secim-satir">
+      <legend>Chart type</legend>
+      <label><input type="radio" name="grafik" value="mum" form="secim" checked><span>Candles</span></label>
+      <label><input type="radio" name="grafik" value="cizgi" form="secim"><span>Line</span></label>
+      <label><input type="radio" name="grafik" value="alan" form="secim"><span>Area</span></label>
+      <label><input type="radio" name="grafik" value="degisim" form="secim"><span>Percent change</span></label>
+      <label><input type="radio" name="grafik" value="islem" form="secim"><span>Trading activity</span></label>
+    </fieldset>
     <p class="okuma" id="mum-okuma"></p>
-    <div class="cizim" id="mum" data-ad="Candlestick chart"></div>
-    <figcaption><p>The box spans open and close, the thin line spans low and high. A hollow box means the price rose, a filled one means it fell.</p></figcaption>
+    <div class="cizim" id="mum" data-ad="Price chart"></div>
+    <figcaption><p id="mum-aciklama"></p></figcaption>
   </figure>
   <figure>
     <h3>Volatility</h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
-    <figcaption><p>How much did the price typically move from one minute to the next? Each dot is one hour. Hours with fewer than 30 measurements are left out.</p></figcaption>
+    <figcaption><p>How much did the price typically move from one minute to the next? Hours with fewer than 30 measurements are left out.</p></figcaption>
   </figure>
   <details class="acilir">
     <summary>Daily table</summary>
@@ -115,9 +114,21 @@
   </div>
 </section>
 
+<section class="yogunluk" id="yogunluk" aria-labelledby="yogunluk-b">
+  <div class="kap">
+    <h2 id="yogunluk-b">The busiest hours of the day <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p id="yogunluk-sonuc" class="sonuc"></p>
+    <figure>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Activity by hour chart"></div>
+      <figcaption><p>The taller the bar, the more trading in that hour. The value is the median across days of trades per minute, all four pairs together. Hatched hours do not have enough data.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
 <section class="merak kap" aria-labelledby="merak-b">
   <h2 id="merak-b">How the system is built</h2>
-  <p>Explore how this data is collected on a clickable diagram, stop a service to see what happens, and find the cause of a real outage.</p>
+  <p>Explore how this data is collected on a clickable diagram, follow a single trade from start to finish, and see what happens if a service stops.</p>
   <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
 </section>
 </main>

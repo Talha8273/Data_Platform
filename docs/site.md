@@ -4,11 +4,11 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, tahmin oyunu ve fiyat grafikleri |
-| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, benzetim, gerçek arıza, kararlar, denemeler, sınırlar |
-| `js/kayit.js` | Oynatıcı, tahmin oyunu ve grafikler |
+| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, değişim kutuları, fiyat, oynaklık ve yoğun saat grafikleri |
+| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, servis durdurma benzetimi, kurallar, kapsam |
+| `js/kayit.js` | Oynatıcı ve grafikler |
 | `js/benzetim.js` | Servis durdurma benzetimi |
-| `js/dedektif.js` | Arıza sorusu |
+| `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
@@ -26,7 +26,7 @@ Site `http://localhost:8765` adresinde açılır. Dosyaya çift tıklamak yetmez
 
 ## Veriyi yenileme
 
-Sorgu yalnızca okur, son 30 günü özetler ve tek bir JSON dosyası üretir. Sunucuda:
+Sorgu yalnızca okur, son 100 günü özetler ve tek bir JSON dosyası üretir. Sunucuda:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/ozet.sql | docker exec -i dp-postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt > ~/piyasa.json
@@ -39,6 +39,9 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 - Veri 15 dakikalık dilimlerde tutulur. Saatler Türkiye saatidir.
 - Dört sembolün hiçbirinde 5 dakikadan uzun süre mum yoksa bu aralık boşluk sayılır. Tek sembolün eksik dakikası boşluk değildir; o dakikada işlem olmamış olabilir.
 - **Oynaklık:** Art arda gelen iki dakikanın kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / adet)` olur. Boşluğun iki yanındaki fiyatlar karşılaştırılmaz; 30'dan az ölçümü olan saat çizilmez.
+- **Değişim kutuları:** Son fiyat 1, 7, 30 ve 90 gün önceki en yakın 15 dakikalık kapanışla karşılaştırılır. En yakın kayıt 12 saatten uzaksa değer yazılmaz. Kayıt yeterince uzun değilse kutu ne kadar dolduğunu gösterir; veri uzadıkça kendiliğinden dolar.
+- **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
+- **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
 
 - **Daireler:** Her çift kendi en yoğun 15 dakikasına göre büyür. Farklı çiftlerin daireleri birbiriyle karşılaştırılmaz.
