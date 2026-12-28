@@ -622,6 +622,7 @@ function secimiKur() {
 }
 
 async function basla() {
+  bul("an").textContent = METIN.yukleniyor;
   try {
     const yanit = await fetch(new URL("../veri/piyasa.json", import.meta.url));
     if (!yanit.ok) throw new Error(yanit.status);
@@ -629,6 +630,7 @@ async function basla() {
   } catch {
     bul("aralik").textContent = METIN.hata;
     bul("uyku").textContent = METIN.hata;
+    bul("an").textContent = "";
     bul("kartlar").hidden = true;
     for (const e of document.querySelectorAll("#kayit button, #kayit input, #veri input, #veri button")) e.disabled = true;
     return;

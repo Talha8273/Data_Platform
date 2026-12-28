@@ -129,7 +129,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 
 .oynatici-ust { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 2rem; }
 .oynatici h2 { font-size: 1.6rem; }
-.saat { font: 600 1.35rem/1.3 var(--baslik); font-variant-numeric: tabular-nums; }
+.saat { min-height: 1.3em; font: 600 1.35rem/1.3 var(--baslik); font-variant-numeric: tabular-nums; }
 .kartlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.25rem; list-style: none; }
 .kartlar li { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 1.1rem; border: 1px solid #d5deea; border-radius: 14px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
 .kartlar[hidden], .kartlar li[hidden] { display: none; }
@@ -140,9 +140,9 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .kartlar button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .kartlar button:focus-visible { outline: none; }
 .kartlar button::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
-.kart-fiyat { margin-top: 0.4rem; font: 600 1.9rem/1.2 var(--baslik); font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
+.kart-fiyat { min-height: 1.2em; margin-top: 0.4rem; font: 600 1.9rem/1.2 var(--baslik); font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
 .kart-fiyat small { color: var(--soluk); font-size: 1rem; }
-.kart-degisim { color: var(--soluk); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.kart-degisim { min-height: 2.8em; color: var(--soluk); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .kart-degisim span { display: block; }
 .kart-degisim strong { white-space: nowrap; transition: color 0.3s; }
 .kartlar [data-yon="artti"] strong { color: var(--artti); }
@@ -150,7 +150,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .kartlar .cizim { height: 84px; margin-block: 0.6rem; background: none; }
 .kartlar .cizim :is(.yonlu, .uc-nokta) { transition: stroke 0.3s, fill 0.3s; }
 .kart-hacim { margin-top: auto; color: var(--soluk); line-height: 1.4; font-variant-numeric: tabular-nums; }
-.kart-hacim b { display: block; color: var(--murekkep); font-weight: 600; }
+.kart-hacim b { display: block; min-height: 1.4em; color: var(--murekkep); font-weight: 600; }
 .uyuyor .kart-fiyat { opacity: 0.55; }
 .uyku { min-height: 1.6em; margin: 0.75rem auto 0; text-align: center; font-weight: 700; color: var(--soluk); }
 
@@ -256,7 +256,7 @@ figcaption, .okuma, .not { color: var(--soluk); }
 .fiyat-alt { min-height: 1.6em; max-width: none; color: var(--soluk); font-variant-numeric: tabular-nums; }
 .fiyat-panel .cizim { margin: 0.5rem -0.5rem 0.75rem; }
 .fiyat-kumanda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.donemler, .turler { display: flex; gap: 0.35rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.donemler, .turler { display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .donemler label, .turler label { position: relative; cursor: pointer; }
 .donemler span { display: grid; justify-items: center; align-content: center; min-width: 4.4rem; min-height: 3.2rem; padding: 0.3rem 0.5rem; border: 1px solid #d5deea; border-radius: 10px; line-height: 1.25; }
 .donemler b { font-weight: 700; }
@@ -385,14 +385,14 @@ thead th { border-bottom-width: 2px; }
 .raylar path { fill: none; stroke: #c3d2e6; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .mesaj { fill: var(--akis); }
 .mesaj.dusen { fill: var(--hata); }
-.istasyonlar { position: relative; display: grid; gap: 1.5rem; list-style: none; }
+.istasyonlar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; list-style: none; }
 .istasyonlar li { position: relative; min-height: 6.5rem; padding-left: 5.75rem; }
 .istasyonlar button { display: block; padding: 0; border: 0; background: none; color: inherit; font: 600 1.3rem/1.3 var(--baslik); text-align: left; cursor: pointer; }
 .istasyonlar button::before { content: ""; position: absolute; left: 0; top: 0; width: 4.5rem; height: 4.5rem; }
 .sembol { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border: 3px solid var(--akis); border-radius: 50%; background: #fff; transition: background-color 0.2s, border-color 0.2s; }
 .sembol::before { content: ""; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--akis); }
 button:hover .sembol { background: var(--acik); }
-button:focus-visible { outline: none; }
+.istasyonlar button:focus-visible { outline: none; }
 button:focus-visible .sembol { outline: 3px solid var(--akis); outline-offset: 4px; }
 .dugme:focus-visible { outline: 3px solid var(--akis); }
 .kapali .sembol { border-color: var(--hata); background: #f6eae8; }
@@ -516,7 +516,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .arac-tablo tr:not(.arac-grup) :is(th, td) { padding: 0.1rem 0; }
   .arac-tablo th small { display: inline; }
   .arac-etiket { display: inline; color: var(--akis); font-weight: 600; }
-  .kartlar { gap: 0.6rem; }
+  .kartlar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.6rem; }
   .kartlar li { padding: 0.85rem; }
   .kart-fiyat { font-size: 1.6rem; }
   .kartlar .cizim { height: 64px; }
@@ -529,11 +529,21 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .donemler small { font-size: 0.8rem; white-space: normal; text-align: center; overflow-wrap: anywhere; }
   .fiyat-panel { padding: 1rem; }
   .turler { margin-left: 0; }
-  .aralik-olcer { grid-template-columns: 1fr 1fr; }
+  .aralik-olcer { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
   .aralik-cubuk { grid-column: 1 / -1; grid-row: 2; }
   .ozet dl { grid-template-columns: 1fr; gap: 1rem; }
   .turler span { width: 2.5rem; }
   .korelasyon th, .korelasyon td { padding: 0.5rem 0.4rem; }
+}
+@media (max-width: 430px) {
+  .kart-degisim { min-height: 4.2em; }
+}
+@media (max-width: 17em) {
+  .hiz-tablo :is(th, td):nth-child(2) { display: none; }
+  .hiz-tablo :is(th, td) { white-space: normal; }
+  .donemler label { flex-basis: 30%; }
+  .sayac { grid-template-columns: minmax(0, 1fr); }
+  .istasyonlar button, .secim-satir span, .yayin-yol :is(h3, h4), .adimlar button { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

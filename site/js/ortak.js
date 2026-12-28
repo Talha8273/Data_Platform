@@ -83,6 +83,7 @@ export const METIN = tr ? {
   veriYok: "veri yok", azGun: "ortanca için az gün",
   saatler: "Türkiye saatiyle günün saatleri",
   bos: "Bu aralıkta çizilecek kadar ölçüm yok. Daha geniş bir tarih aralığı veya başka bir çift seç.",
+  yukleniyor: "Kayıt yükleniyor…",
   hata: "Veri dosyası okunamadı. Sayfayı yenile.",
   sure: (s, d) => `${s} sa ${d} dk`,
 } : {
@@ -157,6 +158,7 @@ export const METIN = tr ? {
   veriYok: "no data", azGun: "too few days for a median",
   saatler: "Hour of the day, Türkiye time (UTC+3)",
   bos: "There are not enough measurements to draw here. Choose a wider date range or another pair.",
+  yukleniyor: "Loading the recording…",
   hata: "The data file could not be read. Reload the page.",
   sure: (s, d) => `${s} h ${d} min`,
 };
