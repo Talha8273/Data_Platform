@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f3f0fa">
+<meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: kripto piyasasının kaydı</title>
-<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, tahmin et, sistemi boz.">
+<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, tahmin et, benzetimi dene.">
 <link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
-<link rel="preload" href="./yazi/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./yazi/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/stil.css">
 <script type="module" src="./js/kayit.js"></script>
 <script type="module" src="./js/benzetim.js"></script>
@@ -23,8 +23,8 @@
   <nav aria-label="Bölümler">
     <a href="#tahmin">Tahmin et</a>
     <a href="#veri">Fiyatlar</a>
-    <a href="#boz">Sistemi boz</a>
-    <a href="#dedektif">Dedektif</a>
+    <a href="#boz">Benzetim</a>
+    <a href="#dedektif">Arıza</a>
     <a href="altyapi.html">Altyapı</a>
   </nav>
   <a class="dil" href="en/" hreflang="en" lang="en">English</a>
@@ -42,10 +42,10 @@
       <p class="saat" id="an"></p>
     </div>
     <ul class="balonlar" id="balonlar">
-      <li class="btcusdt" data-sembol="BTCUSDT"><div class="balon"></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="ethusdt" data-sembol="ETHUSDT"><div class="balon"></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="usdttry" data-sembol="USDTTRY"><div class="balon"></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="paxgtry" data-sembol="PAXGTRY"><div class="balon"></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="btcusdt" data-sembol="BTCUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="ethusdt" data-sembol="ETHUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="usdttry" data-sembol="USDTTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="paxgtry" data-sembol="PAXGTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
     </ul>
     <p class="uyku" id="uyku"></p>
     <div class="cizim" id="serit"></div>
@@ -56,17 +56,17 @@
       <button type="button" class="dugme ikinci" id="gune-git">Bu günün grafiklerini aç</button>
     </div>
     <div class="aciklama">
-      <p>Balon, o çiftin kendi en yoğun anına göre büyür. Alttaki çizgi dört çiftin dakikadaki toplam işlem sayısıdır.</p>
+      <p>Daire, o çiftin kendi en yoğun anına göre büyür. Alttaki çizgi dört çiftin dakikadaki toplam işlem sayısıdır.</p>
       <p><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir.</p>
       <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an uydurma veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
-      <noscript><p>Kayıt ve oyunlar JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
+      <noscript><p>Kayıt ve etkileşimli bölümler JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
     </div>
   </div>
 </section>
 
 <section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
   <div class="kap">
-    <h2 id="tahmin-b">Sence en hareketli saat hangisi? <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <h2 id="tahmin-b">En yoğun saati tahmin et <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
     <p>Dört çiftin toplamında, dakikadaki işlem sayısının en yüksek olduğu saati bul. Saatler Türkiye saatidir.</p>
     <form class="tahmin-form" id="tahmin-form">
       <label for="tahmin-saat">Tahminim <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
@@ -121,7 +121,7 @@
 
 <section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="boz-b">Hadi, sistemi boz</h2>
+    <h2 id="boz-b">Bir servisi durdur, sonucunu gör</h2>
     <p>Bir işlem, kaydedilene kadar beş duraktan geçer. Bir durağa basıp kapat, mesajlara ne olduğunu izle. Sonra yeniden aç.</p>
     <div class="sahne" id="sahne">
       <svg class="raylar" id="raylar" aria-hidden="true"></svg>
@@ -169,8 +169,8 @@
 
 <section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
   <div class="kap">
-    <h2 id="dedektif-b">Gerçek olay: veri neden durdu?</h2>
-    <p>25 Aralık 2026, saat 16:40 dolayı. Yeni işlem gelmiyor. İki alarm çaldı: Binance bağlantısı kopuk ve veritabanına veri yazılmıyor. İpuçlarını aç, suçluyu bul.</p>
+    <h2 id="dedektif-b">Gerçek arıza: veri neden durdu?</h2>
+    <p>25 Aralık 2026, saat 16:40 dolayı. Yeni işlem gelmiyor. İki alarm etkinleşti: Binance bağlantısı kopuk ve veritabanına veri yazılmıyor. İpuçlarını aç, nedeni bul.</p>
     <div class="ipuclari">
       <details><summary>1. ipucu: programın günlüğü</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>Karşı taraf güvenli bağlantı dilini (TLS) konuşmuyor.</p></details>
       <details><summary>2. ipucu: Binance’in adresi</summary><p>Adres sorgusu geçerli adresler döndürdü. Adres defterinde (DNS) sorun görünmüyor.</p></details>
@@ -178,7 +178,7 @@
       <details><summary>4. ipucu: Binance’e şifresiz istek</summary><p>Yanıt Binance’ten gelmedi. İstek, internet sağlayıcısının uyarı sayfasına yönlendi.</p></details>
     </div>
     <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">Suçlu kim?</h3>
+      <h3 id="suclu-b">Sence neden neydi?</h3>
       <button type="button" class="dugme ikinci" data-ipucu="Kod değildi. Güncelleme de yapılmamıştı: betik, ön kontrolde hatayı görüp hiçbir şeyi değiştirmeden durdu.">Koddaki bir hata</button>
       <button type="button" class="dugme ikinci" data-ipucu="Binance değildi. 4. ipucuna bak: yanıt Binance’ten gelmiyor.">Binance’in kendisi</button>
       <button type="button" class="dugme ikinci" data-dogru>Sunucunun bağlı olduğu ağ</button>
@@ -192,7 +192,7 @@
 </section>
 
 <section class="merak kap" aria-labelledby="merak-b">
-  <h2 id="merak-b">Arka tarafı merak ediyor musun?</h2>
+  <h2 id="merak-b">Sistemin altyapısı</h2>
   <p>Mimari haritası, tasarım kararları ve bedelleri, kesinti denemeleri ve sistemin bilinen sınırları ayrı bir sayfada.</p>
   <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
 </section>

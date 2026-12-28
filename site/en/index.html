@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f3f0fa">
+<meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: a recording of the crypto market</title>
-<meta name="description" content="A data platform that records Binance trades. Play the recording, take a guess, break the system.">
+<meta name="description" content="A data platform that records Binance trades. Play the recording, take a guess, try the simulation.">
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
-<link rel="preload" href="../yazi/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../yazi/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
 <script type="module" src="../js/kayit.js"></script>
 <script type="module" src="../js/benzetim.js"></script>
@@ -23,8 +23,8 @@
   <nav aria-label="Sections">
     <a href="#tahmin">Guess</a>
     <a href="#veri">Prices</a>
-    <a href="#boz">Break it</a>
-    <a href="#dedektif">Detective</a>
+    <a href="#boz">Simulation</a>
+    <a href="#dedektif">Outage</a>
     <a href="infrastructure.html">Infrastructure</a>
   </nav>
   <a class="dil" href="../" hreflang="tr" lang="tr">Türkçe</a>
@@ -42,10 +42,10 @@
       <p class="saat" id="an"></p>
     </div>
     <ul class="balonlar" id="balonlar">
-      <li class="btcusdt" data-sembol="BTCUSDT"><div class="balon"></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="ethusdt" data-sembol="ETHUSDT"><div class="balon"></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="usdttry" data-sembol="USDTTRY"><div class="balon"></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="paxgtry" data-sembol="PAXGTRY"><div class="balon"></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="btcusdt" data-sembol="BTCUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="ethusdt" data-sembol="ETHUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="usdttry" data-sembol="USDTTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+      <li class="paxgtry" data-sembol="PAXGTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
     </ul>
     <p class="uyku" id="uyku"></p>
     <div class="cizim" id="serit"></div>
@@ -56,17 +56,17 @@
       <button type="button" class="dugme ikinci" id="gune-git">Open this day’s charts</button>
     </div>
     <div class="aciklama">
-      <p>Each bubble grows relative to that pair’s own busiest moment. The line below is the total number of trades per minute across the four pairs.</p>
+      <p>Each circle grows relative to that pair’s own busiest moment. The line below is the total number of trades per minute across the four pairs.</p>
       <p><span class="tarali" aria-hidden="true"></span>Hatched areas have no data. The server is shut down every day, so the recording has gaps. It is not a live feed.</p>
       <p data-ornek hidden><strong>The charts on this page currently use made-up data.</strong> The real recording has not been added yet.</p>
-      <noscript><p>The recording and the games need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
+      <noscript><p>The recording and the interactive parts need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
     </div>
   </div>
 </section>
 
 <section class="tahmin" id="tahmin" aria-labelledby="tahmin-b">
   <div class="kap">
-    <h2 id="tahmin-b">Which hour do you think is the busiest? <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <h2 id="tahmin-b">Guess the busiest hour <span class="ornek" data-ornek hidden>Sample data</span></h2>
     <p>Find the hour with the most trades per minute across all four pairs. Hours are in Türkiye time (UTC+3).</p>
     <form class="tahmin-form" id="tahmin-form">
       <label for="tahmin-saat">My guess <output id="tahmin-deger" for="tahmin-saat">12:00</output></label>
@@ -121,7 +121,7 @@
 
 <section class="benzetim" id="boz" aria-labelledby="boz-b">
   <div class="kap">
-    <h2 id="boz-b">Go on, break the system</h2>
+    <h2 id="boz-b">Stop a service and see what happens</h2>
     <p>A trade passes five stops before it is saved. Press a stop to switch it off and watch what happens to the messages. Then switch it back on.</p>
     <div class="sahne" id="sahne">
       <svg class="raylar" id="raylar" aria-hidden="true"></svg>
@@ -169,8 +169,8 @@
 
 <section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
   <div class="kap">
-    <h2 id="dedektif-b">A real case: why did the data stop?</h2>
-    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the culprit.</p>
+    <h2 id="dedektif-b">A real outage: why did the data stop?</h2>
+    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the cause.</p>
     <div class="ipuclari">
       <details><summary>Clue 1: the program’s log</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>The other side is not speaking TLS, the secure protocol.</p></details>
       <details><summary>Clue 2: Binance’s address</summary><p>The lookup returned valid addresses. The address book (DNS) does not look like the problem.</p></details>
@@ -178,7 +178,7 @@
       <details><summary>Clue 4: an unencrypted request to Binance</summary><p>The reply did not come from Binance. The request was redirected to the internet provider’s warning page.</p></details>
     </div>
     <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">Who is the culprit?</h3>
+      <h3 id="suclu-b">What do you think the cause was?</h3>
       <button type="button" class="dugme ikinci" data-ipucu="It was not the code. No update had gone in either: the script saw the error in its pre-check and stopped without changing anything.">A bug in the code</button>
       <button type="button" class="dugme ikinci" data-ipucu="It was not Binance. Look at clue 4: the reply is not coming from Binance.">Binance itself</button>
       <button type="button" class="dugme ikinci" data-dogru>The network the server is on</button>
@@ -192,7 +192,7 @@
 </section>
 
 <section class="merak kap" aria-labelledby="merak-b">
-  <h2 id="merak-b">Curious about what is behind it?</h2>
+  <h2 id="merak-b">How the system is built</h2>
   <p>The architecture map, the design decisions and their costs, the failure tests and the known limits are on a separate page.</p>
   <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
 </section>

@@ -7,12 +7,12 @@
 | `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, tahmin oyunu, fiyat grafikleri, benzetim ve gerçek arıza |
 | `altyapi.html`, `en/infrastructure.html` | Teknik ayrıntılar: mimari, kararlar, denemeler, sınırlar |
 | `js/kayit.js` | Oynatıcı, tahmin oyunu ve grafikler |
-| `js/benzetim.js` | "Sistemi boz" benzetimi |
+| `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/dedektif.js` | Arıza sorusu |
 | `js/harita.js` | Mimari haritası |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
-| `yazi/` | Baloo 2 ve Nunito yazı tipleri (SIL Open Font License) |
+| `yazi/` | Barlow yazı tipi (SIL Open Font License) |
 
 Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır.
 
@@ -41,7 +41,7 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 - **Oynaklık:** Art arda gelen iki dakikanın kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / adet)` olur. Boşluğun iki yanındaki fiyatlar karşılaştırılmaz; 30'dan az ölçümü olan saat çizilmez.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
 
-- **Balonlar:** Her çift kendi en yoğun 15 dakikasına göre büyür. Farklı çiftlerin balonları birbiriyle karşılaştırılmaz.
+- **Daireler:** Her çift kendi en yoğun 15 dakikasına göre büyür. Farklı çiftlerin daireleri birbiriyle karşılaştırılmaz.
 
 ## Benzetim
 

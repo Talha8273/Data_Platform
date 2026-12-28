@@ -8,6 +8,6 @@ grup.addEventListener("click", (e) => {
   if (!secilen) return;
   const dogru = "dogru" in secilen.dataset;
   secilen.classList.add(dogru ? "dogru" : "yanlis");
-  sonuc.textContent = dogru ? (tr ? "Buldun! Suçlu, sunucunun bağlı olduğu ağdı." : "Case solved! It was the network the server was on.") : secilen.dataset.ipucu;
+  sonuc.textContent = dogru ? (tr ? "Doğru. Neden, sunucunun bağlı olduğu ağdı." : "Correct. It was the network the server was on.") : secilen.dataset.ipucu;
   if (dogru) yanit.open = true;
 });
