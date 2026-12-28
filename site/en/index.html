@@ -73,6 +73,14 @@
       </li>
     </ul>
     <p class="uyku" id="uyku"></p>
+    <fieldset class="secim-satir" id="oynat-sure">
+        <legend>Period to play</legend>
+        <label><input type="radio" name="oynat-sure" value="1" autocomplete="off"><span>1 day</span></label>
+        <label><input type="radio" name="oynat-sure" value="7" autocomplete="off"><span>1 week</span></label>
+        <label><input type="radio" name="oynat-sure" value="30" autocomplete="off"><span>1 month</span></label>
+        <label><input type="radio" name="oynat-sure" value="90" autocomplete="off"><span>3 months</span></label>
+        <label><input type="radio" name="oynat-sure" value="tumu" autocomplete="off" checked><span>All</span></label>
+    </fieldset>
     <div class="kumanda">
       <button type="button" class="dugme" id="kayit-oynat" data-durdur="Pause" data-baslat="Play recording">Play recording</button>
       <label for="zaman">Move through time</label>
@@ -80,7 +88,7 @@
       <button type="button" class="dugme ikinci" id="gune-git">Open this day’s charts</button>
     </div>
     <div class="aciklama">
-      <p>Each card is a trading pair <button type="button" class="terim" popovertarget="t-cift" aria-label="What is a trading pair?">?</button>. The line is the price from the start of the recording to the moment you pick. The dotted line is the first price; the percentage is the change since then. Press a card to open its large chart.</p>
+      <p>Each card is a trading pair <button type="button" class="terim" popovertarget="t-cift" aria-label="What is a trading pair?">?</button>. The line is the price from the start of the period to the moment you pick. The dotted line is the first price; the percentage is the change since then. Press a card to open its large chart.</p>
       <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Hatched areas have no data; long gaps are drawn narrow. The server is shut down every day, so the recording has gaps. It is not a live feed. Volume only counts the time the recording was running.</p>
       <p data-ornek hidden><strong>The charts on this page currently use made-up data.</strong> The real recording has not been added yet.</p>
       <noscript><p>The recording and the interactive parts need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
@@ -167,6 +175,7 @@
     <h3>How much does the price move? (volatility) <button type="button" class="terim" popovertarget="t-oynaklik" aria-label="What is volatility?">?</button></h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
+    <div class="yorum" id="oynaklik-yorum" hidden><h4>What does this show?</h4><ul></ul></div>
     <figcaption><p>The higher the line, the faster the price is moving. It does not show direction: rises and falls both push it up. The value is the typical change from one minute to the next. Hours with fewer than 30 measurements are left out.</p></figcaption>
   </figure>
   </div>
@@ -188,6 +197,7 @@
       <h3>Do they move together? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="What is correlation?">?</button></h3>
       <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
       <div class="tablo" tabindex="0" role="region" aria-label="Correlation table"><table class="korelasyon" id="korelasyon"></table></div>
+      <div class="yorum" id="korelasyon-yorum" hidden><h4>What does this show?</h4><ul></ul></div>
       <figcaption><p>Near 1: they move together. Near 0: no clear link. Near −1: they move in opposite ways. Calculated from 15-minute price changes (Pearson).</p></figcaption>
     </figure>
   </div>

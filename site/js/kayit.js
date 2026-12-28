@@ -1,4 +1,4 @@
-import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, ortanca, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yerel, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, ikiHane, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, ortanca, sadeAd, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yerel, yorumKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 import { takvimKur } from "./takvim.js";
 import { ciftler, kiyasCiz, kiyasSecimiKur, korelasyonYaz, ozetYaz } from "./metrik.js";
 
@@ -26,6 +26,8 @@ let konum = 0;
 let kare = 0;
 let sonKare = 0;
 let hiz = 9;
+let ilkSira = 0;
+let oynatBas = 0;
 
 function anlariHazirla() {
   const satir = Object.fromEntries(kartlar.map(({ sembol }) => [sembol, new Map((veri.semboller[sembol] ?? []).map((x) => [x[0], x]))]));
@@ -45,11 +47,24 @@ function anlariHazirla() {
     anlar.push(an);
   }
   zaman.max = anlar.length - 1;
-  hiz = Math.max(9, anlar.length / 30);
+  for (const e of oynatSure()) e.disabled = e.value !== "tumu" && Number(e.value) * GUN > veri.bitis - veri.baslangic + SAAT;
+  oynatDonemi();
+}
+
+const oynatSure = () => bul("oynat-sure").querySelectorAll("input");
+
+function oynatDonemi() {
+  const { value } = [...oynatSure()].find((e) => e.checked);
+  oynatBas = value === "tumu" ? veri.baslangic : Math.max(veri.baslangic, veri.bitis - Number(value) * GUN);
+  ilkSira = Math.max(0, Math.floor((oynatBas - anlar[0].t) / DILIM));
+  zaman.min = ilkSira;
+  konum = anlar.length - 1;
+  hiz = (anlar.length - ilkSira) / Math.min(30, 10 + (veri.bitis - oynatBas) / GUN);
 }
 
 function kartCiz(k) {
-  const { baslangic: bas, bitis: son } = veri;
+  const bas = oynatBas;
+  const son = veri.bitis;
   const { satirlar, basi } = kesit(k.sembol, bas, son);
   k.li.hidden = !satirlar.length;
   if (!satirlar.length) return;
@@ -72,7 +87,7 @@ function kartCiz(k) {
   izCiz({ ...c, svg: iz }, liste, x, y, adim, { sinif: "iz yonlu", bag: true });
   k.nokta = ekle(c.svg, "circle", { class: "uc-nokta", r: 4.5 });
   k.x = x;
-  k.noktalar = [{ x: x(basi.t), y: y(basi.v) }, ...liste.map((m) => ({ x: x.orta(m.t, adim), y: y(m.v) }))];
+  k.noktalar = [{ x: x(Math.max(bas, basi.t)), y: y(basi.v) }, ...liste.map((m) => ({ x: x.orta(m.t, adim), y: y(m.v) }))];
 }
 
 function kartlariCiz() {
@@ -99,7 +114,7 @@ function kartGoster(k, sira, t) {
 }
 
 function goster(yeni) {
-  konum = Math.max(0, Math.min(anlar.length - 1, yeni));
+  konum = Math.max(ilkSira, Math.min(anlar.length - 1, yeni));
   const sira = Math.floor(konum);
   const an = anlar[sira];
   zaman.value = sira;
@@ -129,10 +144,15 @@ function ilerle(simdi) {
 function oynaticiKur() {
   oynat.addEventListener("click", () => {
     if (kare) return dur();
-    if (konum >= anlar.length - 1) konum = 0;
+    if (konum >= anlar.length - 1) konum = ilkSira;
     oynat.textContent = oynat.dataset.durdur;
     sonKare = performance.now();
     kare = requestAnimationFrame(ilerle);
+  });
+  bul("oynat-sure").addEventListener("change", () => {
+    dur();
+    oynatDonemi();
+    kartlariCiz();
   });
   zaman.addEventListener("input", () => {
     dur();
@@ -411,6 +431,28 @@ function buyutmeKur() {
   kutu.addEventListener("close", kapat);
 }
 
+function tipikDegisim(satirlar) {
+  const n = satirlar.reduce((t, s) => t + s[8], 0);
+  return n < EN_AZ_OLCUM ? null : Math.sqrt(satirlar.reduce((t, s) => t + s[7], 0) / n) * 1e-4;
+}
+
+function oynaklikYorumla(bas, son, adim, noktalar) {
+  const sembol = seciliCift();
+  const sira = ciftler().map((s) => ({ s, v: tipikDegisim(kesit(s, bas, son).satirlar) })).filter((c) => c.v).sort((a, b) => b.v - a.v);
+  const secili = sira.find((c) => c.s === sembol);
+  if (!secili) return yorumKoy("oynaklik-yorum", []);
+  const cumleler = [METIN.oynadi(sadeAd(sembol), yuzde(secili.v, 3), `${ikiHane(secili.v * kesit(sembol, bas, son).satirlar.at(-1)[4])} ${birimi(sembol)}`)];
+  if (noktalar.length > 2) {
+    const dizi = [...noktalar].sort((a, b) => b.v - a.v);
+    const an = (t) => (adim === GUN ? gunKisa(t) : anYaz(t));
+    const uc = dizi.at(-1);
+    cumleler.push(METIN.oynakUc(adim === GUN, an(dizi[0].t), yuzde(dizi[0].v, 3), an(uc.t), yuzde(uc.v, 3)));
+  }
+  if (sira.length > 1) cumleler.push(METIN.oynakSira(sira.map((c) => `${sadeAd(c.s)} ${yuzde(c.v, 3)}`).join(", "), sadeAd(sira[0].s), sira[0].v / sira.at(-1).v < 1.2 ? "" : sayi(sira[0].v / sira.at(-1).v, 1), sadeAd(sira.at(-1).s)));
+  if (METIN.zemin[sembol]) cumleler.push(METIN.zemin[sembol]);
+  yorumKoy("oynaklik-yorum", cumleler);
+}
+
 function oynaklikCiz() {
   const { bas, son, satirlar } = secilenAralik();
   const adim = son - bas > GENIS ? GUN : SAAT;
@@ -423,6 +465,7 @@ function oynaklikCiz() {
     saatler.set(t, k);
   }
   const noktalar = [...saatler.values()].filter((k) => k.n >= EN_AZ_OLCUM).map((k) => ({ t: k.t, v: Math.sqrt(k.r2 / k.n) * 1e-4 }));
+  oynaklikYorumla(bas, son, adim, noktalar);
   if (!noktalar.length) return bosGoster(kutular.oynaklik, okumalar.oynaklik);
   const c = tuval(kutular.oynaklik, 66, 10, 14, 30);
   const x = zamanOlcegi(c, bas, son);
@@ -595,7 +638,6 @@ async function basla() {
   bul("aralik").textContent = METIN.aralik(gunUzun(veri.baslangic), gunUzun(veri.bitis - 60), sayi(veri.mum_sayisi), sayi(veri.islem_sayisi));
   await document.fonts.ready;
   anlariHazirla();
-  konum = anlar.length - 1;
   secimiKur();
   tabloYaz();
   kartlariCiz();

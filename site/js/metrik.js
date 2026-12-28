@@ -1,8 +1,9 @@
-import { DILIM, GUN, METIN, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sayi, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { DILIM, GUN, METIN, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sadeAd, sayi, tuval, veri, yorumKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 
 const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
 const BELIRGIN = 0.3;
+const GUCLU = 0.7;
 
 export const ciftler = () => Object.keys(veri.semboller);
 const stil = (s) => {
@@ -114,12 +115,31 @@ export function korelasyon(a, b) {
   return { n, r: aa && bb ? ab / Math.sqrt(aa * bb) : null };
 }
 
+function korelasyonYorumla(ciftListesi) {
+  const sirali = ciftListesi.filter((c) => c.r !== null).sort((x, y) => y.r - x.r);
+  const secilen = new Set();
+  if (sirali.length) {
+    secilen.add(sirali[0]);
+    if (sirali.at(-1).r <= -BELIRGIN) secilen.add(sirali.at(-1));
+    secilen.add(sirali.reduce((e, c) => (Math.abs(c.r) < Math.abs(e.r) ? c : e)));
+  }
+  const cumleler = [...secilen].map(({ a, b, r, ga, gb }) => {
+    const ortak = [...ga.keys()].filter((t) => gb.has(t) && ga.get(t) * gb.get(t) !== 0);
+    const ayni = ortak.filter((t) => ga.get(t) * gb.get(t) > 0).length / ortak.length;
+    const bag = r >= GUCLU ? "guclu" : r >= BELIRGIN ? "orta" : r <= -BELIRGIN ? "ters" : "yok";
+    return METIN.bagCumle(sadeAd(a), sadeAd(b), sayi(r, 2), METIN.bag[bag], yuzde(ayni, 0));
+  });
+  if ([...secilen].some((c) => Math.abs(c.r) < BELIRGIN)) cumleler.push(METIN.yariNot);
+  yorumKoy("korelasyon-yorum", cumleler);
+}
+
 export function korelasyonYaz({ bas, son }, secilen) {
   const tablo = bul("korelasyon");
   const sonuc = bul("korelasyon-sonuc");
   tablo.replaceChildren();
   if (secilen.length < 2) {
     sonuc.textContent = METIN.ikiSec;
+    yorumKoy("korelasyon-yorum", []);
     return;
   }
   const g = secilen.map((s) => getiriler(s, bas, son));
@@ -133,6 +153,7 @@ export function korelasyonYaz({ bas, son }, secilen) {
   ustSatir.append(hucre("td", ""), ...secilen.map((s) => hucre("th", kisaAd(s), "col")));
   const govde = tablo.createTBody();
   let enIyi = null;
+  const ciftListesi = [];
   secilen.forEach((s, i) => {
     const satir = govde.insertRow();
     satir.append(hucre("th", ciftAdi(s), "row"));
@@ -144,6 +165,7 @@ export function korelasyonYaz({ bas, son }, secilen) {
         return;
       }
       const { n, r } = korelasyon(g[i], g[j]);
+      if (i < j) ciftListesi.push({ a: s, b: secilen[j], r, ga: g[i], gb: g[j] });
       const h = hucre("td", r === null ? "–" : sayi(Math.round(r * 100) / 100 + 0, 2));
       const not = document.createElement("small");
       not.textContent = r === null ? METIN.azOlcum : METIN.olcum(sayi(n));
@@ -155,6 +177,7 @@ export function korelasyonYaz({ bas, son }, secilen) {
       satir.append(h);
     });
   });
+  korelasyonYorumla(ciftListesi);
   sonuc.textContent = !enIyi ? "" : enIyi.r < BELIRGIN ? METIN.iliskiYok : METIN.enCok(ciftAdi(secilen[enIyi.i]), ciftAdi(secilen[enIyi.j]), sayi(enIyi.r, 2));
 }
 

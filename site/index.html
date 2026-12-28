@@ -73,6 +73,14 @@
       </li>
     </ul>
     <p class="uyku" id="uyku"></p>
+    <fieldset class="secim-satir" id="oynat-sure">
+        <legend>Oynatılacak dönem</legend>
+        <label><input type="radio" name="oynat-sure" value="1" autocomplete="off"><span>1 gün</span></label>
+        <label><input type="radio" name="oynat-sure" value="7" autocomplete="off"><span>1 hafta</span></label>
+        <label><input type="radio" name="oynat-sure" value="30" autocomplete="off"><span>1 ay</span></label>
+        <label><input type="radio" name="oynat-sure" value="90" autocomplete="off"><span>3 ay</span></label>
+        <label><input type="radio" name="oynat-sure" value="tumu" autocomplete="off" checked><span>Tümü</span></label>
+    </fieldset>
     <div class="kumanda">
       <button type="button" class="dugme" id="kayit-oynat" data-durdur="Duraklat" data-baslat="Kaydı oynat">Kaydı oynat</button>
       <label for="zaman">Zamanda gezin</label>
@@ -80,7 +88,7 @@
       <button type="button" class="dugme ikinci" id="gune-git">Bu günün grafiklerini aç</button>
     </div>
     <div class="aciklama">
-      <p>Her kart bir işlem çifti <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button>. Çizgi, kaydın başından seçtiğin ana kadar olan fiyattır. Noktalı çizgi ilk fiyattır; yüzde ona göre değişimdir. Karta basınca büyük grafiği açılır.</p>
+      <p>Her kart bir işlem çifti <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button>. Çizgi, dönemin başından seçtiğin ana kadar olan fiyattır. Noktalı çizgi ilk fiyattır; yüzde ona göre değişimdir. Karta basınca büyük grafiği açılır.</p>
       <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok; uzun boşluklar dar çizilir. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir. Hacim yalnız kaydın açık olduğu süreyi sayar.</p>
       <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an uydurma veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
       <noscript><p>Kayıt ve etkileşimli bölümler JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
@@ -167,6 +175,7 @@
     <h3>Fiyat ne kadar oynuyor? (oynaklık) <button type="button" class="terim" popovertarget="t-oynaklik" aria-label="Oynaklık nedir?">?</button></h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
+    <div class="yorum" id="oynaklik-yorum" hidden><h4>Bu grafik ne diyor?</h4><ul></ul></div>
     <figcaption><p>Çizgi yükseldikçe fiyat daha hızlı oynuyor demektir. Yönü göstermez: artış da düşüş de çizgiyi yükseltir. Değer, bir dakikadan diğerine tipik değişimdir. 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
   </figure>
   </div>
@@ -188,6 +197,7 @@
       <h3>Birlikte mi hareket ediyorlar? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="Korelasyon nedir?">?</button></h3>
       <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
       <div class="tablo" tabindex="0" role="region" aria-label="Korelasyon tablosu"><table class="korelasyon" id="korelasyon"></table></div>
+      <div class="yorum" id="korelasyon-yorum" hidden><h4>Bu tablo ne diyor?</h4><ul></ul></div>
       <figcaption><p>1’e yakın: birlikte hareket ediyorlar. 0’a yakın: belirgin bir ilişki yok. −1’e yakın: ters hareket ediyorlar. 15&nbsp;dakikalık fiyat değişimlerinden hesaplanır (Pearson).</p></figcaption>
     </figure>
   </div>

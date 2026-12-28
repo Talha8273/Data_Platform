@@ -16,6 +16,19 @@ export const METIN = tr ? {
   hiz: "işlem/dk",
   uykuda: "Veri yok: sunucu kapalı ya da bağlantı kesik.",
   beri: (g) => `${g} gününden beri`,
+  sadeAd: { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", USDTTRY: "Dijital dolar", PAXGTRY: "Dijital altın" },
+  zemin: {
+    BTCUSDT: "Bitcoin’in değeri başka bir şeye sabitlenmez. Fiyatı alıcılar ve satıcılar belirler.",
+    ETHUSDT: "Ether’in değeri başka bir şeye sabitlenmez. Fiyatı alıcılar ve satıcılar belirler.",
+    USDTTRY: "USDT 1 dolara yakın tutulur. Bu yüzden bu grafik, yaklaşık olarak doların lira karşısında ne kadar oynadığını gösterir.",
+    PAXGTRY: "Bu fiyat iki şeyden etkilenir: altının dolar fiyatı ve doların lira karşısındaki değeri.",
+  },
+  oynadi: (ad, v, tutar) => `${ad}, bu dönemde bir dakikadan diğerine tipik olarak ${v} oynadı. Son fiyata göre bu yaklaşık ${tutar} eder.`,
+  oynakSira: (liste, ilk, kat, son) => `Çoktan aza oynaklık: ${liste}. ${kat ? `En oynak olan ${ilk}, en sakin olanın (${son}) ${kat} katı kadar oynadı.` : "Hepsi birbirine yakın oynadı."}`,
+  oynakUc: (gunluk, a, av, b, bv) => `En hareketli ${gunluk ? "gün" : "saat"} ${a} (${av}), en sakin ${gunluk ? "gün" : "saat"} ${b} (${bv}).`,
+  bag: { guclu: "güçlü biçimde birlikte hareket etti", orta: "kısmen birlikte hareket etti", yok: "arasında belirgin bir bağ görünmedi", ters: "çoğunlukla ters yönde hareket etti" },
+  bagCumle: (a, b, r, bag, oran) => `${a} ile ${b} ${bag} (${r}). 15 dakikalık değişimlerin ${oran} kadarı aynı yöndeydi.`,
+  yariNot: "Aynı yönde gitme oranı yarıya yakınsa bu, yazı tura atmaya benzer: birine bakarak diğerinin yönü anlaşılmaz.",
   dk: "dakika", sa: "saat", gun: "gün",
   o: "Açılış", h: "En yüksek", l: "En düşük", c: "Kapanış",
   oynaklik: "Dakikalık tipik değişim",
@@ -70,6 +83,19 @@ export const METIN = tr ? {
   hiz: "trades/min",
   uykuda: "No data: the server is off or the connection is down.",
   beri: (g) => `since ${g}`,
+  sadeAd: { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", USDTTRY: "Digital dollar", PAXGTRY: "Digital gold" },
+  zemin: {
+    BTCUSDT: "Bitcoin is not pegged to anything. Buyers and sellers set its price.",
+    ETHUSDT: "Ether is not pegged to anything. Buyers and sellers set its price.",
+    USDTTRY: "USDT is kept close to 1 dollar, so this chart roughly shows how much the dollar moved against the lira.",
+    PAXGTRY: "Two things affect this price: the dollar price of gold and the value of the dollar against the lira.",
+  },
+  oynadi: (ad, v, tutar) => `${ad} typically moved ${v} from one minute to the next in this period. At the last price, that is about ${tutar}.`,
+  oynakSira: (liste, ilk, kat, son) => `Volatility from high to low: ${liste}. ${kat ? `${ilk} moved ${kat} times as much as the calmest one, ${son}.` : "They all moved by a similar amount."}`,
+  oynakUc: (gunluk, a, av, b, bv) => `The most active ${gunluk ? "day" : "hour"} was ${a} (${av}); the calmest was ${b} (${bv}).`,
+  bag: { guclu: "moved together strongly", orta: "moved together partly", yok: "showed no clear link", ters: "mostly moved in opposite directions" },
+  bagCumle: (a, b, r, bag, oran) => `${a} and ${b} ${bag} (${r}). About ${oran} of the 15-minute changes went the same way.`,
+  yariNot: "When that share is close to half, it is like tossing a coin: one price tells you nothing about the direction of the other.",
   dk: "minutes", sa: "hours", gun: "day",
   o: "Open", h: "High", l: "Low", c: "Close",
   oynaklik: "Typical one-minute change",
@@ -350,6 +376,13 @@ export const isaretli = (v) => new Intl.NumberFormat(yerel, { style: "percent", 
 export const fiyatYaz = (v) => sayi(v, v < 100 ? 3 : 0);
 export const buyukSayi = (v) => new Intl.NumberFormat(yerel, { notation: "compact", compactDisplay: "long", maximumFractionDigits: v < 1e6 ? 0 : 1 }).format(v);
 export const birimi = (s) => (s.endsWith("TRY") ? "TRY" : "USDT");
+export const sadeAd = (s) => METIN.sadeAd[s] ?? ciftAdi(s);
+export const ikiHane = (v) => new Intl.NumberFormat(yerel, { maximumSignificantDigits: 2 }).format(v);
+export function yorumKoy(id, cumleler) {
+  const kutu = bul(id);
+  kutu.hidden = !cumleler.length;
+  kutu.querySelector("ul").replaceChildren(...cumleler.map((c) => Object.assign(document.createElement("li"), { textContent: c })));
+}
 export const ciftAdi = (s) => s.replace(/(USDT|TRY)$/, "/$1");
 export const kisaAd = (s) => s.replace(/(USDT|TRY)$/, "");
 

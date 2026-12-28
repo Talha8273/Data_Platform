@@ -60,12 +60,13 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Ortalama işlem:** Dönemin hacmi bölü alım satım sayısı. Birkaç çok büyük işlem bu değeri yukarı çeker.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
+- **Yorum kutuları:** Cümleler seçili dönemin verisinden üretilir, tahmin içermez. Oynaklık kutusundaki değer `karekök(r² toplamı / ölçüm sayısı)`, para karşılığı bu değerin son fiyatla çarpımıdır. Korelasyon kutusunda 0,7 ve üstü "güçlü", 0,3-0,7 "kısmen", -0,3 ve altı "ters" sayılır; eşikler bir tercihtir. "Aynı yön" oranı, iki fiyatın da değiştiği 15 dakikalık dilimlerden hesaplanır.
 - **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır.
 - **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
 
-- **Fiyat kartları:** Sayfa kaydın son anıyla açılır. Yüzde, kaydın ilk fiyatına göredir ve fiyat panelindeki "Tümü" ile aynıdır. Hacim, gösterilen andan önceki 24 saatin toplamıdır; kaydın ilk 24 saatinde "–" yazılır. Çizgilerin dikey ölçeği her kartta ayrıdır. Kayıt kapalıyken son bilinen fiyat soluk gösterilir.
+- **Fiyat kartları:** Sayfa kaydın son anıyla açılır. Oynatılacak dönem seçilir; hepsi kaydın son anında biter. Yüzde, seçilen dönemin başındaki fiyata göredir ve fiyat panelindeki aynı dönemle eşittir. Hacim, gösterilen andan önceki 24 saatin toplamıdır; kaydın ilk 24 saatinde "–" yazılır. Çizgilerin dikey ölçeği her kartta ayrıdır. Kayıt kapalıyken son bilinen fiyat soluk gösterilir.
 
 ## Benzetim
 
