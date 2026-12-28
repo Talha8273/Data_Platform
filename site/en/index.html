@@ -42,14 +42,37 @@
       <h2 id="kayit-b">Market recording <span class="ornek" data-ornek hidden>Sample data</span></h2>
       <p class="saat" id="an"></p>
     </div>
-    <ul class="balonlar" id="balonlar">
-      <li class="btcusdt" data-sembol="BTCUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="ethusdt" data-sembol="ETHUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="usdttry" data-sembol="USDTTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="paxgtry" data-sembol="PAXGTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+    <ul class="kartlar" id="kartlar">
+      <li data-sembol="BTCUSDT">
+        <h3><button type="button" translate="no">BTC/USDT</button> <small>Bitcoin</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-btcusdt"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="ETHUSDT">
+        <h3><button type="button" translate="no">ETH/USDT</button> <small>Ethereum</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-ethusdt"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="USDTTRY">
+        <h3><button type="button" translate="no">USDT/TRY</button> <small>Digital dollar</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-usdttry"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="PAXGTRY">
+        <h3><button type="button" translate="no">PAXG/TRY</button> <small>Digital gold</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-paxgtry"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
     </ul>
     <p class="uyku" id="uyku"></p>
-    <div class="cizim" id="serit"></div>
     <div class="kumanda">
       <button type="button" class="dugme" id="kayit-oynat" data-durdur="Pause" data-baslat="Play recording">Play recording</button>
       <label for="zaman">Move through time</label>
@@ -57,8 +80,8 @@
       <button type="button" class="dugme ikinci" id="gune-git">Open this day’s charts</button>
     </div>
     <div class="aciklama">
-      <p>Each circle grows relative to that pair’s own busiest moment. The line below is the total number of trades per minute across the four pairs.</p>
-      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Hatched areas have no data; long gaps are drawn narrow. The server is shut down every day, so the recording has gaps. It is not a live feed.</p>
+      <p>Each card is a trading pair <button type="button" class="terim" popovertarget="t-cift" aria-label="What is a trading pair?">?</button>. The line is the price from the start of the recording to the moment you pick. The dotted line is the first price; the percentage is the change since then. Press a card to open its large chart.</p>
+      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Hatched areas have no data; long gaps are drawn narrow. The server is shut down every day, so the recording has gaps. It is not a live feed. Volume only counts the time the recording was running.</p>
       <p data-ornek hidden><strong>The charts on this page currently use made-up data.</strong> The real recording has not been added yet.</p>
       <noscript><p>The recording and the interactive parts need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
     </div>
@@ -69,14 +92,6 @@
   <div class="kap">
   <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
   <p class="aralik" id="aralik"></p>
-  <div class="bakis" id="bakis" hidden>
-    <h3>The four pairs at a glance</h3>
-    <div class="tablo" tabindex="0" role="region" aria-label="Summary table of the pairs"><table>
-      <thead><tr><th scope="col">Pair <button type="button" class="terim" popovertarget="t-cift" aria-label="What is a trading pair?">?</button></th><th scope="col">Last price</th><th scope="col">1 day</th><th scope="col" class="genis-ekran">1 week</th><th scope="col" class="genis-ekran">1 month</th><th scope="col">1-day volume <button type="button" class="terim" popovertarget="t-hacim" aria-label="What is volume?">?</button></th></tr></thead>
-      <tbody id="bakis-govde"></tbody>
-    </table></div>
-    <p class="not">Press a pair to show it in the chart below. Values are as of the end of the recording.</p>
-  </div>
   <div class="panel-yeri">
   <form class="fiyat-panel" id="secim">
     <fieldset class="secim-satir">

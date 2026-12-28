@@ -42,14 +42,37 @@
       <h2 id="kayit-b">Piyasa kaydı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
       <p class="saat" id="an"></p>
     </div>
-    <ul class="balonlar" id="balonlar">
-      <li class="btcusdt" data-sembol="BTCUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">BTC/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="ethusdt" data-sembol="ETHUSDT"><div class="halka"><div class="balon"></div></div><p><strong translate="no">ETH/USDT</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="usdttry" data-sembol="USDTTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">USDT/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
-      <li class="paxgtry" data-sembol="PAXGTRY"><div class="halka"><div class="balon"></div></div><p><strong translate="no">PAXG/TRY</strong><span class="fiyat"></span><span class="hiz"></span></p></li>
+    <ul class="kartlar" id="kartlar">
+      <li data-sembol="BTCUSDT">
+        <h3><button type="button" translate="no">BTC/USDT</button> <small>Bitcoin</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-btcusdt"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="ETHUSDT">
+        <h3><button type="button" translate="no">ETH/USDT</button> <small>Ethereum</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-ethusdt"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="USDTTRY">
+        <h3><button type="button" translate="no">USDT/TRY</button> <small>Dijital dolar</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-usdttry"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="PAXGTRY">
+        <h3><button type="button" translate="no">PAXG/TRY</button> <small>Dijital altın</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-paxgtry"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
     </ul>
     <p class="uyku" id="uyku"></p>
-    <div class="cizim" id="serit"></div>
     <div class="kumanda">
       <button type="button" class="dugme" id="kayit-oynat" data-durdur="Duraklat" data-baslat="Kaydı oynat">Kaydı oynat</button>
       <label for="zaman">Zamanda gezin</label>
@@ -57,8 +80,8 @@
       <button type="button" class="dugme ikinci" id="gune-git">Bu günün grafiklerini aç</button>
     </div>
     <div class="aciklama">
-      <p>Daire, o çiftin kendi en yoğun anına göre büyür. Alttaki çizgi dört çiftin dakikadaki toplam işlem sayısıdır.</p>
-      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok; uzun boşluklar dar çizilir. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir.</p>
+      <p>Her kart bir işlem çifti <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button>. Çizgi, kaydın başından seçtiğin ana kadar olan fiyattır. Noktalı çizgi ilk fiyattır; yüzde ona göre değişimdir. Karta basınca büyük grafiği açılır.</p>
+      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok; uzun boşluklar dar çizilir. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir. Hacim yalnız kaydın açık olduğu süreyi sayar.</p>
       <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an uydurma veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
       <noscript><p>Kayıt ve etkileşimli bölümler JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
     </div>
@@ -69,14 +92,6 @@
   <div class="kap">
   <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
   <p class="aralik" id="aralik"></p>
-  <div class="bakis" id="bakis" hidden>
-    <h3>Dört çift bir bakışta</h3>
-    <div class="tablo" tabindex="0" role="region" aria-label="Çiftlerin özet tablosu"><table>
-      <thead><tr><th scope="col">Çift <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button></th><th scope="col">Son fiyat</th><th scope="col">1 gün</th><th scope="col" class="genis-ekran">1 hafta</th><th scope="col" class="genis-ekran">1 ay</th><th scope="col">1 günlük hacim <button type="button" class="terim" popovertarget="t-hacim" aria-label="Hacim nedir?">?</button></th></tr></thead>
-      <tbody id="bakis-govde"></tbody>
-    </table></div>
-    <p class="not">Bir çifte basınca aşağıdaki grafik ona geçer. Değerler kaydın son anına göredir.</p>
-  </div>
   <div class="panel-yeri">
   <form class="fiyat-panel" id="secim">
     <fieldset class="secim-satir">

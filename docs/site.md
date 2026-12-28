@@ -4,7 +4,7 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
+| `index.html`, `en/index.html` | Ana sayfa: oynatılabilen fiyat kartları, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
 | `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, servis durdurma benzetimi, kurallar, kapsam |
 | `js/kayit.js` | Oynatıcı, fiyat paneli, oynaklık ve yoğun saatler |
 | `js/ortak.js` | Metinler, biçimler ve ortak çizim araçları |
@@ -65,7 +65,7 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
 
-- **Daireler:** Her çift kendi en yoğun 15 dakikasına göre büyür. Farklı çiftlerin daireleri birbiriyle karşılaştırılmaz.
+- **Fiyat kartları:** Sayfa kaydın son anıyla açılır. Yüzde, kaydın ilk fiyatına göredir ve fiyat panelindeki "Tümü" ile aynıdır. Hacim, gösterilen andan önceki 24 saatin toplamıdır; kaydın ilk 24 saatinde "–" yazılır. Çizgilerin dikey ölçeği her kartta ayrıdır. Kayıt kapalıyken son bilinen fiyat soluk gösterilir.
 
 ## Benzetim
 
