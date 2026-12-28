@@ -1,4 +1,4 @@
-import { DILIM, GUN, METIN, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sayi, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { DILIM, GUN, METIN, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sayi, tr, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 
 const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
@@ -10,11 +10,55 @@ const stil = (s) => {
   return { renk: RENKLER[i % RENKLER.length], kesik: i >= RENKLER.length };
 };
 
+const hacimTopla = (satirlar) => (satirlar.length && satirlar.every((s) => s[9] !== undefined) ? satirlar.reduce((n, s) => n + s[9], 0) : null);
+
+export function bakisKur(sec) {
+  const uzunluk = (veri.bitis - veri.baslangic) / GUN + 1 / 24;
+  bul("bakis-govde").replaceChildren(...ciftler().map((s) => {
+    const satir = document.createElement("tr");
+    const ad = document.createElement("th");
+    ad.scope = "row";
+    const dugme = document.createElement("button");
+    dugme.type = "button";
+    dugme.dataset.sembol = s;
+    dugme.translate = false;
+    dugme.textContent = ciftAdi(s);
+    dugme.addEventListener("click", () => sec(s));
+    ad.append(dugme);
+    satir.append(ad);
+    const tutar = (yazi) => {
+      const birim = document.createElement("span");
+      birim.className = "genis-ekran";
+      birim.textContent = ` ${birimi(s)}`;
+      satir.insertCell().append(yazi, birim);
+    };
+    tutar(fiyatYaz(veri.semboller[s].at(-1)[4]));
+    for (const gun of [1, 7, 30]) {
+      const h = satir.insertCell();
+      const d = gun <= uzunluk ? kesit(s, veri.bitis - gun * GUN, veri.bitis).degisim : null;
+      h.textContent = d === null ? "–" : isaretli(d);
+      h.className = `${d === null ? "" : d < 0 ? "dustu" : "artti"}${gun > 1 ? " genis-ekran" : ""}`;
+    }
+    const hacim = hacimTopla(kesit(s, veri.bitis - GUN, veri.bitis).satirlar);
+    if (hacim === null) satir.insertCell().textContent = "–";
+    else tutar(buyukSayi(hacim));
+    return satir;
+  }));
+  bul("bakis").hidden = false;
+}
+
+export function bakisSec(sembol) {
+  for (const b of bul("bakis-govde").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sembol === sembol));
+}
+
 export function ozetYaz({ bas, son, ad }, sembol) {
   const { satirlar } = kesit(sembol, bas, son);
   bul("ozet").hidden = !satirlar.length;
   if (!satirlar.length) return;
-  const birim = sembol.endsWith("TRY") ? "TRY" : "USDT";
+  const birim = birimi(sembol);
+  const hacim = hacimTopla(satirlar);
+  bul("hacim-kutu").hidden = hacim === null;
+  bul("hacim-toplam").textContent = hacim === null ? "" : `${buyukSayi(hacim)} ${birim}`;
   const enDusuk = satirlar.reduce((e, s) => (s[3] < e[3] ? s : e));
   const enYuksek = satirlar.reduce((e, s) => (s[2] > e[2] ? s : e));
   const [alt, ust] = [enDusuk[3], enYuksek[2]];

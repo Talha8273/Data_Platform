@@ -252,10 +252,28 @@ figcaption, .okuma, .not { color: var(--soluk); }
 .aralik-cubuk { position: relative; height: 10px; margin-inline: 8px; border-radius: 5px; background: var(--acik); }
 .aralik-cubuk i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid #fff; border-radius: 50%; background: var(--akis); box-shadow: 0 1px 4px rgb(38 52 77 / 0.35); transition: left 0.35s ease; }
 .aralik-cumle { margin-top: 0.75rem; }
-.ozet dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--izgara); }
+.ozet dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--izgara); }
 .ozet dt { font-weight: 600; }
 .ozet dd { margin: 0; font: 600 1.6rem/1.3 var(--baslik); font-variant-numeric: tabular-nums; }
 .ozet dd.acik { color: var(--soluk); font: 400 1rem/1.5 "Barlow", system-ui, sans-serif; }
+
+.terim { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; border: 1px solid #bccbe0; border-radius: 50%; background: #fff; color: var(--akis); font: 600 1rem/1 "Barlow", system-ui, sans-serif; vertical-align: middle; cursor: pointer; position: relative; }
+.terim::after { content: ""; position: absolute; inset: -0.6rem; }
+.terim:hover { border-color: var(--akis); background: var(--acik); }
+.terim[hidden] { display: none; }
+.terim-kutu { width: min(26rem, calc(100vw - 2rem)); padding: 1.4rem; border: 0; border-radius: 14px; background: #fff; color: var(--murekkep); box-shadow: 0 12px 40px rgb(38 52 77 / 0.28); }
+.terim-kutu::backdrop { background: rgb(38 52 77 / 0.25); }
+.terim-kutu h3 { font-size: 1.4rem; }
+.terim-kutu p { margin-block: 0.5rem 1.1rem; }
+.bakis { margin-top: 1.75rem; padding: 1.25rem; border-radius: 14px; background: #fff; }
+.bakis[hidden], #hacim-kutu[hidden] { display: none; }
+.bakis table { width: 100%; margin-top: 0.5rem; }
+.bakis :is(th, td) { vertical-align: middle; padding: 0.35rem 0.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.bakis :is(th, td):first-child { padding-left: 0; text-align: left; }
+.bakis tbody button { min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid #d5deea; border-radius: 8px; background: #fff; color: var(--murekkep); font: 600 1rem/1.3 "Barlow", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.bakis tbody button:hover { border-color: var(--akis); }
+.bakis tbody button[aria-pressed="true"] { border-color: var(--akis); background: var(--acik); }
+.bakis .not { margin-top: 0.75rem; }
 
 .takvim { width: min(22rem, calc(100vw - 2rem)); padding: 1.1rem; border: 0; border-radius: 14px; background: #fff; color: var(--murekkep); box-shadow: 0 12px 40px rgb(38 52 77 / 0.28); overscroll-behavior: contain; }
 .takvim::backdrop { background: rgb(38 52 77 / 0.25); }
@@ -444,6 +462,11 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .donemler small { font-size: 0.8rem; white-space: normal; text-align: center; overflow-wrap: anywhere; }
   .fiyat-panel { padding: 1rem; }
   .turler { margin-left: 0; }
+  .genis-ekran { display: none; }
+  .bakis { padding: 1rem; }
+  .bakis :is(th, td) { padding-inline: 0.3rem; }
+  .bakis :is(th, td):last-child { padding-right: 0; }
+  .bakis tbody button { padding-inline: 0.5rem; }
   .aralik-olcer { grid-template-columns: 1fr 1fr; }
   .aralik-cubuk { grid-column: 1 / -1; grid-row: 2; }
   .ozet dl { grid-template-columns: 1fr; gap: 1rem; }

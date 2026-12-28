@@ -25,7 +25,8 @@ ozet AS (
            sum(trades) AS islem,
            count(*) AS mum,
            coalesce(sum(r * r), 0) AS r2,
-           count(r) AS r_adet
+           count(r) AS r_adet,
+           sum(volume * (high + low + close) / 3) AS hacim
     FROM getiri
     GROUP BY symbol, dilim
 ),
@@ -57,7 +58,7 @@ SELECT json_build_object(
         FROM (
             SELECT symbol, json_agg(json_build_array(
                 dilim, o, h, l, c, islem, mum,
-                round((r2 * 1e8)::numeric, 3), r_adet) ORDER BY dilim) AS satirlar
+                round((r2 * 1e8)::numeric, 3), r_adet, round(hacim)) ORDER BY dilim) AS satirlar
             FROM ozet
             GROUP BY symbol
         ) s

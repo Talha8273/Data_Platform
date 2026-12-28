@@ -69,6 +69,14 @@
   <div class="kap">
   <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
   <p class="aralik" id="aralik"></p>
+  <div class="bakis" id="bakis" hidden>
+    <h3>Dört çift bir bakışta</h3>
+    <div class="tablo" tabindex="0" role="region" aria-label="Çiftlerin özet tablosu"><table>
+      <thead><tr><th scope="col">Çift <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button></th><th scope="col">Son fiyat</th><th scope="col">1 gün</th><th scope="col" class="genis-ekran">1 hafta</th><th scope="col" class="genis-ekran">1 ay</th><th scope="col">1 günlük hacim <button type="button" class="terim" popovertarget="t-hacim" aria-label="Hacim nedir?">?</button></th></tr></thead>
+      <tbody id="bakis-govde"></tbody>
+    </table></div>
+    <p class="not">Bir çifte basınca aşağıdaki grafik ona geçer. Değerler kaydın son anına göredir.</p>
+  </div>
   <div class="panel-yeri">
   <form class="fiyat-panel" id="secim">
     <fieldset class="secim-satir">
@@ -105,7 +113,12 @@
       <button type="button" class="yuvarlak" id="buyut" aria-label="Grafiği büyüt" data-ac="Grafiği büyüt" data-kapat="Büyük grafiği kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <p class="okuma" id="mum-okuma"></p>
-    <p class="not" id="mum-aciklama"></p>
+    <p class="not"><span id="mum-aciklama"></span> <button type="button" class="terim" popovertarget="t-mum" aria-label="Mum grafiği nasıl okunur?" id="mum-terim" hidden>?</button></p>
+    <div class="terim-kutu" id="t-mum" popover role="dialog" aria-labelledby="tb-mum">
+      <h3 id="tb-mum">Mum grafiği nasıl okunur?</h3>
+      <p>Her mum bir zaman dilimidir. Kutu, dilimin ilk ve son fiyatı arasıdır. İnce çizgi, görülen en düşük ve en yüksek fiyata uzanır. Yeşil mumda fiyat yükselmiş, kırmızı mumda düşmüştür.</p>
+      <button type="button" class="dugme ikinci" popovertarget="t-mum" popovertargetaction="hide">Kapat</button>
+    </div>
     <div class="takvim" id="takvim" popover role="dialog" aria-label="Tarih aralığı seç">
       <div class="takvim-ust">
         <button type="button" class="yuvarlak" id="ay-geri" aria-label="Önceki ay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -129,12 +142,13 @@
     <p class="aralik-cumle" id="aralik-cumle"></p>
     <dl>
       <div><dt>Ortalama fiyat</dt><dd id="ortalama"></dd><dd class="acik">Dönem boyunca 15&nbsp;dakikada bir bakılan fiyatların ortalaması.</dd></div>
+      <div id="hacim-kutu"><dt>İşlem hacmi <button type="button" class="terim" popovertarget="t-hacim" aria-label="Hacim nedir?">?</button></dt><dd id="hacim-toplam"></dd><dd class="acik">Bu çiftte alınıp satılan toplam tutar, yaklaşık.</dd></div>
       <div><dt>Alım satım sayısı</dt><dd id="islem-toplam"></dd><dd class="acik">Bu çiftte kaç kez alım satım yapıldığı. Para tutarı değildir.</dd></div>
-      <div><dt>Bir gündeki hareket</dt><dd id="gun-hareket"></dd><dd class="acik">Bir günün en düşük ve en yüksek fiyatı arasındaki fark; günlerin ortancası.</dd></div>
+      <div><dt>Bir gündeki hareket <button type="button" class="terim" popovertarget="t-ortanca" aria-label="Ortanca nedir?">?</button></dt><dd id="gun-hareket"></dd><dd class="acik">Bir günün en düşük ve en yüksek fiyatı arasındaki fark; günlerin ortancası.</dd></div>
     </dl>
   </section>
   <figure>
-    <h3>Fiyat ne kadar oynuyor? (oynaklık)</h3>
+    <h3>Fiyat ne kadar oynuyor? (oynaklık) <button type="button" class="terim" popovertarget="t-oynaklik" aria-label="Oynaklık nedir?">?</button></h3>
     <p class="okuma" id="oynaklik-okuma"></p>
     <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
     <figcaption><p>Çizgi yükseldikçe fiyat daha hızlı oynuyor demektir. Yönü göstermez: artış da düşüş de çizgiyi yükseltir. Değer, bir dakikadan diğerine tipik değişimdir. 30’dan az ölçümü olan saat çizilmez.</p></figcaption>
@@ -155,10 +169,10 @@
       <div class="cizim" id="kiyas-grafik" data-ad="Çiftlerin yüzde değişim grafiği"></div>
     </figure>
     <figure>
-      <h3>Birlikte mi hareket ediyorlar?</h3>
+      <h3>Birlikte mi hareket ediyorlar? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="Korelasyon nedir?">?</button></h3>
       <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
       <div class="tablo" tabindex="0" role="region" aria-label="Korelasyon tablosu"><table class="korelasyon" id="korelasyon"></table></div>
-      <figcaption><p>Korelasyon −1 ile 1 arasındadır. 1’e yakınsa iki çift aynı anda aynı yöne, −1’e yakınsa ters yöne gider; 0’a yakınsa belirgin bir doğrusal ilişki yoktur. 15&nbsp;dakikalık getirilerden hesaplanır (Pearson). Birlikte hareket etmek, birinin diğerine neden olduğunu göstermez.</p></figcaption>
+      <figcaption><p>1’e yakın: birlikte hareket ediyorlar. 0’a yakın: belirgin bir ilişki yok. −1’e yakın: ters hareket ediyorlar. 15&nbsp;dakikalık fiyat değişimlerinden hesaplanır (Pearson).</p></figcaption>
     </figure>
   </div>
 </section>
@@ -189,6 +203,32 @@
 </section>
 </main>
 <dialog class="buyut-kutu" id="buyut-kutu" aria-label="Büyük fiyat grafiği"></dialog>
+
+<div class="terim-kutu" id="t-cift" popover role="dialog" aria-labelledby="tb-cift">
+  <h3 id="tb-cift">İşlem çifti nedir?</h3>
+  <p>İki varlığın birbirine göre fiyatıdır. BTC/USDT 94.500 ise 1 Bitcoin 94.500 USDT eder. Soldaki alınıp satılan, sağdaki ödeme yapılan varlıktır.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-cift" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-hacim" popover role="dialog" aria-labelledby="tb-hacim">
+  <h3 id="tb-hacim">Hacim nedir?</h3>
+  <p>Belirli bir sürede alınıp satılan toplam tutardır. 10 kişi 100’er liralık alım yaparsa hacim 1.000 lira olur. Yüksek hacim ilginin çok olduğunu gösterir, fiyatın artacağını göstermez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-hacim" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-ortanca" popover role="dialog" aria-labelledby="tb-ortanca">
+  <h3 id="tb-ortanca">Ortanca nedir?</h3>
+  <p>Değerleri küçükten büyüğe sırala, tam ortadaki ortancadır. Tek bir aşırı gün ortalamayı çok oynatır, ortancayı az oynatır. Bu yüzden “olağan bir gün” için ortanca kullanılır.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-ortanca" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-oynaklik" popover role="dialog" aria-labelledby="tb-oynaklik">
+  <h3 id="tb-oynaklik">Oynaklık nedir?</h3>
+  <p>Fiyatın ne kadar hızlı ve çok değiştiğidir. Fiyat aynı yerde duruyorsa düşük, sık sık inip çıkıyorsa yüksektir. Yön söylemez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-oynaklik" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-korelasyon" popover role="dialog" aria-labelledby="tb-korelasyon">
+  <h3 id="tb-korelasyon">Korelasyon nedir?</h3>
+  <p>İki fiyatın aynı anda aynı yöne gidip gitmediğini gösteren sayıdır. 1’e yakınsa birlikte, −1’e yakınsa ters hareket ederler. 0’a yakınsa aralarında belirgin bir doğrusal ilişki yoktur. Birinin diğerine neden olduğunu göstermez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-korelasyon" popovertargetaction="hide">Kapat</button>
+</div>
 
 <footer class="kap">
   <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="altyapi.html">Altyapı</a></p>

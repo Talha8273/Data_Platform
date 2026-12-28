@@ -1,6 +1,6 @@
-import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, ortanca, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, birimi, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, ortanca, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 import { takvimKur } from "./takvim.js";
-import { ciftler, kiyasCiz, kiyasSecimiKur, korelasyonYaz, ozetYaz } from "./metrik.js";
+import { bakisKur, bakisSec, ciftler, kiyasCiz, kiyasSecimiKur, korelasyonYaz, ozetYaz } from "./metrik.js";
 
 const kutular = Object.fromEntries(["serit", "mum", "oynaklik", "saat"].map((id) => [id, bul(id)]));
 const okumalar = Object.fromEntries(["mum", "oynaklik", "saat"].map((id) => [id, bul(`${id}-okuma`)]));
@@ -181,9 +181,8 @@ function donemleriYaz() {
 }
 
 function basligiYaz(fiyat, degisim, alt) {
-  const birim = seciliCift().endsWith("TRY") ? "TRY" : "USDT";
   bul("fiyat-deger").textContent = fiyat === null ? "–" : fiyatYaz(fiyat);
-  bul("fiyat-birim").textContent = birim;
+  bul("fiyat-birim").textContent = birimi(seciliCift());
   const d = bul("fiyat-degisim");
   d.textContent = degisim === null ? "" : `${degisim < 0 ? "▼" : "▲"} ${isaretli(degisim)}`;
   d.className = degisim < 0 ? "dustu" : "artti";
@@ -196,6 +195,8 @@ function fiyatCiz() {
   const sembol = seciliCift();
   const { satirlar, basi, degisim } = kesit(sembol, bas, son);
   bul("cift-ad").textContent = ciftAdi(sembol);
+  bakisSec(sembol);
+  bul("mum-terim").hidden = tur !== "mum";
   bul("cift-tanim").textContent = METIN.tanim[sembol] ?? "";
   const bosluklu = veri.bosluklar.some(([a, b]) => b > bas && a < son);
   bul("mum-aciklama").textContent = METIN.notlar[tur]
@@ -533,6 +534,11 @@ function secimiKur() {
   if (secim.querySelector("[name=sure]:checked")?.disabled) [...sure].find((x) => x.value === "tumu").checked = true;
   if (takvim.gecerli(p.get("bas")) && takvim.gecerli(p.get("bit")) && p.get("bas") <= p.get("bit")) aralik = { bas: p.get("bas"), bit: p.get("bit") };
   tarihiYaz();
+  bakisKur((s) => {
+    [...sembol].find((e) => e.value === s).checked = true;
+    adresiYaz();
+    secimeGoreCiz();
+  });
   secim.addEventListener("change", (e) => {
     if (e.target.name === "sure") {
       aralik = null;

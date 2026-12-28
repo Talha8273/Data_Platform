@@ -46,7 +46,7 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 | USDT/TRY | +%0,05 | +%0,4 | +%1,5 | +%4,5 | +%4,6 | - |
 | PAXG/TRY | -%0,5 | +%2 | +%3 | +%12 | +%12,5 | - |
 
-En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir.
+Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 500 USDT, USDT 20.000 TRY, PAXG 15.000 TRY. En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir.
 
 ## Hesaplar
 
@@ -56,6 +56,7 @@ En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin
 - **Zaman ekseni:** 45 güne kadar olan dönemlerde bir saatten uzun boşluklar sabit genişlikte dar bir bantla çizilir ve süresi bandın üstüne yazılır. Bantlar toplamda grafiğin en çok %30'unu kaplar. Daha uzun dönemlerde eksen gerçek orandadır.
 - **Dönem değişimi:** Dönemin son fiyatı başlangıç fiyatıyla karşılaştırılır. Başlangıç, dönemden önceki son kapanıştır; o kapanış 12 saatten eskiyse dönemin ilk açılış fiyatı kullanılır. Kayıt yeterince uzun değilse 1 ay ve 3 ay kilitli görünür, veri uzadıkça kendiliğinden açılır.
 - **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
+- **İşlem hacmi:** Her dakikalık mumda `miktar * (en yüksek + en düşük + kapanış) / 3`, sonra toplam. Mumda işlem tutarı saklanmadığı için yaklaşıktır. Çiftin sağındaki para birimindedir, bu yüzden USDT ve TRY hacimleri doğrudan karşılaştırılmaz.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
 - **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır.

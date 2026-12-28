@@ -342,6 +342,8 @@ export const gunKodu = (t) => new Date((t + FARK) * 1000).toISOString().slice(0,
 export const kodGun = (kod) => Date.parse(`${kod}T00:00:00+03:00`) / 1000;
 export const isaretli = (v) => new Intl.NumberFormat(yerel, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(v);
 export const fiyatYaz = (v) => sayi(v, v < 100 ? 3 : 0);
+export const buyukSayi = (v) => new Intl.NumberFormat(yerel, { notation: "compact", compactDisplay: "long", maximumFractionDigits: v < 1e6 ? 0 : 1 }).format(v);
+export const birimi = (s) => (s.endsWith("TRY") ? "TRY" : "USDT");
 export const ciftAdi = (s) => s.replace(/(USDT|TRY)$/, "/$1");
 export const kisaAd = (s) => s.replace(/(USDT|TRY)$/, "");
 

@@ -15,22 +15,22 @@ DIP = 53 * 1440 + 720
 
 CIFTLER = {
     "BTCUSDT": {
-        "son": 94500, "hane": 2, "oynaklik": 0.0004, "ortak": 0.9, "islem": 0.62,
+        "son": 94500, "hane": 2, "oynaklik": 0.0004, "ortak": 0.9, "islem": 0.62, "tutar": 800,
         "degisim": {1: 0.01, 7: -0.03, 30: 0.05, 90: 0.08, 91: 0.12},
         "capa": {TEPE: 100000, DIP: 80000}, "sinir": (80000, 100000),
     },
     "ETHUSDT": {
-        "son": 3300, "hane": 2, "oynaklik": 0.0005, "ortak": 0.9, "islem": 0.33,
+        "son": 3300, "hane": 2, "oynaklik": 0.0005, "ortak": 0.9, "islem": 0.33, "tutar": 500,
         "degisim": {1: 0.015, 7: -0.04, 30: 0.06, 90: 0.1, 91: 0.15},
         "capa": {TEPE: 3600, DIP: 2700}, "sinir": (2700, 3600),
     },
     "USDTTRY": {
-        "son": 51.5, "hane": 3, "oynaklik": 0.00004, "ortak": 0.0, "islem": 0.04,
+        "son": 51.5, "hane": 3, "oynaklik": 0.00004, "ortak": 0.0, "islem": 0.04, "tutar": 20000,
         "degisim": {1: 0.0005, 7: 0.004, 30: 0.015, 90: 0.045, 91: 0.046},
         "capa": {}, "sinir": (1, 1000),
     },
     "PAXGTRY": {
-        "son": 185000, "hane": 0, "oynaklik": 0.0002, "ortak": 0.3, "islem": 0.01,
+        "son": 185000, "hane": 0, "oynaklik": 0.0002, "ortak": 0.3, "islem": 0.01, "tutar": 15000,
         "degisim": {1: -0.005, 7: 0.02, 30: 0.03, 90: 0.12, 91: 0.125},
         "capa": {}, "sinir": (1, 1000000),
     },
@@ -77,7 +77,7 @@ def dilimler(ayar, yol, gunluk, bas, rastgele):
         )
         satirlar.append([
             bas + i * 60, parca[0], max(parca), min(parca), parca[-1],
-            islem, 15, round(r2 * 1e8, 3), 15,
+            islem, 15, round(r2 * 1e8, 3), 15, islem * ayar["tutar"],
         ])
     return satirlar
 
