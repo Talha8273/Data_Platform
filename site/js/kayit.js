@@ -1,4 +1,4 @@
-import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, parcala, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yuzde, zamanEkseni } from "./ortak.js";
+import { DILIM, EN_AZ_GUN, EN_AZ_OLCUM, FARK, GENIS, GUN, METIN, SAAT, anUzun, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimYaz, dilimle, ekle, fiyatYaz, gunBasi, gunKisa, gunKodu, gunUzun, hareketAz, hizala, imlecKur, imlecler, isaretli, izCiz, kesit, kodGun, parcala, sayi, taramaTanimi, tr, tuval, veri, veriKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 import { takvimKur } from "./takvim.js";
 import { ciftler, dususCiz, kiyasCiz, kiyasSecimiKur, korelasyonYaz } from "./metrik.js";
 
@@ -62,11 +62,11 @@ function seritCiz() {
   }
   const noktalar = [...dilimler.values()].map((d) => ({ t: d.t, v: d.n / d.dk }));
   const ust = Math.max(...noktalar.map((n) => n.v)) * 1.05;
-  const x = (t) => c.sol + ((t - bas) / (son - bas)) * (c.sag - c.sol);
+  const x = zamanOlcegi(c, bas, son);
   const y = (v) => c.alt - (v / ust) * (c.alt - c.ust);
   dikeyEksen(c, y, 0, ust, 3, sayi);
   zamanEkseni(c, x, bas, son);
-  bosluklariCiz(c, x, bas, son);
+  bosluklariCiz(c, x, bas, son, true);
   izCiz(c, noktalar, x, y, adim);
   const ibre = ekle(c.svg, "g", { class: "ibre" });
   ekle(ibre, "line", { x1: 0, x2: 0, y1: c.ust, y2: c.alt });
@@ -79,7 +79,7 @@ function goster(yeni) {
   konum = Math.max(0, Math.min(anlar.length - 1, yeni));
   const an = anlar[Math.floor(konum)];
   const { c, x, ibre } = serit;
-  const yer = Math.max(c.sol, Math.min(c.sag, x(an.t + (konum % 1) * DILIM)));
+  const yer = x(an.t + (konum % 1) * DILIM);
   ibre.setAttribute("transform", `translate(${yer} 0)`);
   zaman.value = Math.floor(konum);
   const ad = anUzun(an.t);
@@ -205,10 +205,9 @@ function fiyatCiz() {
   const cizgili = tur === "cizgi" || tur === "alan";
   const eksenli = buyuk || !cizgili;
   const c = tuval(kutular.mum, eksenli ? 66 : 14, 16, 26, 30);
-  const x = (t) => c.sol + ((t - bas) / (son - bas)) * (c.sag - c.sol);
-  const piksel = (c.sag - c.sol) / (son - bas);
-  let adim = cizgiAdimi(c, bas, son, cizgili ? 2.5 : 7);
-  if (tur === "degisim") adim = son - bas > 2 * GUN ? GUN : SAAT;
+  const x = zamanOlcegi(c, bas, son);
+  let adim = cizgiAdimi(x, bas, son, cizgili ? 2.5 : 7);
+  if (tur === "degisim") adim = x.kalan > 2 * GUN ? GUN : SAAT;
   let liste = dilimle(satirlar, adim);
   if (tur === "degisim") {
     const kapanis = new Map(dilimle(veri.semboller[sembol], adim).map((m) => [m.t, m.c]));
@@ -234,23 +233,23 @@ function fiyatCiz() {
   const y = (v) => c.alt - ((v - alt) / (ust - alt)) * (c.alt - c.ust);
   if (eksenli) dikeyEksen(c, y, alt, ust, 5, tur === "degisim" ? (v, h) => yuzde(v, Math.max(0, h - 2)) : sayi);
   zamanEkseni(c, x, bas, son);
-  bosluklariCiz(c, x, bas, son);
+  bosluklariCiz(c, x, bas, son, true);
+  if (x.daralan.length) bul("mum-aciklama").textContent += METIN.dar + (x.yazili ? METIN.darSure : "");
   kutular.mum.dataset.yon = degisim < 0 ? "dustu" : "artti";
 
-  const en = Math.max(3, Math.min(tur === "mum" ? 14 : 34, adim * piksel - 3));
-  const orta = (m) => Math.min(c.sag - (cizgili ? 0 : en / 2 + 1), Math.max(c.sol + (cizgili ? 0 : en / 2 + 1), x(m.t + adim / 2)));
+  const en = Math.max(3, Math.min(tur === "mum" ? 14 : 34, adim * x.piksel - 3));
+  const orta = (m) => Math.min(c.sag - (cizgili ? 0 : en / 2 + 1), Math.max(c.sol + (cizgili ? 0 : en / 2 + 1), x.orta(m.t, adim)));
   if (cizgili) {
-    const xx = (t) => Math.max(c.sol, Math.min(c.sag, x(t)));
     if (tur === "alan") {
       for (const p of parcala(liste, adim)) {
         if (p.length < 2) continue;
-        const yol = p.map((m) => `${xx(m.t + adim / 2).toFixed(1)} ${y(m.v).toFixed(1)}`).join("L");
-        ekle(c.svg, "path", { class: "alan", d: `M${xx(p[0].t + adim / 2)} ${c.alt}L${yol}L${xx(p.at(-1).t + adim / 2)} ${c.alt}Z` });
+        const yol = p.map((m) => `${x.orta(m.t, adim).toFixed(1)} ${y(m.v).toFixed(1)}`).join("L");
+        ekle(c.svg, "path", { class: "alan", d: `M${x.orta(p[0].t, adim)} ${c.alt}L${yol}L${x.orta(p.at(-1).t, adim)} ${c.alt}Z` });
       }
     }
-    izCiz(c, liste, xx, y, adim, { sinif: "iz yonlu", bag: true });
+    izCiz(c, liste, x, y, adim, { sinif: "iz yonlu", bag: true });
     const ucu = liste.at(-1);
-    ekle(c.svg, "circle", { class: "uc-nokta", cx: xx(ucu.t + adim / 2), cy: y(ucu.v), r: 5 });
+    ekle(c.svg, "circle", { class: "uc-nokta", cx: x.orta(ucu.t, adim), cy: y(ucu.v), r: 5 });
   }
   if (tur === "degisim") ekle(c.svg, "line", { class: "sifir", x1: c.sol, x2: c.sag, y1: y(0), y2: y(0) });
   const an = (t) => (adim >= GUN ? gunKisa(t) : anYaz(t));
@@ -396,15 +395,15 @@ function oynaklikCiz() {
   const noktalar = [...saatler.values()].filter((k) => k.n >= EN_AZ_OLCUM).map((k) => ({ t: k.t, v: Math.sqrt(k.r2 / k.n) * 1e-4 }));
   if (!noktalar.length) return bosGoster(kutular.oynaklik, okumalar.oynaklik);
   const c = tuval(kutular.oynaklik, 66, 10, 14, 30);
-  const x = (t) => c.sol + ((t - bas) / (son - bas)) * (c.sag - c.sol);
+  const x = zamanOlcegi(c, bas, son);
   const ust = Math.max(...noktalar.map((n) => n.v), 1e-7) * 1.08;
   const y = (v) => c.alt - (v / ust) * (c.alt - c.ust);
   dikeyEksen(c, y, 0, ust, 4, (v, hane) => yuzde(v, Math.max(0, hane - 2)));
   zamanEkseni(c, x, bas, son);
   bosluklariCiz(c, x, bas, son);
   izCiz(c, noktalar, x, y, adim);
-  const kenar = (t) => Math.min(c.sag - 3, Math.max(c.sol + 3, x(t + adim / 2)));
-  const r = x(bas + adim) - x(bas) < 2.5 ? 0.9 : 2.4;
+  const kenar = (t) => Math.min(c.sag - 3, Math.max(c.sol + 3, x.orta(t, adim)));
+  const r = adim * x.piksel < 2.5 ? 0.9 : 2.4;
   for (const n of noktalar) ekle(c.svg, "circle", { class: "nokta", cx: kenar(n.t), cy: y(n.v), r });
   imlecKur(c, noktalar.map((n) => ({ x: kenar(n.t), metin: `${adim === GUN ? gunKisa(n.t) : anYaz(n.t)}: ${yuzde(n.v)}` })), okumalar.oynaklik, `${METIN.oynaklik}. ${METIN.her.cizgi(dilimYaz(adim))}`);
 }
@@ -437,8 +436,9 @@ const saatAdi = (s) => `${String(s).padStart(2, "0")}:00–${String((s + 1) % 24
 function saatCiz() {
   const saatler = saatleriTopla();
   const enIyi = saatler.reduce((e, s, i) => (s.m !== null && (e < 0 || s.m > saatler[e].m) ? i : e), -1);
+  const yeterli = saatler.filter((s) => s.m !== null).length;
   const gunSayisi = new Set(veri.acik.map(([t]) => gunBasi(t))).size;
-  bul("yogunluk-sonuc").textContent = enIyi < 0 ? METIN.azVeri : METIN.sonuc(saatAdi(enIyi), sayi(saatler[enIyi].m), gunSayisi);
+  bul("yogunluk-sonuc").textContent = enIyi < 0 ? METIN.azVeri : yeterli < 12 ? METIN.azSaat(saatAdi(enIyi), sayi(saatler[enIyi].m), yeterli, gunSayisi) : METIN.sonuc(saatAdi(enIyi), sayi(saatler[enIyi].m), gunSayisi);
   const c = tuval(kutular.saat, 58, 10, 34, 48);
   const ust = Math.max(...saatler.map((s) => s.m ?? 0), 0.1) * 1.02;
   const y = (v) => c.alt - (v / ust) * (c.alt - c.ust);

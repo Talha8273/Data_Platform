@@ -239,6 +239,7 @@ figcaption, .okuma, .not { color: var(--soluk); }
 .secilen line { stroke: var(--murekkep); stroke-width: 1; }
 .secilen circle { fill: var(--murekkep); stroke: #fff; stroke-width: 2; }
 .secilen { pointer-events: none; }
+.cizim .sure-yazi { font-size: 12px; }
 .cizim .cukur { fill: #dcbab5; }
 .cizim .dip { fill: var(--dustu); stroke: #fff; stroke-width: 2; }
 .cizim text.son-ad { font-weight: 700; font-size: 13.5px; fill: var(--murekkep); }

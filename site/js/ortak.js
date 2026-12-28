@@ -4,6 +4,7 @@ export const GUN = 86400;
 export const FARK = 3 * SAAT;
 export const EN_AZ_OLCUM = 30;
 export const EN_AZ_GUN = 3;
+const SURE_YERI = 34;
 export const GENIS = 45 * GUN;
 export const SURELER = [1, 7, 30, 90];
 export const SVG = "http://www.w3.org/2000/svg";
@@ -29,6 +30,10 @@ export const METIN = tr ? {
     degisim: "Kapanışın bir önceki dilimin kapanışına göre yüzde değişimi. Yukarı sütun artış, aşağı sütun düşüştür. Önceki dilim eksikse çizilmez.",
     islem: "Seçili çiftin dakikadaki işlem sayısı. Yalnızca kaydın açık olduğu dakikalar sayılır.",
   },
+  bosSure: (n) => `${n} sa`,
+  dar: " Taralı bantlarda kayıt yok; yer kazanmak için dar çizilir.",
+  darSure: " Üstteki sayı boşluğun süresidir.",
+  azSaat: (s, m, n, g) => `Yeterli kaydı olan ${n} saat içinde en yoğunu ${s}: dakikada yaklaşık ${m} işlem. Kayıttaki ${g} güne dayanır, günün geri kalanı henüz karşılaştırılamaz.`,
   genis: " Uzun sürede bir günden kısa boşluklar taranmaz.",
   donem: { 1: "Son 1 gün", 7: "Son 1 hafta", 30: "Son 1 ay", 90: "Son 3 ay", tumu: "Bütün kayıt" },
   kilit: (n, g) => `${n}/${g} gün`,
@@ -72,6 +77,10 @@ export const METIN = tr ? {
     degisim: "Percent change of the close against the previous interval’s close. Bars up are gains, bars down are losses. Left out when the previous interval is missing.",
     islem: "Trades per minute for the selected pair. Only minutes with recording are counted.",
   },
+  bosSure: (n) => `${n} h`,
+  dar: " Hatched bands have no recording; they are drawn narrow to save space.",
+  darSure: " The number above a band is its length.",
+  azSaat: (s, m, n, g) => `Among the ${n} hours with enough data, the busiest is ${s}, with about ${m} trades per minute. Based on ${g} days of recording; the rest of the day cannot be compared yet.`,
   genis: " Over long periods, gaps shorter than a day are not hatched.",
   donem: { 1: "Last day", 7: "Last week", 30: "Last month", 90: "Last 3 months", tumu: "Whole recording" },
   kilit: (n, g) => `${n}/${g} days`,
@@ -126,7 +135,7 @@ export function esikler(alt, ust, adet) {
   const us = 10 ** Math.floor(Math.log10(ham));
   const adim = [1, 2, 2.5, 5, 10].map((k) => k * us).find((k) => k >= ham);
   const liste = [];
-  for (let i = Math.ceil(alt / adim); i * adim <= ust; i++) liste.push(i * adim);
+  for (let i = Math.ceil(alt / adim); i * adim <= ust; i++) liste.push(i * adim + 0);
   const hane = Math.max(0, -Math.floor(Math.log10(adim) + 1e-9)) + (adim / us === 2.5 ? 1 : 0);
   return { liste, hane };
 }
@@ -158,32 +167,74 @@ export function dikeyEksen(c, y, alt, ust, adet, yaz) {
   }
 }
 
+function kayitsizlar(bas, son) {
+  const { bosluklar, baslangic, bitis } = veri;
+  return [[bas, baslangic], ...bosluklar, [bitis, son]]
+    .map(([a, b]) => [Math.max(a, bas), Math.min(b, son)])
+    .filter(([a, b]) => b > a);
+}
+
+export function zamanOlcegi(c, bas, son) {
+  const en = c.sag - c.sol;
+  const uzun = son - bas > GENIS ? [] : kayitsizlar(bas, son).filter(([a, b]) => b - a >= SAAT);
+  const bant = uzun.length ? Math.min(46, (en * 0.3) / uzun.length) : 0;
+  let daralan = [];
+  let kalan = son - bas;
+  let piksel = en / kalan;
+  for (;;) {
+    const yeni = uzun.filter(([a, b]) => (b - a) * piksel > bant);
+    if (yeni.length <= daralan.length) break;
+    daralan = yeni;
+    kalan = son - bas - daralan.reduce((n, [a, b]) => n + b - a, 0);
+    piksel = (en - daralan.length * bant) / (kalan || 1);
+  }
+  const durak = [[bas, c.sol]];
+  for (const [a, b] of daralan) {
+    const [t, px] = durak.at(-1);
+    const sol = px + (a - t) * piksel;
+    durak.push([a, sol], [b, sol + bant]);
+  }
+  durak.push([son, c.sag]);
+  const x = (t) => {
+    if (t <= bas) return c.sol;
+    if (t >= son) return c.sag;
+    const i = durak.findIndex((d) => d[0] >= t);
+    const [t0, p0] = durak[i - 1];
+    const [t1, p1] = durak[i];
+    return p0 + ((t - t0) / (t1 - t0)) * (p1 - p0);
+  };
+  x.orta = (t, adim) => (x(t) + x(t + adim)) / 2;
+  x.piksel = piksel;
+  x.kalan = kalan;
+  x.daralan = daralan;
+  x.yazili = bant >= SURE_YERI;
+  return x;
+}
+
 export function zamanEkseni(c, x, bas, son) {
   const gunluk = son - bas > 2 * GUN;
-  const aday = gunluk ? [GUN, 2 * GUN, 3 * GUN, 5 * GUN, 7 * GUN, 14 * GUN] : [SAAT, 2 * SAAT, 3 * SAAT, 6 * SAAT, 12 * SAAT];
-  const adim = aday.find((a) => ((c.sag - c.sol) * a) / (son - bas) >= 62) ?? aday.at(-1);
-  if (gunluk) {
-    for (let t = gunBasi(bas) + GUN; t < son; t += GUN) {
-      ekle(c.svg, "line", { class: "izgara", x1: x(t), x2: x(t), y1: c.ust, y2: c.alt });
-    }
-  }
-  let sira = gunluk ? gunBasi(bas) : hizala(bas, adim);
-  for (; sira < son; sira += adim) {
-    const yer = x(sira);
-    if (!gunluk && sira >= bas) ekle(c.svg, "line", { class: "izgara", x1: yer, x2: yer, y1: c.ust, y2: c.alt });
-    const etiket = Math.max(yer + 4, c.sol + 2);
-    if (sira + (gunluk ? GUN / 2 : 0) >= bas && etiket < c.sag - 40) {
-      ekle(c.svg, "text", { x: etiket, y: c.alt + 19 }, gunluk ? gunKisa(sira) : saatYaz(sira));
-    }
+  const adim = gunluk ? GUN : [SAAT, 2 * SAAT, 3 * SAAT, 6 * SAAT, 12 * SAAT].find((a) => a * x.piksel >= 62) ?? 12 * SAAT;
+  let bosYer = c.sol;
+  for (let t = gunluk ? gunBasi(bas) : hizala(bas, adim); t < son; t += adim) {
+    const kapali = x.daralan.find(([a, b]) => t >= a && t < b);
+    const yer = x(gunluk && kapali ? kapali[1] : t);
+    if (t >= bas && !kapali) ekle(c.svg, "line", { class: "izgara", x1: yer, x2: yer, y1: c.ust, y2: c.alt });
+    if (kapali && (!gunluk || kapali[1] >= Math.min(t + GUN, son))) continue;
+    if (t < bas && !gunluk) continue;
+    if (yer < bosYer || yer > c.sag - 40) continue;
+    ekle(c.svg, "text", { x: yer + 3, y: c.alt + 19 }, gunluk ? gunKisa(t) : saatYaz(t));
+    bosYer = yer + 62;
   }
 }
 
-export function bosluklariCiz(c, x, bas, son) {
+export function bosluklariCiz(c, x, bas, son, yazili = false) {
   const dolgu = taramaTanimi(c);
-  for (const [a, b] of veri.bosluklar) {
-    if (b <= bas || a >= son || (son - bas > GENIS && b - a < GUN)) continue;
-    const x1 = x(Math.max(a, bas));
-    ekle(c.svg, "rect", { x: x1, y: c.ust, width: Math.max(1, x(Math.min(b, son)) - x1), height: c.alt - c.ust, fill: dolgu });
+  for (const [a, b] of kayitsizlar(bas, son)) {
+    if (son - bas > GENIS && b - a < GUN) continue;
+    const sol = x(a);
+    const en = Math.max(1, x(b) - sol);
+    ekle(c.svg, "rect", { x: sol, y: c.ust, width: en, height: c.alt - c.ust, fill: dolgu });
+    if (yazili && en >= SURE_YERI && b - a >= SAAT) ekle(c.svg, "text", { class: "sure-yazi", x: sol + en / 2, y: c.ust - 7, "text-anchor": "middle" }, METIN.bosSure(Math.round((b - a) / SAAT)));
   }
 }
 
@@ -200,7 +251,7 @@ export function parcala(noktalar, adim) {
 }
 
 export function izCiz(c, noktalar, x, y, adim, { sinif = "iz", bag = false, renk } = {}) {
-  const yer = (n) => `${x(n.t + adim / 2).toFixed(1)} ${y(n.v).toFixed(1)}`;
+  const yer = (n) => `${x.orta(n.t, adim).toFixed(1)} ${y(n.v).toFixed(1)}`;
   const parcalar = parcala(noktalar, adim);
   if (bag) {
     const d = parcalar.slice(1).map((p, i) => `M${yer(parcalar[i].at(-1))}L${yer(p[0])}`).join("");
@@ -318,12 +369,11 @@ export function kesit(sembol, bas, son) {
   if (!satirlar.length) return { satirlar, basi: null, degisim: null };
   const once = hepsi.findLast((s) => s[0] + DILIM <= bas);
   const ilk = satirlar[0];
-  const basi = once && bas - once[0] - DILIM <= GUN / 2 ? { t: once[0] + DILIM, v: once[4] } : { t: ilk[0], v: ilk[1] };
+  const basi = once && bas - once[0] - DILIM <= GUN / 2 ? { t: once[0] + DILIM, v: once[4] } : { t: Math.max(ilk[0], veri.baslangic), v: ilk[1] };
   return { satirlar, basi, degisim: satirlar.at(-1)[4] / basi.v - 1 };
 }
 
-export function cizgiAdimi(c, bas, son, enAz = 2.5) {
+export function cizgiAdimi(x, bas, son, enAz = 2.5) {
   if (son - bas > GENIS) return GUN;
-  const piksel = (c.sag - c.sol) / (son - bas);
-  return [900, 1800, 3600, 7200, 14400, 21600, 43200, 86400].find((a) => a * piksel >= enAz) ?? GUN;
+  return [900, 1800, 3600, 7200, 14400, 21600, 43200, 86400].find((a) => a * x.piksel >= enAz) ?? GUN;
 }

@@ -1,4 +1,4 @@
-import { DILIM, METIN, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, sayi, tuval, veri, yuzde, zamanEkseni } from "./ortak.js";
+import { DILIM, METIN, anYaz, bosGoster, bosluklariCiz, bul, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, sayi, tuval, veri, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
 
 const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
@@ -30,21 +30,20 @@ export function dususCiz({ bas, son, sembol }) {
     ? METIN.dusus(isaretli(enKotu.d), anYaz(enKotu.tepe[0]), fiyatYaz(enKotu.tepe[4]), anYaz(enKotu.dip[0]), fiyatYaz(enKotu.dip[4]))
     : METIN.dususYok;
   const c = tuval(kutu, 66, 10, 14, 30);
-  const x = (t) => c.sol + ((t - bas) / (son - bas)) * (c.sag - c.sol);
-  const adim = cizgiAdimi(c, bas, son);
+  const x = zamanOlcegi(c, bas, son);
+  const adim = cizgiAdimi(x, bas, son);
   const alt = Math.min(enKotu.d * 1.12, -1e-4);
   const y = (v) => c.ust + (v / alt) * (c.alt - c.ust);
   dikeyEksen(c, y, alt, 0, 3, (v, h) => yuzde(v, Math.max(0, h - 2)));
   zamanEkseni(c, x, bas, son);
   bosluklariCiz(c, x, bas, son);
   const liste = dilimle(noktalar, adim).map((m) => ({ t: m.t, v: m.l }));
-  const yer = (t) => Math.max(c.sol, Math.min(c.sag, x(t)));
   for (const n of liste) {
-    const sol = yer(n.t);
-    ekle(c.svg, "rect", { class: "cukur", x: sol, y: c.ust, width: Math.max(1, yer(n.t + adim) - sol), height: Math.max(0, y(n.v) - c.ust) });
+    const sol = x(n.t);
+    ekle(c.svg, "rect", { class: "cukur", x: sol, y: c.ust, width: Math.max(1, x(n.t + adim) - sol), height: Math.max(0, y(n.v) - c.ust) });
   }
-  if (enKotu.dip) ekle(c.svg, "circle", { class: "dip", cx: yer(enKotu.dip[0] + DILIM / 2), cy: y(enKotu.d), r: 5 });
-  imlecKur(c, liste.map((n) => ({ x: yer(n.t + adim / 2), metin: `${anYaz(n.t)}: ${isaretli(n.v)}` })), okuma, METIN.ipucuDusus);
+  if (enKotu.dip) ekle(c.svg, "circle", { class: "dip", cx: x.orta(enKotu.dip[0], DILIM), cy: y(enKotu.d), r: 5 });
+  imlecKur(c, liste.map((n) => ({ x: x.orta(n.t, adim), metin: `${anYaz(n.t)}: ${isaretli(n.v)}` })), okuma, METIN.ipucuDusus);
 }
 
 export function kiyasCiz({ bas, son, ad }, secilen) {
@@ -58,8 +57,8 @@ export function kiyasCiz({ bas, son, ad }, secilen) {
     return;
   }
   const c = tuval(kutu, 58, 62, 16, 30);
-  const x = (t) => c.sol + ((t - bas) / (son - bas)) * (c.sag - c.sol);
-  const adim = cizgiAdimi(c, bas, son);
+  const x = zamanOlcegi(c, bas, son);
+  const adim = cizgiAdimi(x, bas, son);
   for (const s of seriler) s.liste = dilimle(s.satirlar, adim).map((m) => ({ t: m.t, v: m.c / s.basi.v - 1 }));
   const degerler = seriler.flatMap((s) => s.liste.map((n) => n.v));
   let alt = Math.min(0, ...degerler);
@@ -91,7 +90,7 @@ export function kiyasCiz({ bas, son, ad }, secilen) {
   const haritalar = seriler.map((s) => new Map(s.liste.map((n) => [n.t, n.v])));
   const satir = (t) => seriler.map((s, i) => (haritalar[i].has(t) ? `${ciftAdi(s.s)} ${isaretli(haritalar[i].get(t))}` : null)).filter(Boolean).join(", ");
   const ozet = seriler.map((s) => `${ciftAdi(s.s)} ${isaretli(s.degisim)}`).join(", ");
-  imlecKur(c, anlar.map((t) => ({ x: Math.max(c.sol, Math.min(c.sag, x(t + adim / 2))), metin: `${anYaz(t)}: ${satir(t)}` })), okuma, ozet);
+  imlecKur(c, anlar.map((t) => ({ x: x.orta(t, adim), metin: `${anYaz(t)}: ${satir(t)}` })), okuma, ozet);
 }
 
 function getiriler(sembol, bas, son) {
