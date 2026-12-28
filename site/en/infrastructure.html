@@ -13,6 +13,8 @@
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
 <script type="module" src="../js/harita.js"></script>
+<script type="module" src="../js/benzetim.js"></script>
+<script type="module" src="../js/dedektif.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -20,10 +22,12 @@
   <a class="ad" href="./" translate="no">Data Platform</a>
   <nav aria-label="Sections">
     <a href="#harita">Architecture</a>
+    <a href="#boz">Simulation</a>
+    <a href="#dedektif">Outage</a>
     <a href="#kararlar">Decisions</a>
     <a href="#denemeler">Tests</a>
     <a href="#sinirlar">Limits</a>
-    <a href="./">Back to the recording</a>
+    <a href="./">Market</a>
   </nav>
   <a class="dil" href="../altyapi.html" hreflang="tr" lang="tr">Türkçe</a>
 </header>
@@ -31,70 +35,153 @@
 <main id="icerik">
 <section class="giris kap acilis" aria-labelledby="baslik">
   <h1 id="baslik">How the system is built</h1>
-  <p>Every service runs on one server with Docker Compose. This page covers the path a trade takes, the reasons behind the choices, and the system’s weak spots.</p>
+  <p>Every service runs on one server with Docker Compose. Explore the diagram, stop a service, solve a real outage.</p>
 </section>
 <section class="mimari" id="harita" aria-labelledby="harita-b">
   <div class="kap">
     <div class="bolum-ust">
-      <h2 id="harita-b">A trade’s journey from Binance to Grafana</h2>
+      <h2 id="harita-b">A trade’s journey</h2>
       <button type="button" class="dugme ikinci" id="oynat" data-durdur="Pause animation" data-baslat="Play animation" hidden>Play animation</button>
     </div>
-    <p class="masaustu">Press a stop to see what it does.</p>
-    <svg class="harita" viewBox="0 0 1120 400" role="group" aria-labelledby="harita-ad harita-ac">
-      <title id="harita-ad">Architecture map</title>
-      <desc id="harita-ac">Data line: Binance, Ingestor, Kafka, Consumer, PostgreSQL, Grafana. The Consumer also writes to Redis. Airflow works on PostgreSQL. Invalid messages go to the DLQ. Prometheus collects metrics and feeds Grafana and, through Alertmanager, email.</desc>
-      <g class="hat olcum">
-        <path d="M250 130V310L280 340H1050"/>
-        <path d="M660 130V340"/>
-        <path d="M730 340L780 290H1020L1050 260V130"/>
+    <p>Press a box or a path name to see what it does and what happens if it stops.</p>
+    <div class="sema" id="sema">
+    <svg class="harita" viewBox="0 0 1244 440" role="group" aria-labelledby="harita-ad harita-ac">
+      <title id="harita-ad">Architecture diagram</title>
+      <desc id="harita-ac">Trades from Binance pass through the Ingestor, Kafka and the Consumer and are written to PostgreSQL and Redis. Airflow works on PostgreSQL. Invalid messages go from the Ingestor and the Consumer to the DLQ. Prometheus collects metrics from both and feeds Grafana and, through Alertmanager, email. Grafana also reads PostgreSQL.</desc>
+      <defs><marker id="ok" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+      <g class="oklar">
+        <path class="akis" data-uc="binance ingestor" d="M128 225H161" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="ingestor kafka" d="M283 225H316" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="kafka consumer" d="M438 225H471" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="consumer postgresql" d="M593 213H610a10 10 0 0 0 10-10V130a10 10 0 0 1 10-10H641" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="consumer redis" d="M593 237H610a10 10 0 0 1 10 10V310a10 10 0 0 0 10 10H641" marker-end="url(#ok)"/>
+        <path class="akis cift" data-uc="postgresql airflow" d="M705 78V60a10 10 0 0 1 10-10H811" marker-end="url(#ok)" marker-start="url(#ok)"/>
+        <path class="akis" data-uc="postgresql grafana" d="M763 120H971" marker-end="url(#ok)"/>
+        <path class="hata" data-uc="consumer dlq hatali" d="M593 225H811" marker-end="url(#ok)"/>
+        <path class="hata" data-uc="ingestor dlq hatali" d="M225 199V180a10 10 0 0 1 10-10H780a10 10 0 0 1 10 10V197a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="ingestor prometheus olcumler" d="M225 251V400a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="consumer prometheus olcumler" d="M535 251V380a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="prometheus grafana" d="M933 390H945a10 10 0 0 0 10-10V142a10 10 0 0 1 10-10H971" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="prometheus alertmanager" d="M933 400H971" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="alertmanager eposta" d="M1093 400H1122" marker-end="url(#ok)"/>
+        <path id="veri-yolu" d="M70 225H560L570 213H610a10 10 0 0 0 10-10V130a10 10 0 0 1 10-10H1035"/>
       </g>
-      <g class="hat hata">
-        <path d="M250 130L350 230H455"/>
-        <path d="M660 130L560 230H455"/>
+      <circle id="vagon" class="vagon" r="7" cx="70" cy="225"/>
+      <g translate="no">
+        <a href="#binance" class="dugum"><rect x="12" y="199" width="116" height="52" rx="26"/><text x="70" y="231">Binance</text></a>
+        <a href="#ingestor" class="dugum"><rect x="167" y="199" width="116" height="52" rx="6"/><text x="225" y="231">Ingestor</text></a>
+        <a href="#kafka" class="dugum"><path d="M322 199v52a58 10 0 0 0 116 0v-52"/><ellipse cx="380" cy="199" rx="58" ry="10"/><text x="380" y="238">Kafka</text></a>
+        <a href="#consumer" class="dugum"><rect x="477" y="199" width="116" height="52" rx="6"/><text x="535" y="231">Consumer</text></a>
+        <a href="#postgresql" class="dugum"><path d="M647 94v52a58 10 0 0 0 116 0v-52"/><ellipse cx="705" cy="94" rx="58" ry="10"/><text x="705" y="133">PostgreSQL</text></a>
+        <a href="#redis" class="dugum"><path d="M647 294v52a58 10 0 0 0 116 0v-52"/><ellipse cx="705" cy="294" rx="58" ry="10"/><text x="705" y="333">Redis</text></a>
+        <a href="#airflow" class="dugum"><rect x="817" y="24" width="116" height="52" rx="6"/><text x="875" y="56">Airflow</text></a>
+        <a href="#dlq" class="dugum"><path d="M817 199v52a58 10 0 0 0 116 0v-52"/><ellipse cx="875" cy="199" rx="58" ry="10"/><text x="875" y="238">DLQ</text></a>
+        <a href="#prometheus" class="dugum"><rect x="817" y="374" width="116" height="52" rx="6"/><text x="875" y="406">Prometheus</text></a>
+        <a href="#alertmanager" class="dugum"><rect x="977" y="374" width="116" height="52" rx="6"/><text x="1035" y="406">Alertmanager</text></a>
+        <a href="#eposta" class="dugum"><rect x="1126" y="374" width="108" height="52" rx="26"/><text x="1180" y="406">Email</text></a>
+        <a href="#grafana" class="dugum"><rect x="977" y="100" width="116" height="52" rx="6"/><text x="1035" y="132">Grafana</text></a>
       </g>
-      <g class="hat akis">
-        <path d="M660 130L740 50H860"/>
-        <path d="M860 130V215"/>
-        <path id="veri-yolu" d="M60 130H1050"/>
+      <g>
+        <a href="#hatali" class="etiket"><rect x="318" y="156" width="124" height="28" rx="6"/><text x="380" y="175">invalid messages</text></a>
+        <a href="#olcumler" class="etiket"><rect x="332" y="396" width="96" height="28" rx="6"/><text x="380" y="415">metrics</text></a>
       </g>
-      <g class="durak" translate="no">
-        <a href="#binance"><circle cx="60" cy="130" r="13"/><text x="60" y="100">Binance</text></a>
-        <a href="#ingestor"><circle cx="250" cy="130" r="13"/><text x="250" y="100">Ingestor</text></a>
-        <a href="#kafka"><circle cx="455" cy="130" r="13"/><text x="455" y="100">Kafka</text></a>
-        <a href="#consumer"><circle cx="660" cy="130" r="13"/><text x="618" y="100">Consumer</text></a>
-        <a href="#postgresql"><circle cx="860" cy="130" r="13"/><text x="860" y="100">PostgreSQL</text></a>
-        <a href="#grafana"><circle cx="1050" cy="130" r="13"/><text x="1050" y="100">Grafana</text></a>
-      </g>
-      <g class="durak kucuk" translate="no">
-        <a href="#redis"><circle cx="860" cy="50" r="9"/><text class="sag" x="880" y="56">Redis</text></a>
-        <a href="#airflow"><circle cx="860" cy="215" r="9"/><text class="sag" x="880" y="221">Airflow</text></a>
-        <a href="#dlq"><circle cx="455" cy="230" r="9"/><text x="455" y="262">DLQ</text></a>
-        <a href="#prometheus"><circle cx="660" cy="340" r="9"/><text x="660" y="374">Prometheus</text></a>
-        <a href="#alertmanager"><circle cx="860" cy="340" r="9"/><text x="860" y="374">Alertmanager</text></a>
-        <circle cx="1050" cy="340" r="9"/><text x="1050" y="374">Email</text>
-      </g>
-      <circle id="vagon" class="vagon" cx="0" cy="0" r="8" transform="translate(60 130)"/>
     </svg>
-    <ul class="hatlar">
-      <li class="akis">Data</li>
-      <li class="hata">Invalid messages</li>
-      <li class="olcum">Metrics and alerts</li>
-    </ul>
+    </div>
     <div class="parcalar" id="parcalar">
-      <details id="binance" name="parca"><summary translate="no">Binance</summary><p>Trades for four pairs (BTC/USDT, ETH/USDT, USDT/TRY, PAXG/TRY) arrive over a WebSocket connection.</p><p>If the connection drops, the Ingestor retries at most one minute apart.</p></details>
-      <details id="ingestor" name="parca"><summary translate="no">Ingestor</summary><p>Checks each message and sends it to Kafka. Invalid messages go to the DLQ.</p><p>If Kafka is down for more than 30 seconds, waiting messages are lost and an alert reports it.</p></details>
-      <details id="kafka" name="parca"><summary translate="no">Kafka</summary><p>Keeps messages in a queue. It is actually Redpanda, which speaks the Kafka API.</p><p>Messages are kept for up to 1 day or 256 MB per partition; the permanent copy is in PostgreSQL.</p></details>
-      <details id="consumer" name="parca"><summary translate="no">Consumer</summary><p>Writes messages in batches to PostgreSQL and Redis.</p><p>It confirms messages to Kafka only after writing. If it stops halfway, they are delivered again.</p></details>
-      <details id="postgresql" name="parca"><summary translate="no">PostgreSQL</summary><p>Holds the permanent record of trades and candles.</p><p>Raw trades are kept for 7 days. A unique index on the trade number stops the same trade being stored twice.</p></details>
-      <details id="redis" name="parca"><summary translate="no">Redis</summary><p>Keeps the latest price of each pair in memory.</p><p>Its memory limit is 64 MB.</p></details>
-      <details id="airflow" name="parca"><summary translate="no">Airflow</summary><p>Builds 1-minute candles from the trades every 5 minutes and deletes expired data.</p><p>Each pair is recalculated from 15 minutes before its last candle, so late data still gets in.</p></details>
-      <details id="dlq" name="parca"><summary translate="no">DLQ</summary><p>The queue for messages that fail the checks.</p><p>An alert fires if more than 100 invalid messages arrive in 10 minutes.</p></details>
-      <details id="prometheus" name="parca"><summary translate="no">Prometheus</summary><p>Collects metrics from the services and evaluates the alert rules.</p><p>An alert fires when a service’s metrics cannot be read for 2 minutes.</p></details>
-      <details id="alertmanager" name="parca"><summary translate="no">Alertmanager</summary><p>Sends active alerts by email.</p><p>It runs on the same server, so it cannot send anything while the server is off.</p></details>
-      <details id="grafana" name="parca"><summary translate="no">Grafana</summary><p>Shows two ready-made dashboards, for the market and for system health.</p><p>It connects to the database with read-only access.</p></details>
+      <details id="binance" name="parca"><summary><span translate="no">Binance</span></summary><p class="gorev">Where the trades come from. Four pairs arrive over a WebSocket connection: BTC/USDT, ETH/USDT, USDT/TRY, PAXG/TRY.</p><dl><div><dt>Good to know</dt><dd>If the connection drops, the Ingestor retries at most one minute apart.</dd></div><div><dt>If it stops</dt><dd>Trades made meanwhile cannot be recovered. An alert follows after 5 minutes.</dd></div></dl></details>
+      <details id="ingestor" name="parca"><summary><span translate="no">Ingestor</span></summary><p class="gorev">Listens to Binance, checks each message and sends it to Kafka.</p><dl><div><dt>Good to know</dt><dd>It does not throw invalid messages away; they go to the DLQ.</dd></div><div><dt>If it stops</dt><dd>Nobody receives the trades, so those are lost. An alert follows after 2 minutes.</dd></div></dl></details>
+      <details id="kafka" name="parca"><summary><span translate="no">Kafka</span></summary><p class="gorev">Keeps messages in a queue, so the reading side and the writing side do not wait for each other.</p><dl><div><dt>Good to know</dt><dd>It is actually Redpanda, which speaks the Kafka API. Messages are kept for up to 1 day or 256 MB per partition.</dd></div><div><dt>If it stops</dt><dd>The Ingestor holds messages for 30 seconds; after that they are lost and an alert fires.</dd></div></dl></details>
+      <details id="consumer" name="parca"><summary><span translate="no">Consumer</span></summary><p class="gorev">Takes messages from Kafka in batches and writes them to PostgreSQL and Redis.</p><dl><div><dt>Good to know</dt><dd>It confirms messages to Kafka only after writing them.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka for up to 1 day. It carries on where it left off.</dd></div></dl></details>
+      <details id="postgresql" name="parca"><summary><span translate="no">PostgreSQL</span></summary><p class="gorev">Holds the permanent record of trades and candles.</p><dl><div><dt>Good to know</dt><dd>Raw trades are kept for 7 days. A unique index stops the same trade being stored twice.</dd></div><div><dt>If it stops</dt><dd>The Consumer does not confirm, so messages wait in Kafka. An alert follows after 15 minutes.</dd></div></dl></details>
+      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Keeps the latest price of each pair in memory.</p><dl><div><dt>Good to know</dt><dd>Its memory limit is 64 MB.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka. In a test with simulated data it was stopped for 6 seconds and nothing was lost.</dd></div></dl></details>
+      <details id="airflow" name="parca"><summary><span translate="no">Airflow</span></summary><p class="gorev">Builds 1-minute candles from the trades every 5 minutes and deletes expired raw data.</p><dl><div><dt>Good to know</dt><dd>Each pair is recalculated from 15 minutes before its last candle, so late data still gets in.</dd></div><div><dt>If it stops</dt><dd>No new candles are built. Once back, it fills in missing candles from the last 6 days.</dd></div></dl></details>
+      <details id="hatali" name="parca"><summary>Invalid message path</summary><p class="gorev">Messages that fail the checks leave the main path.</p><dl><div><dt>Good to know</dt><dd>Both the Ingestor and the Consumer check. Rows the database rejects end up here too.</dd></div><div><dt>If it stops</dt><dd>If the Consumer cannot deliver an invalid message to the DLQ, it does not confirm; it restarts and reads again.</dd></div></dl></details>
+      <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">The Kafka queue where invalid messages are set aside.</p><dl><div><dt>Good to know</dt><dd>An alert fires if more than 100 invalid messages arrive in 10 minutes.</dd></div><div><dt>If it stops</dt><dd>It lives inside Kafka, so it stops when Kafka stops.</dd></div></dl></details>
+      <details id="olcumler" name="parca"><summary>Metrics path</summary><p class="gorev">The services publish numbers such as messages handled and delay.</p><dl><div><dt>Good to know</dt><dd>These metrics are read over a separate network with no internet access.</dd></div><div><dt>If it stops</dt><dd>An alert fires when a service’s metrics cannot be read for 2 minutes.</dd></div></dl></details>
+      <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Collects metrics from the services and evaluates the alert rules.</p><dl><div><dt>Good to know</dt><dd>It has no login, so its port is open only on the local address.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but the alert rules are not evaluated.</dd></div></dl></details>
+      <details id="alertmanager" name="parca"><summary><span translate="no">Alertmanager</span></summary><p class="gorev">Sends active alerts by email.</p><dl><div><dt>Good to know</dt><dd>It runs on the same server, so it cannot send anything while the server is off.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but no email arrives.</dd></div></dl></details>
+      <details id="eposta" name="parca"><summary>Email</summary><p class="gorev">The last stop of an alert. It reports a problem without anyone watching a dashboard.</p><dl><div><dt>Good to know</dt><dd>Two alerts fired in the 25 December outage; that story is further down this page.</dd></div><div><dt>If it stops</dt><dd>The alert rules keep working, but the message does not arrive.</dd></div></dl></details>
+      <details id="grafana" name="parca"><summary><span translate="no">Grafana</span></summary><p class="gorev">Shows two ready-made dashboards, for the market and for system health.</p><dl><div><dt>Good to know</dt><dd>It connects to the database read-only, so a dashboard mistake cannot change the data.</dd></div><div><dt>If it stops</dt><dd>The dashboards do not open; data is still recorded.</dd></div></dl></details>
+    </div>
+    <div class="kumanda" id="gezinti" hidden>
+      <button type="button" class="dugme ikinci" id="onceki">Previous</button>
+      <button type="button" class="dugme" id="sonraki">Next stop</button>
     </div>
   </div>
 </section>
+
+<section class="benzetim" id="boz" aria-labelledby="boz-b">
+  <div class="kap">
+    <h2 id="boz-b">Stop a service and see what happens</h2>
+    <p>A trade passes five stops before it is saved. Press a stop to switch it off and watch what happens to the messages. Then switch it back on.</p>
+    <div class="sahne" id="sahne">
+      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
+      <ol class="istasyonlar">
+      <li data-durak="binance">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
+        <p>Trades come from here</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="ingestor">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
+        <p>Receives and checks messages</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="kafka">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
+        <p>Keeps messages in a queue</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="consumer">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
+        <p>Takes them and writes them</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="postgres">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
+        <p>Stores them for good</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      </ol>
+    </div>
+    <dl class="sayac">
+      <div class="iyi"><dt>Saved</dt><dd id="s-kayit">0</dd></div>
+      <div class="bekle"><dt>Waiting</dt><dd id="s-bekle">0</dd></div>
+      <div class="kotu"><dt>Lost</dt><dd id="s-kayip">0</dd></div>
+    </dl>
+    <div class="anlati" id="anlati" role="status"><p>Everything is running. Press a stop.</p></div>
+    <div class="kumanda">
+      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Pause simulation" data-baslat="Start simulation">Start simulation</button>
+      <button type="button" class="dugme ikinci" id="sifirla">Start over</button>
+    </div>
+    <p class="not">This is a simulation and is not connected to the real server. Time runs 10 times faster and the message counts are only illustrative; the rules come from the project’s documentation.</p>
+  </div>
+</section>
+
+<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
+  <div class="kap">
+    <h2 id="dedektif-b">A real outage: why did the data stop?</h2>
+    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the cause.</p>
+    <div class="ipuclari">
+      <details><summary>Clue 1: the program’s log</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>The other side is not speaking TLS, the secure protocol.</p></details>
+      <details><summary>Clue 2: Binance’s address</summary><p>The lookup returned valid addresses. The address book (DNS) does not look like the problem.</p></details>
+      <details><summary>Clue 3: another website</summary><p>Google opens from the same server. The internet works.</p></details>
+      <details><summary>Clue 4: an unencrypted request to Binance</summary><p>The reply did not come from Binance. The request was redirected to the internet provider’s warning page.</p></details>
+    </div>
+    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
+      <h3 id="suclu-b">What do you think the cause was?</h3>
+      <button type="button" class="dugme ikinci" data-ipucu="It was not the code. No update had gone in either: the script saw the error in its pre-check and stopped without changing anything.">A bug in the code</button>
+      <button type="button" class="dugme ikinci" data-ipucu="It was not Binance. Look at clue 4: the reply is not coming from Binance.">Binance itself</button>
+      <button type="button" class="dugme ikinci" data-dogru>The network the server is on</button>
+    </div>
+    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
+    <details class="yanit" id="yanit"><summary>What really happened</summary>
+      <p>The server had been shut down and started on another network. A content filter there was blocking Binance. Nothing was wrong with the code or the server.</p>
+      <p>The fix was to return to a network without the filter; the program reconnects by itself. Trades made during the outage could not be recovered. The lesson: for a connection error, check the network path first.</p>
+    </details>
+  </div>
+</section>
+
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
   <h2 id="kararlar-b">Design decisions and what they cost</h2>

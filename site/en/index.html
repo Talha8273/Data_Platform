@@ -7,14 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: a recording of the crypto market</title>
-<meta name="description" content="A data platform that records Binance trades. Play the recording, take a guess, try the simulation.">
+<meta name="description" content="A data platform that records Binance trades. Play the recording, explore the charts, guess the busiest hour.">
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/stil.css">
 <script type="module" src="../js/kayit.js"></script>
-<script type="module" src="../js/benzetim.js"></script>
-<script type="module" src="../js/dedektif.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -23,8 +21,6 @@
   <nav aria-label="Sections">
     <a href="#tahmin">Guess</a>
     <a href="#veri">Prices</a>
-    <a href="#boz">Simulation</a>
-    <a href="#dedektif">Outage</a>
     <a href="infrastructure.html">Infrastructure</a>
   </nav>
   <a class="dil" href="../" hreflang="tr" lang="tr">Türkçe</a>
@@ -119,81 +115,9 @@
   </div>
 </section>
 
-<section class="benzetim" id="boz" aria-labelledby="boz-b">
-  <div class="kap">
-    <h2 id="boz-b">Stop a service and see what happens</h2>
-    <p>A trade passes five stops before it is saved. Press a stop to switch it off and watch what happens to the messages. Then switch it back on.</p>
-    <div class="sahne" id="sahne">
-      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
-      <ol class="istasyonlar">
-      <li data-durak="binance">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
-        <p>Trades come from here</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="ingestor">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
-        <p>Receives and checks messages</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="kafka">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
-        <p>Keeps messages in a queue</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="consumer">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
-        <p>Takes them and writes them</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="postgres">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
-        <p>Stores them for good</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      </ol>
-    </div>
-    <dl class="sayac">
-      <div class="iyi"><dt>Saved</dt><dd id="s-kayit">0</dd></div>
-      <div class="bekle"><dt>Waiting</dt><dd id="s-bekle">0</dd></div>
-      <div class="kotu"><dt>Lost</dt><dd id="s-kayip">0</dd></div>
-    </dl>
-    <div class="anlati" id="anlati" role="status"><p>Everything is running. Press a stop.</p></div>
-    <div class="kumanda">
-      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Pause simulation" data-baslat="Start simulation">Start simulation</button>
-      <button type="button" class="dugme ikinci" id="sifirla">Start over</button>
-    </div>
-    <p class="not">This is a simulation and is not connected to the real server. Time runs 10 times faster and the message counts are only illustrative; the rules come from the project’s documentation.</p>
-  </div>
-</section>
-
-<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
-  <div class="kap">
-    <h2 id="dedektif-b">A real outage: why did the data stop?</h2>
-    <p>25 December 2026, around 16:40. No new trades are arriving. Two alerts fired: the Binance connection is down, and nothing is reaching the database. Open the clues and find the cause.</p>
-    <div class="ipuclari">
-      <details><summary>Clue 1: the program’s log</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>The other side is not speaking TLS, the secure protocol.</p></details>
-      <details><summary>Clue 2: Binance’s address</summary><p>The lookup returned valid addresses. The address book (DNS) does not look like the problem.</p></details>
-      <details><summary>Clue 3: another website</summary><p>Google opens from the same server. The internet works.</p></details>
-      <details><summary>Clue 4: an unencrypted request to Binance</summary><p>The reply did not come from Binance. The request was redirected to the internet provider’s warning page.</p></details>
-    </div>
-    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">What do you think the cause was?</h3>
-      <button type="button" class="dugme ikinci" data-ipucu="It was not the code. No update had gone in either: the script saw the error in its pre-check and stopped without changing anything.">A bug in the code</button>
-      <button type="button" class="dugme ikinci" data-ipucu="It was not Binance. Look at clue 4: the reply is not coming from Binance.">Binance itself</button>
-      <button type="button" class="dugme ikinci" data-dogru>The network the server is on</button>
-    </div>
-    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
-    <details class="yanit" id="yanit"><summary>What really happened</summary>
-      <p>The server had been shut down and started on another network. A content filter there was blocking Binance. Nothing was wrong with the code or the server.</p>
-      <p>The fix was to return to a network without the filter; the program reconnects by itself. Trades made during the outage could not be recovered. The lesson: for a connection error, check the network path first.</p>
-    </details>
-  </div>
-</section>
-
 <section class="merak kap" aria-labelledby="merak-b">
   <h2 id="merak-b">How the system is built</h2>
-  <p>The architecture map, the design decisions and their costs, the failure tests and the known limits are on a separate page.</p>
+  <p>Explore how this data is collected on a clickable diagram, stop a service to see what happens, and find the cause of a real outage.</p>
   <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
 </section>
 </main>

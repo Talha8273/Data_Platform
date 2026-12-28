@@ -4,12 +4,12 @@
 
 | Dosya | İçerik |
 |---|---|
-| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, tahmin oyunu, fiyat grafikleri, benzetim ve gerçek arıza |
-| `altyapi.html`, `en/infrastructure.html` | Teknik ayrıntılar: mimari, kararlar, denemeler, sınırlar |
+| `index.html`, `en/index.html` | Ana sayfa: kayıt oynatıcı, tahmin oyunu ve fiyat grafikleri |
+| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, benzetim, gerçek arıza, kararlar, denemeler, sınırlar |
 | `js/kayit.js` | Oynatıcı, tahmin oyunu ve grafikler |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/dedektif.js` | Arıza sorusu |
-| `js/harita.js` | Mimari haritası |
+| `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
 | `yazi/` | Barlow yazı tipi (SIL Open Font License) |

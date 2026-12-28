@@ -253,30 +253,36 @@ code { font: 700 1.05rem/1.4 "Barlow", system-ui, sans-serif; color: var(--hata)
 
 .mimari { padding-block: clamp(2rem, 4vw, 3rem); }
 .bolum-ust { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem 2rem; }
-.harita, .hatlar, .masaustu, #oynat { display: none; }
-.harita { width: 100%; height: auto; margin-top: 1rem; }
-.hat path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.hat.akis path { stroke: #8facd2; stroke-width: 7; }
-.hat.olcum path { stroke: #b4bfce; stroke-width: 4; }
-.hat.hata path { stroke: #bf8079; stroke-width: 4; stroke-dasharray: 1 9; }
-.durak circle { fill: #fff; stroke: var(--murekkep); stroke-width: 3; }
-.durak.kucuk circle { stroke-width: 2.5; }
-.durak text { fill: var(--murekkep); font: 600 23px var(--baslik); text-anchor: middle; }
-.durak.kucuk text { font-size: 20px; }
-.durak text.sag { text-anchor: start; }
+.sema { margin-top: 1.25rem; padding: 1rem; overflow-x: auto; border-radius: 10px; background: #fff; }
+.harita { display: block; width: 100%; min-width: 860px; height: auto; }
+.oklar path { fill: none; stroke-width: 2.5; transition: opacity 0.35s, stroke-width 0.35s; }
+.oklar .akis { stroke: #7f9dc6; }
+.oklar .hata { stroke: #bf8079; stroke-dasharray: 6 5; }
+.oklar .olcum { stroke: #a7b3c4; stroke-dasharray: 2 5; }
+.oklar.secimli path { opacity: 0.45; }
+.oklar.secimli .bagli { opacity: 1; stroke-width: 4; }
+.oklar #veri-yolu { stroke: none; }
+#ok path { fill: #7788a0; }
 .harita a { cursor: pointer; }
-.harita a:hover circle, .harita a.simdi circle { fill: #dce6f3; }
-.harita a.secili circle { fill: #a9c1e0; }
-.harita a:hover text, .harita a.secili text { text-decoration: underline; }
+.dugum rect, .dugum path, .dugum ellipse { fill: #edf2f9; stroke: #7f9dc6; stroke-width: 2; transition: fill 0.35s, stroke 0.35s; }
+.harita text { fill: var(--murekkep); font: 600 19px var(--baslik); text-anchor: middle; }
+.etiket rect { fill: #fff; stroke: #bccbe0; stroke-width: 1.5; transition: fill 0.35s, stroke 0.35s; }
+.etiket text { font-size: 17px; }
+.dugum.simdi :is(rect, path, ellipse), .harita a:hover :is(rect, path, ellipse) { fill: #d3e0f1; }
+.harita a.secili :is(rect, path, ellipse) { fill: #b9cee8; stroke: var(--akis); }
 .harita a:focus-visible { outline: 3px solid var(--akis); outline-offset: 4px; }
-.vagon { fill: var(--akis); pointer-events: none; }
-.hatlar { flex-wrap: wrap; gap: 0.25rem 2rem; margin-top: 1rem; list-style: none; }
-.hatlar li::before { content: ""; display: inline-block; width: 2.2rem; margin-right: 0.6rem; vertical-align: 0.25em; border-top: 6px solid #8facd2; }
-.hatlar .hata::before { border-top: 4px dotted #bf8079; }
-.hatlar .olcum::before { border-top: 4px solid #b4bfce; }
-.parcalar { display: grid; gap: 0.6rem; margin-top: 1.75rem; }
+.vagon { fill: var(--akis); }
+.parcalar { display: grid; gap: 0.6rem; margin-top: 1rem; }
 .parcalar details { border-radius: 10px; background: #fff; }
-.parcalar p { padding: 0 1.25rem 0.9rem; }
+.parcalar summary { font-size: 1.5rem; }
+.parcalar .gorev { padding: 0 1.25rem 1rem; font-size: 1.15rem; }
+.parcalar dl { display: grid; gap: 1rem 2.5rem; padding: 0 1.25rem 1.35rem; }
+.parcalar dt { color: var(--akis); }
+.panel details:not([open]) { display: none; }
+.panel details[open] { animation: belir 0.45s ease-out; }
+.panel summary { list-style: none; pointer-events: none; }
+.panel summary::-webkit-details-marker { display: none; }
+.panel { min-height: 15rem; align-items: start; }
 
 .kararlar { padding-block: clamp(3rem, 6vw, 5rem); }
 .kararlar h2 { margin-bottom: 1.75rem; }
@@ -300,7 +306,6 @@ footer { display: grid; gap: 0.25rem; padding-block: 1rem 3rem; color: var(--sol
 footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 
 .dugme, .secim span, select, summary, a { transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
-.kapali p, .istasyonlar p, .harita circle { transition: fill 0.3s, opacity 0.3s; }
 .yigin i { animation: belir 0.3s ease-out; }
 #saat-kutu, .anlati p, .dedektif-sonuc, .tahmin-sonuc, .cizim svg { animation: belir 0.45s ease-out; }
 @keyframes belir { from { opacity: 0; } }
@@ -315,18 +320,11 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .aciklama { grid-template-columns: repeat(2, 1fr); }
   .tahmin-form input { flex: 1 1 20rem; }
   .ipuclari { grid-template-columns: repeat(2, 1fr); }
+  .parcalar dl { grid-template-columns: repeat(2, 1fr); }
   .kararlar dl { grid-template-columns: repeat(3, 1fr); }
   .istasyonlar { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
   .istasyonlar li { min-height: 13rem; padding: 5.25rem 0 0; }
   .yigin { max-width: 9rem; }
-}
-@media (min-width: 960px) {
-  .harita, .masaustu, #oynat { display: block; }
-  .hatlar { display: flex; }
-  .panel details:not([open]) { display: none; }
-  .panel summary { list-style: none; cursor: default; pointer-events: none; }
-  .panel summary::-webkit-details-marker { display: none; }
-  .panel { min-height: 9.5rem; }
 }
 @media (max-width: 759px) {
   .ust nav { order: 3; width: 100%; margin-left: 0; }

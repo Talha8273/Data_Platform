@@ -7,14 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dfe8f5">
 <title>Data Platform: kripto piyasasının kaydı</title>
-<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, tahmin et, benzetimi dene.">
+<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, grafiklerde gezin, en yoğun saati tahmin et.">
 <link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/stil.css">
 <script type="module" src="./js/kayit.js"></script>
-<script type="module" src="./js/benzetim.js"></script>
-<script type="module" src="./js/dedektif.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
@@ -23,8 +21,6 @@
   <nav aria-label="Bölümler">
     <a href="#tahmin">Tahmin et</a>
     <a href="#veri">Fiyatlar</a>
-    <a href="#boz">Benzetim</a>
-    <a href="#dedektif">Arıza</a>
     <a href="altyapi.html">Altyapı</a>
   </nav>
   <a class="dil" href="en/" hreflang="en" lang="en">English</a>
@@ -119,81 +115,9 @@
   </div>
 </section>
 
-<section class="benzetim" id="boz" aria-labelledby="boz-b">
-  <div class="kap">
-    <h2 id="boz-b">Bir servisi durdur, sonucunu gör</h2>
-    <p>Bir işlem, kaydedilene kadar beş duraktan geçer. Bir durağa basıp kapat, mesajlara ne olduğunu izle. Sonra yeniden aç.</p>
-    <div class="sahne" id="sahne">
-      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
-      <ol class="istasyonlar">
-      <li data-durak="binance">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
-        <p>İşlemler buradan gelir</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="ingestor">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
-        <p>Mesajı alır ve doğrular</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="kafka">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
-        <p>Mesajları sırada bekletir</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="consumer">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
-        <p>Sıradakileri alıp yazar</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      <li data-durak="postgres">
-        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
-        <p>Kalıcı olarak saklar</p>
-        <div class="yigin" aria-hidden="true"></div>
-      </li>
-      </ol>
-    </div>
-    <dl class="sayac">
-      <div class="iyi"><dt>Kaydedilen</dt><dd id="s-kayit">0</dd></div>
-      <div class="bekle"><dt>Bekleyen</dt><dd id="s-bekle">0</dd></div>
-      <div class="kotu"><dt>Kaybolan</dt><dd id="s-kayip">0</dd></div>
-    </dl>
-    <div class="anlati" id="anlati" role="status"><p>Her şey çalışıyor. Bir durağa bas.</p></div>
-    <div class="kumanda">
-      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Benzetimi duraklat" data-baslat="Benzetimi başlat">Benzetimi başlat</button>
-      <button type="button" class="dugme ikinci" id="sifirla">Baştan başla</button>
-    </div>
-    <p class="not">Bu bir benzetimdir, gerçek sunucuya bağlı değildir. Zaman 10&nbsp;kat hızlıdır ve mesaj sayıları temsilîdir; kurallar projenin belgelerinden alındı.</p>
-  </div>
-</section>
-
-<section class="dedektif" id="dedektif" aria-labelledby="dedektif-b">
-  <div class="kap">
-    <h2 id="dedektif-b">Gerçek arıza: veri neden durdu?</h2>
-    <p>25 Aralık 2026, saat 16:40 dolayı. Yeni işlem gelmiyor. İki alarm etkinleşti: Binance bağlantısı kopuk ve veritabanına veri yazılmıyor. İpuçlarını aç, nedeni bul.</p>
-    <div class="ipuclari">
-      <details><summary>1. ipucu: programın günlüğü</summary><p><code translate="no">SSL: WRONG_VERSION_NUMBER</code></p><p>Karşı taraf güvenli bağlantı dilini (TLS) konuşmuyor.</p></details>
-      <details><summary>2. ipucu: Binance’in adresi</summary><p>Adres sorgusu geçerli adresler döndürdü. Adres defterinde (DNS) sorun görünmüyor.</p></details>
-      <details><summary>3. ipucu: başka bir site</summary><p>Aynı sunucudan Google açılıyor. İnternet çalışıyor.</p></details>
-      <details><summary>4. ipucu: Binance’e şifresiz istek</summary><p>Yanıt Binance’ten gelmedi. İstek, internet sağlayıcısının uyarı sayfasına yönlendi.</p></details>
-    </div>
-    <div class="supheliler" id="supheliler" role="group" aria-labelledby="suclu-b">
-      <h3 id="suclu-b">Sence neden neydi?</h3>
-      <button type="button" class="dugme ikinci" data-ipucu="Kod değildi. Güncelleme de yapılmamıştı: betik, ön kontrolde hatayı görüp hiçbir şeyi değiştirmeden durdu.">Koddaki bir hata</button>
-      <button type="button" class="dugme ikinci" data-ipucu="Binance değildi. 4. ipucuna bak: yanıt Binance’ten gelmiyor.">Binance’in kendisi</button>
-      <button type="button" class="dugme ikinci" data-dogru>Sunucunun bağlı olduğu ağ</button>
-    </div>
-    <p class="dedektif-sonuc" id="dedektif-sonuc" role="status"></p>
-    <details class="yanit" id="yanit"><summary>Olayın aslı</summary>
-      <p>Sunucu kapatılıp başka bir ağda açılmıştı. O ağdaki içerik filtresi Binance’i engelliyordu. Kodda ve sunucuda hata yoktu.</p>
-      <p>Çözüm, filtresiz ağa dönmekti; program kendisi yeniden bağlanıyor. Kesinti sırasındaki işlemler geri getirilemedi. Çıkarılan ders: bağlantı hatasında önce ağ yoluna bak.</p>
-    </details>
-  </div>
-</section>
-
 <section class="merak kap" aria-labelledby="merak-b">
   <h2 id="merak-b">Sistemin altyapısı</h2>
-  <p>Mimari haritası, tasarım kararları ve bedelleri, kesinti denemeleri ve sistemin bilinen sınırları ayrı bir sayfada.</p>
+  <p>Bu verinin nasıl toplandığını tıklanabilir bir şemada gez, bir servisi durdurup sonucunu gör, gerçek bir arızanın nedenini bul.</p>
   <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
 </section>
 </main>
