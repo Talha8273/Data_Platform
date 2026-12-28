@@ -4,7 +4,7 @@ import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-HEDEF = Path(__file__).resolve().parent.parent / "site" / "veri" / "piyasa.json"
+VERI = Path(__file__).resolve().parent.parent / "site" / "veri"
 TR = timezone(timedelta(hours=3))
 BASLANGIC = datetime(2026, 9, 28, tzinfo=TR)
 GUN_SAYISI = 91
@@ -13,6 +13,10 @@ SON = DAKIKA
 TEPE = 43 * 1440 + 720
 DIP = 53 * 1440 + 720
 
+HIZ_DAGILIMI = [
+    (None, 250, 0.10), (250, 500, 0.20), (500, 750, 0.25), (750, 1000, 0.25),
+    (1000, 2000, 0.16), (2000, 5000, 0.03), (5000, None, 0.01),
+]
 CIFTLER = {
     "BTCUSDT": {
         "son": 94500, "hane": 2, "oynaklik": 0.0004, "ortak": 0.9, "islem": 0.62, "tutar": 800,
@@ -103,5 +107,27 @@ def uret():
     }
 
 
+def hiz_uret(piyasa):
+    bas = piyasa["bitis"] - 7 * 86400
+    islem = sum(s[5] for liste in piyasa["semboller"].values() for s in liste if s[0] >= bas)
+    dagilim = [[alt, ust, round(islem * oran)] for alt, ust, oran in HIZ_DAGILIMI]
+    dagilim[-1][2] += islem - sum(d[2] for d in dagilim)
+    return {
+        "ornek": True,
+        "baslangic": bas,
+        "bitis": piyasa["bitis"],
+        "islem_sayisi": islem,
+        "ortanca": {"toplam": 700, "varis": 120, "yazma": 580},
+        "p95": {"toplam": 1940, "varis": 260, "yazma": 1700},
+        "dagilim": dagilim,
+    }
+
+
+def yaz(ad, icerik):
+    (VERI / ad).write_text(json.dumps(icerik, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
-    HEDEF.write_text(json.dumps(uret(), separators=(",", ":")) + "\n", encoding="utf-8")
+    piyasa = uret()
+    yaz("piyasa.json", piyasa)
+    yaz("hiz.json", hiz_uret(piyasa))

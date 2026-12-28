@@ -12,9 +12,11 @@
 | `js/metrik.js` | Dönem özeti, kıyaslama ve korelasyon |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
+| `js/hiz.js` | Kayıt hızı bölümü |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
+| `veri/hiz.json`, `sql/hiz.sql` | Kayıt hızı bölümünün verisi ve sorgusu |
 | `yazi/` | Barlow yazı tipi (SIL Open Font License) |
 
 Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır.
@@ -35,7 +37,13 @@ Sorgu yalnızca okur, son 100 günü özetler ve tek bir JSON dosyası üretir. 
 curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/ozet.sql | docker exec -i dp-postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt > ~/piyasa.json
 ```
 
-Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
+Kayıt hızı ayrı bir dosyadır ve `stock_ticks` tablosundaki son 7 günden gelir:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/hiz.sql | docker exec -i dp-postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt > ~/hiz.json
+```
+
+Dosyalar `site/veri/` klasörüne konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
 
 Şimdilik sayfada örnek veri var. `python3 scripts/ornek_veri.py` onu yeniden üretir; aynı komut hep aynı dosyayı verir. Veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
 
@@ -46,7 +54,7 @@ Dosya `site/veri/piyasa.json` yerine konur. İçindeki `ornek` değeri `true` is
 | USDT/TRY | +%0,05 | +%0,4 | +%1,5 | +%4,5 | +%4,6 | - |
 | PAXG/TRY | -%0,5 | +%2 | +%3 | +%12 | +%12,5 | - |
 
-Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 500 USDT, USDT 20.000 TRY, PAXG 15.000 TRY. En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir.
+Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 500 USDT, USDT 20.000 TRY, PAXG 15.000 TRY. En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir. Kayıt hızında ortanca 0,7 saniye, 1 saniyeye kadar yazılanların oranı %80'dir.
 
 ## Hesaplar
 
@@ -58,6 +66,7 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
 - **İşlem hacmi:** Her dakikalık mumda `miktar * (en yüksek + en düşük + kapanış) / 3`, sonra toplam. Mumda işlem tutarı saklanmadığı için yaklaşıktır. Çiftin sağındaki para birimindedir, bu yüzden USDT ve TRY hacimleri doğrudan karşılaştırılmaz.
 - **Ortalama işlem:** Dönemin hacmi bölü alım satım sayısı. Birkaç çok büyük işlem bu değeri yukarı çeker.
+- **Kayıt hızı:** Toplam `consumed_at - event_time`, yolda `ingest_time - event_time`, içeride `consumed_at - ingest_time`. `consumed_at` yazma işleminin başladığı andır; satırın kaydı bundan kısa süre sonra tamamlanır. Süreler 10 milisaniyeye yukarı yuvarlanır. "Yolda" süresi iki makinenin saat farkından etkilenir ve bu yüzden eksi çıkabilir. Kesinti sonrası Kafka'da bekleyen işlemler de hesaba girer.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
 - **Yorum kutuları:** Cümleler seçili dönemin verisinden üretilir, tahmin içermez. Oynaklık kutusundaki değer `karekök(r² toplamı / ölçüm sayısı)`, para karşılığı bu değerin son fiyatla çarpımıdır. Korelasyon kutusunda 0,7 ve üstü "güçlü", 0,3-0,7 "kısmen", -0,3 ve altı "ters" sayılır; eşikler bir tercihtir. "Aynı yön" oranı, iki fiyatın da değiştiği 15 dakikalık dilimlerden hesaplanır.

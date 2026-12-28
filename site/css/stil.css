@@ -165,6 +165,21 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .cizim .bos { padding: 2rem 1.25rem; }
 #oynat-sure { margin-top: 0.75rem; }
 #oynat-sure input:disabled + span { opacity: 0.5; cursor: not-allowed; }
+.hiz { padding-block: clamp(3rem, 7vw, 5rem); }
+.hiz h3 { margin-top: 2rem; }
+.hiz-ozet { margin-top: 1.25rem; padding: 1.5rem; border-radius: 14px; background: #fff; }
+.hiz-sure { font: 600 clamp(2.4rem, 6vw, 3.4rem)/1.1 var(--baslik); font-variant-numeric: tabular-nums; }
+.hiz-yol { display: grid; gap: 1.1rem 2rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.hiz-yol :is(b, strong) { font-weight: 600; }
+.hiz-yol b { margin-left: 0.4rem; color: var(--akis); font-variant-numeric: tabular-nums; }
+.hiz-yol small { display: block; color: var(--soluk); font-size: 1rem; }
+.hiz-cubuk { display: block; height: 0.7rem; margin-bottom: 0.5rem; border-radius: 4px; background: var(--acik); overflow: hidden; }
+.hiz i { display: block; height: 100%; border-radius: 4px; background: var(--akis); }
+.hiz-tablo { width: 100%; margin-top: 0.75rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hiz-tablo :is(th, td) { vertical-align: middle; padding: 0.35rem 0; border: 0; font-weight: 400; text-align: left; white-space: nowrap; }
+.hiz-tablo td:nth-child(2) { width: 100%; padding-inline: 1rem; }
+.hiz-tablo td:last-child { font-weight: 600; text-align: right; }
+.hiz-tablo i { height: 1.15rem; background: #9fb9da; }
 .yorum { margin-top: 1rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--acik); }
 .yorum[hidden] { display: none; }
 .yorum + figcaption { margin-top: 1rem; }
@@ -453,6 +468,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 }
 
 @media (min-width: 760px) {
+  .hiz-yol { grid-template-columns: 1fr 1fr; }
   .aciklama { grid-template-columns: repeat(2, 1fr); }
     .yol-liste li { grid-template: auto 1fr / 2fr 3fr; }
   .yol-liste pre { grid-area: 1 / 2 / 3 / 3; }

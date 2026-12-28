@@ -15,6 +15,7 @@
 <script type="module" src="./js/harita.js"></script>
 <script type="module" src="./js/benzetim.js"></script>
 <script type="module" src="./js/yolculuk.js"></script>
+<script type="module" src="./js/hiz.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
@@ -23,6 +24,7 @@
   <nav aria-label="Bölümler">
     <a href="#harita">Mimari</a>
     <a href="#yolculuk">Bir işlem</a>
+    <a href="#hiz">Hız</a>
     <a href="#boz">Dayanıklılık</a>
     <a href="#kararlar">Kurallar</a>
     <a href="#sinirlar">Kapsam</a>
@@ -172,6 +174,30 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
 }</code></pre></li>
         <li data-ad="Prometheus"><h3><span translate="no">Prometheus</span></h3><p>Ayrılan mesajlar sayılır. 10 dakikada 100’ü geçerse alarm e-postası gider. Diğer mesajların yolu kesilmez.</p><pre translate="no"><code>market_dlq_total{reason=&quot;ValidationError&quot;} 1</code></pre></li>
       </ol>
+    </div>
+  </div>
+</section>
+
+<section class="hiz" id="hiz" aria-labelledby="hiz-b">
+  <div class="kap">
+    <h2 id="hiz-b">Bir işlem ne kadar sürede kaydediliyor? <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="hiz-aralik"></p>
+    <div id="hiz-icerik" hidden>
+      <div class="hiz-ozet">
+        <p class="hiz-sure" id="hiz-sure"></p>
+        <p>Binance’te gerçekleşen bir alım satım, olağan durumda bu kadar sonra veritabanına yazılmaya başlar. Değer ortancadır: işlemlerin yarısı daha hızlı, yarısı daha yavaştır.</p>
+        <ol class="hiz-yol">
+          <li><span class="hiz-cubuk"><i id="hiz-varis-cubuk"></i></span><strong>Yolda</strong> <b id="hiz-varis"></b><small>Binance’ten Ingestor’a internet üzerinden gelir.</small></li>
+          <li><span class="hiz-cubuk"><i id="hiz-yazma-cubuk"></i></span><strong>İçeride</strong> <b id="hiz-yazma"></b><small>Kafka’da sıraya girer, Consumer onu bir gruba koyar ve yazar.</small></li>
+        </ol>
+      </div>
+      <h3>İşlemlerin süreye göre dağılımı</h3>
+      <table class="hiz-tablo">
+        <thead class="gizli"><tr><th scope="col">Süre</th><th scope="col">Çubuk</th><th scope="col">İşlemlerin oranı</th></tr></thead>
+        <tbody id="hiz-dagilim"></tbody>
+      </table>
+      <div class="yorum" id="hiz-yorum" hidden><h4>Bu sayılar ne diyor?</h4><ul></ul></div>
+      <p class="not">“Yolda” ve “İçeride” ayrı ayrı ortancadır, toplamları yukarıdaki süreye tam eşit olmayabilir.</p>
     </div>
   </div>
 </section>
