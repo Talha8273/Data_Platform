@@ -52,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/s
 
 Dosyalar `site/veri/` klasörüne konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
 
-Şimdilik sayfada örnek veri var. `python3 scripts/ornek_veri.py` onu yeniden üretir; aynı komut hep aynı dosyayı verir. Veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
+Hesapları denemek için örnek veri de üretilebilir: `python3 scripts/ornek_veri.py`, `site/veri/` içindeki gerçek dosyaların üzerine yazar; deneme bitince `git restore site/veri` ile geri alınır. Aynı komut hep aynı dosyayı verir. Örnek veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
 
 | Çift | 1 gün | 1 hafta | 1 ay | 3 ay | Bütün kayıt | En düşük / en yüksek (3 ay) |
 |---|---|---|---|---|---|---|
