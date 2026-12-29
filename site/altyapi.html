@@ -21,22 +21,30 @@
 <script type="module" src="./js/yolculuk.js"></script>
 <script type="module" src="./js/hiz.js"></script>
 <script type="module" src="./js/yayin.js"></script>
+<script type="module" src="./js/pano.js"></script>
+<script type="module" src="./js/dil.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
-<header class="ust kap">
-  <a class="ad" href="./" translate="no"><img src="./gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+<header class="ust">
+  <div class="ust-satir">
+    <a class="ad" href="./" translate="no"><img src="./gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+    <div class="dil" role="group" aria-label="Dil">
+      <a href="altyapi.html" hreflang="tr" lang="tr" aria-current="true"><abbr title="Türkçe">TR</abbr></a>
+      <a href="en/infrastructure.html" hreflang="en" lang="en"><abbr title="English">EN</abbr></a>
+    </div>
+  </div>
   <nav aria-label="Bölümler">
     <a href="#harita">Mimari</a>
     <a href="#yolculuk">Bir işlem</a>
     <a href="#hiz">Hız</a>
     <a href="#boz">Dayanıklılık</a>
+    <a href="#pano">Sağlık</a>
     <a href="#kararlar">Kurallar</a>
     <a href="#araclar">Araçlar</a>
     <a href="#yayin">Yayın</a>
     <a href="./">Ana sayfa</a>
   </nav>
-  <a class="dil" href="en/infrastructure.html" hreflang="en" lang="en">English</a>
 </header>
 
 <main id="icerik">
@@ -256,6 +264,59 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </div>
 </section>
 
+<section class="pano" id="pano" aria-labelledby="pano-b">
+  <div class="kap">
+    <h2 id="pano-b">Sistemin sağlığı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="pano-aralik">Kayıt yükleniyor…</p>
+    <noscript><p>Bu bölüm için JavaScript gerekir.</p></noscript>
+    <div id="pano-icerik" hidden>
+      <fieldset class="donemler" id="pano-gun"><legend class="gizli">Gün</legend></fieldset>
+      <p class="okuma" id="pano-an"></p>
+      <ul class="pano-durum">
+        <li id="durum-binance"><span translate="no">Binance</span> <strong></strong></li>
+        <li id="durum-ingestor"><span translate="no">Ingestor</span> <strong></strong></li>
+        <li id="durum-consumer"><span translate="no">Consumer</span> <strong></strong></li>
+        <li id="durum-prometheus"><span translate="no">Prometheus</span> <strong></strong></li>
+        <li id="durum-cadvisor"><span translate="no">cAdvisor</span> <strong></strong></li>
+      </ul>
+      <div class="pano-izgara">
+        <div class="pano-olcu">
+          <h3>Gelen mesaj</h3>
+          <strong id="pano-gelen-deger"></strong>
+          <p>Kafka’ya saniyede kaç mesaj gönderildi?</p>
+          <div class="cizim" id="pano-gelen" data-ad="Gelen mesaj grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Yazılan satır</h3>
+          <strong id="pano-yazilan-deger"></strong>
+          <p>Veritabanına saniyede kaç satır yazıldı? Çizgi gelen mesaja benziyorsa sistem yetişiyor.</p>
+          <div class="cizim" id="pano-yazilan" data-ad="Yazılan satır grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Gecikme</h3>
+          <strong id="pano-gecikme-deger"></strong>
+          <p>Ingestor’a gelen 100 işlemden 95 tanesi en geç kaç saniyede yazıldı?</p>
+          <div class="cizim" id="pano-gecikme" data-ad="Gecikme grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Bekleyen mesaj</h3>
+          <strong id="pano-bekleyen-deger"></strong>
+          <p>Kafka’da sırada bekleyen kaç mesaj var? Uzun süre artarsa sorun var demektir.</p>
+          <div class="cizim" id="pano-bekleyen" data-ad="Bekleyen mesaj grafiği"></div>
+        </div>
+      </div>
+      <div class="yorum" id="pano-yorum" hidden><h4>Bu pano ne diyor?</h4><ul></ul></div>
+    </div>
+    <details class="pano-asil">
+      <summary>Grafana’daki asıl pano</summary>
+      <figure>
+        <a href="./gorseller/grafana.png"><img src="./gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana panosu: dört servis açık, Binance bağlı; mesaj hızı, yazılan satır, gecikme ve bekleyen mesaj grafikleri"></a>
+        <figcaption><p>Grafana’daki Akış Sağlığı panosunun ekran görüntüsü; canlı değildir. Büyütmek için görüntüyü aç.</p></figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
   <h2 id="kararlar-b">Arka planda işleyen kurallar</h2>
@@ -405,13 +466,6 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </ul>
 </section>
 
-<section class="pano kap" aria-labelledby="pano-b">
-  <h2 id="pano-b">Sistemin sağlığını gösteren pano</h2>
-  <figure>
-    <a href="./gorseller/grafana.png"><img src="./gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana panosu: dört servis açık, Binance bağlı; mesaj hızı, yazılan satır, gecikme ve bekleyen mesaj grafikleri"></a>
-    <figcaption><p>Grafana’daki Akış Sağlığı panosunun ekran görüntüsü; canlı değildir. Büyütmek için görüntüyü aç.</p></figcaption>
-  </figure>
-</section>
 <section class="merak kap" aria-labelledby="belge-b">
   <h2 id="belge-b">Belgelerin tamamı</h2>
   <ul class="belgeler">

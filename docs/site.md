@@ -5,7 +5,7 @@
 | Dosya | İçerik |
 |---|---|
 | `index.html`, `en/index.html` | Ana sayfa: oynatılabilen fiyat kartları, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
-| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, kayıt hızı, servis durdurma benzetimi, kurallar, araçlar tablosu, yayın adımları, kapsam |
+| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, kayıt hızı, servis durdurma benzetimi, sağlık panosu, kurallar, araçlar tablosu, yayın adımları, kapsam |
 | `js/kayit.js` | Ana sayfanın girişi: veriyi okur, seçimleri ve adresi yönetir, diğer bölümleri çizdirir |
 | `js/oynatici.js` | Fiyat kartları ve kaydı oynatma |
 | `js/fiyat.js`, `js/oynaklik.js`, `js/saatler.js` | Fiyat paneli, oynaklık ve yoğun saatler grafikleri |
@@ -21,10 +21,13 @@
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
 | `js/yayin.js` | Yayın adımları; sırası [yayinlama.md](yayinlama.md) ve `update.sh` ile aynıdır, onlar değişirse bu da güncellenir |
 | `js/hiz.js` | Kayıt hızı bölümü |
+| `js/pano.js` | Sağlık panosu; dört grafik aynı anı gösterir |
+| `js/dil.js` | Dil değişince aynı bölümü ve seçimleri korur |
 | `js/harita.js` | Mimari şeması; README'deki şema değişirse bu da güncellenir |
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
 | `veri/hiz.json`, `sql/hiz.sql` | Kayıt hızı bölümünün verisi ve sorgusu |
+| `veri/saglik.json`, `scripts/saglik_verisi.py` | Sağlık panosunun verisi ve bu veriyi Prometheus'tan alan betik |
 | `yazi/` | Barlow yazı tipi (SIL Open Font License) |
 
 Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır. `tests/test_site_pages.py` iki dilin aynı yapıda olduğunu, bağlantıların ve modüllerin var olduğunu, güvenlik kuralının (CSP) durduğunu denetler; `tests/test_site_sql.py` sorguları sınar.
@@ -51,6 +54,14 @@ Kayıt hızı ayrı bir dosyadır ve `stock_ticks` tablosundaki son 7 günden ge
 curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/hiz.sql | docker exec -i dp-postgres psql -U grafana_reader -d postgres -v ON_ERROR_STOP=1 -qAt > ~/hiz.json
 ```
 
+Sağlık panosunun verisi Prometheus'tan gelir. Betik yalnızca sunucunun kendi içindeki `127.0.0.1:9090` adresini okur:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/scripts/saglik_verisi.py | python3 - > ~/saglik.json
+```
+
+Prometheus ölçümleri varsayılan olarak 15 gün saklar; daha eskisi alınamaz.
+
 Dosyalar `site/veri/` klasörüne konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
 
 Hesapları denemek için örnek veri de üretilebilir: `python3 scripts/ornek_veri.py`, `site/veri/` içindeki gerçek dosyaların üzerine yazar; deneme bitince `git restore site/veri` ile geri alınır. Aynı komut hep aynı dosyayı verir. Örnek veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
@@ -62,7 +73,7 @@ Hesapları denemek için örnek veri de üretilebilir: `python3 scripts/ornek_ve
 | USDT/TRY | +%0,05 | +%0,4 | +%1,5 | +%4,5 | +%4,6 | - |
 | PAXG/TRY | -%0,5 | +%2 | +%3 | +%12 | +%12,5 | - |
 
-Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 500 USDT, USDT 20.000 TRY, PAXG 15.000 TRY. En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir. Kayıt hızında ortanca 0,7 saniye, 1 saniyeye kadar yazılanların oranı %80'dir.
+Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 500 USDT, USDT 20.000 TRY, PAXG 15.000 TRY. En yoğun saat 17:00-18:00, dakikada yaklaşık 2.000 işlemdir. BTC ile ETH'nin korelasyonu bütün kayıtta 0,82'dir. Kayıt hızında ortanca 0,7 saniye, 1 saniyeye kadar yazılanların oranı %80'dir. Sağlık panosunda son 5 günün 10:00-16:00 arası vardır; en yoğun an 27 Aralık 15:00, saniyede 400 mesaj ve 120 bekleyendir.
 
 ## Hesaplar
 
@@ -85,6 +96,7 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
 
+- **Sağlık panosu:** Değerler 2 dakikada bir alınır. Gelen ve yazılan, son 2 dakikanın saniyelik ortalamasıdır. Gecikme, mesajın Ingestor'a gelişinden kaydın onaylanmasına kadar geçen sürenin son 5 dakikadaki p95 değeridir ve ölçüm aralıklarından (1, 2, 5 saniye) tahmin edilir, yani yaklaşıktır. Kayıt hızı bölümü ise süreyi Binance'teki işlem anından ölçer, bu yüzden iki değer aynı değildir. Prometheus'un ölçümü olmayan süre boşluk sayılır. Yorumdaki "olağan" değer ortancadır.
 - **Fiyat kartları:** Sayfa kaydın son anıyla açılır. Oynatılacak dönem seçilir; hepsi kaydın son anında biter. Yüzde, seçilen dönemin başındaki fiyata göredir ve fiyat panelindeki aynı dönemle eşittir. Hacim, gösterilen andan önceki 24 saatin toplamıdır; kaydın ilk 24 saatinde "–" yazılır. Çizgilerin dikey ölçeği her kartta ayrıdır. Kayıt kapalıyken son bilinen fiyat soluk gösterilir.
 
 ## Benzetim

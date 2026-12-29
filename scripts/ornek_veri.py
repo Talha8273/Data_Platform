@@ -12,6 +12,8 @@ DAKIKA = GUN_SAYISI * 1440
 SON = DAKIKA
 TEPE = 43 * 1440 + 720
 DIP = 53 * 1440 + 720
+SAGLIK_GUN = 5
+SAGLIK_ADIM = 120
 
 HIZ_DAGILIMI = [
     (None, 250, 0.10), (250, 500, 0.20), (500, 750, 0.25), (750, 1000, 0.25),
@@ -123,6 +125,26 @@ def hiz_uret(piyasa):
     }
 
 
+def saglik_uret(bitis):
+    rastgele = random.Random(8274)
+    satirlar = []
+    for gun in range(bitis - SAGLIK_GUN * 86400, bitis, 86400):
+        for t in range(gun + 10 * 3600, gun + 16 * 3600, SAGLIK_ADIM):
+            tepe = t == bitis - 86400 + 15 * 3600
+            gelen = 400 if tepe else round(60 + 40 * math.sin((t - gun) / 3600) + rastgele.uniform(-15, 15), 1)
+            bekleyen = 120 if tepe else rastgele.choice([0] * 9 + [rastgele.randint(1, 40)])
+            satirlar.append([t, gelen, gelen, round(1.4 + rastgele.uniform(-0.1, 0.1), 2), bekleyen, 1, 1, 1, 1, 1])
+    anlar = [s[0] for s in satirlar]
+    return {
+        "ornek": True,
+        "baslangic": anlar[0],
+        "bitis": anlar[-1] + SAGLIK_ADIM,
+        "adim": SAGLIK_ADIM,
+        "bosluklar": [[a + SAGLIK_ADIM, b] for a, b in zip(anlar, anlar[1:]) if b - a > SAGLIK_ADIM],
+        "satirlar": satirlar,
+    }
+
+
 def yaz(ad, icerik):
     (VERI / ad).write_text(json.dumps(icerik, separators=(",", ":")) + "\n", encoding="utf-8")
 
@@ -131,3 +153,4 @@ if __name__ == "__main__":
     piyasa = uret()
     yaz("piyasa.json", piyasa)
     yaz("hiz.json", hiz_uret(piyasa))
+    yaz("saglik.json", saglik_uret(piyasa["bitis"]))

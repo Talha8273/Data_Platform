@@ -1,0 +1,145 @@
+import { METIN } from "./metin.js";
+import { bul, veriOku, yorumKoy } from "./sayfa.js";
+import { anYaz, gunBasi, gunKisa, gunUzun } from "./zaman.js";
+import { sayi } from "./bicim.js";
+import { ortanca, veriKoy } from "./veri.js";
+import { bosluklariCiz, dikeyEksen, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
+import { imlecKur } from "./imlec.js";
+
+const EN_COK_GUN = 6;
+const HEPSI = "hepsi";
+const DURUMLAR = ["binance", "ingestor", "consumer", "prometheus", "cadvisor"];
+const OLCULER = {
+  gelen: { yaz: (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0)), enAz: 1 },
+  yazilan: { yaz: (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0)), enAz: 1 },
+  gecikme: { yaz: (v) => METIN.saniye(sayi(v, 2)), enAz: 0.1 },
+  bekleyen: { yaz: (v) => METIN.panoMesaj(sayi(v)), enAz: 10 },
+};
+
+const gunler = bul("pano-gun");
+let kayit;
+
+const satirAc = ([t, gelen, yazilan, gecikme, bekleyen, ...durum]) => ({ t, gelen, yazilan, gecikme, bekleyen, durum });
+const dolu = (satirlar, ad) => satirlar.filter((s) => s[ad] !== null);
+const enBuyuk = (satirlar, ad) => satirlar.reduce((a, b) => (b[ad] > a[ad] ? b : a));
+
+function durumYaz(satir) {
+  DURUMLAR.forEach((ad, i) => {
+    const kutu = bul(`durum-${ad}`);
+    const acik = satir.durum[i] === 1;
+    kutu.classList.toggle("kapali-servis", !acik);
+    kutu.querySelector("strong").textContent = METIN.panoDurum(ad, acik);
+  });
+}
+
+function olcuCiz(ad, { satirlar, bas, son }, degisti) {
+  const { yaz, enAz } = OLCULER[ad];
+  const noktalar = dolu(satirlar, ad).map((s) => ({ t: s.t, v: s[ad] }));
+  const c = tuval(bul(`pano-${ad}`), 46, 10, 12, 30);
+  const x = zamanOlcegi(c, bas, son);
+  const ust = Math.max(enAz, ...noktalar.map((n) => n.v)) * 1.1;
+  const y = (v) => c.alt - (v / ust) * (c.alt - c.ust);
+  dikeyEksen(c, y, 0, ust, 3, (v, hane) => sayi(v, hane));
+  zamanEkseni(c, x, bas, son);
+  bosluklariCiz(c, x, bas, son);
+  izCiz(c, noktalar, x, y, kayit.adim);
+  const deger = (s) => (s[ad] === null ? METIN.veriYok : yaz(s[ad]));
+  return imlecKur(
+    c,
+    satirlar.map((s) => ({ x: x.orta(s.t, kayit.adim), metin: deger(s), sesli: `${anYaz(s.t)}: ${deger(s)}` })),
+    bul(`pano-${ad}-deger`),
+    deger(satirlar.at(-1)),
+    degisti,
+  );
+}
+
+function yorumla(satirlar) {
+  const gelen = dolu(satirlar, "gelen");
+  const gecikme = dolu(satirlar, "gecikme");
+  const bekleyen = dolu(satirlar, "bekleyen");
+  const cumleler = [];
+  if (gelen.length) {
+    const tepe = enBuyuk(gelen, "gelen");
+    cumleler.push(METIN.panoYogun(sayi(ortanca(gelen.map((s) => s.gelen))), anYaz(tepe.t), sayi(tepe.gelen)));
+  }
+  if (gecikme.length) cumleler.push(METIN.panoGecikme(METIN.saniye(sayi(ortanca(gecikme.map((s) => s.gecikme)), 2))));
+  if (bekleyen.length) {
+    const tepe = enBuyuk(bekleyen, "bekleyen");
+    cumleler.push(tepe.bekleyen ? METIN.panoBekleyen(sayi(tepe.bekleyen), anYaz(tepe.t)) : METIN.panoBeklemedi);
+  }
+  yorumKoy("pano-yorum", cumleler);
+}
+
+function ciz() {
+  const gun = gunler.querySelector("input:checked").value;
+  const satirlar = gun === HEPSI ? kayit.satirlar : kayit.satirlar.filter((s) => gunBasi(s.t) === Number(gun));
+  const donem = { satirlar, bas: satirlar[0].t, son: satirlar.at(-1).t + kayit.adim };
+  const imlecler = {};
+  const anYerlestir = (sira) => {
+    const satir = satirlar.at(sira);
+    bul("pano-an").textContent = sira < 0 ? METIN.panoSon(anYaz(satir.t)) : anYaz(satir.t);
+    durumYaz(satir);
+  };
+  for (const ad of Object.keys(OLCULER)) {
+    imlecler[ad] = olcuCiz(ad, donem, (sira) => {
+      for (const [diger, imlec] of Object.entries(imlecler)) if (diger !== ad) imlec.tasi(sira);
+      anYerlestir(sira);
+    });
+  }
+  anYerlestir(-1);
+  yorumla(satirlar);
+}
+
+function gunSecenegi(deger, ad, dakika, secili) {
+  const etiket = document.createElement("label");
+  const giris = Object.assign(document.createElement("input"), { type: "radio", name: "pano-gun", value: deger, checked: secili });
+  const kutu = document.createElement("span");
+  const sure = Math.round(dakika);
+  kutu.append(
+    Object.assign(document.createElement("b"), { textContent: ad }),
+    Object.assign(document.createElement("small"), { textContent: METIN.sure(Math.floor(sure / 60), sure % 60) }),
+  );
+  etiket.append(giris, kutu);
+  return etiket;
+}
+
+function gunleriKur() {
+  const sayac = new Map();
+  for (const { t } of kayit.satirlar) sayac.set(gunBasi(t), (sayac.get(gunBasi(t)) ?? 0) + kayit.adim / 60);
+  const son = [...sayac].slice(-EN_COK_GUN);
+  gunler.append(
+    ...son.map(([gun, dakika], i) => gunSecenegi(gun, gunKisa(gun), dakika, i === son.length - 1)),
+    gunSecenegi(HEPSI, METIN.panoHepsi, (kayit.satirlar.length * kayit.adim) / 60, false),
+  );
+  gunler.addEventListener("change", ciz);
+}
+
+async function basla() {
+  const aralik = bul("pano-aralik");
+  let ham;
+  try {
+    ham = await veriOku("saglik.json");
+  } catch {
+    aralik.textContent = METIN.hata;
+    return;
+  }
+  if (!ham.satirlar.length) {
+    aralik.textContent = METIN.kayitsiz;
+    return;
+  }
+  kayit = { ...ham, satirlar: ham.satirlar.map(satirAc) };
+  veriKoy({ ...ham, acik: [], semboller: {} });
+  for (const e of document.querySelectorAll("#pano [data-ornek]")) e.hidden = !ham.ornek;
+  aralik.textContent = METIN.panoAralik(gunUzun(ham.baslangic), gunUzun(ham.bitis - 1));
+  gunleriKur();
+  bul("pano-icerik").hidden = false;
+  ciz();
+  let en = innerWidth;
+  addEventListener("resize", () => {
+    if (innerWidth === en) return;
+    en = innerWidth;
+    ciz();
+  });
+}
+
+basla();

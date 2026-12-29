@@ -21,7 +21,7 @@ export const tusHedefi = (tus, sira, adet) => ({
   End: adet - 1,
 }[tus]);
 
-export function imlecKur(c, noktalar, okuma, bosMetin) {
+export function imlecKur(c, noktalar, okuma, bosMetin, degisti = () => {}) {
   const { kutu } = c;
   imlecler.get(kutu)?.abort();
   const denetim = new AbortController();
@@ -36,7 +36,7 @@ export function imlecKur(c, noktalar, okuma, bosMetin) {
   kutu.setAttribute("aria-valuemin", 1);
   kutu.setAttribute("aria-valuemax", noktalar.length);
 
-  const goster = (i) => {
+  const isaretle = (i) => {
     sira = Math.max(0, Math.min(noktalar.length - 1, i));
     const n = noktalar[sira];
     cizgi.setAttribute("x1", n.x);
@@ -44,11 +44,19 @@ export function imlecKur(c, noktalar, okuma, bosMetin) {
     cizgi.setAttribute("visibility", "visible");
     okuma.textContent = n.metin;
     kutu.setAttribute("aria-valuenow", sira + 1);
-    kutu.setAttribute("aria-valuetext", n.metin);
+    kutu.setAttribute("aria-valuetext", n.sesli ?? n.metin);
   };
-  const gizle = () => {
+  const sil = () => {
     cizgi.setAttribute("visibility", "hidden");
     okuma.textContent = bosMetin;
+  };
+  const goster = (i) => {
+    isaretle(i);
+    degisti(sira);
+  };
+  const gizle = () => {
+    sil();
+    degisti(-1);
   };
   kutu.setAttribute("aria-valuenow", 1);
   kutu.setAttribute("aria-valuetext", bosMetin);
@@ -67,6 +75,7 @@ export function imlecKur(c, noktalar, okuma, bosMetin) {
     e.preventDefault();
     goster(git);
   }, secenek);
+  return { tasi: (i) => (i < 0 ? sil() : isaretle(i)) };
 }
 
 export function bosGoster(kutu, okuma) {

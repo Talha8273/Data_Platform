@@ -21,22 +21,30 @@
 <script type="module" src="../js/yolculuk.js"></script>
 <script type="module" src="../js/hiz.js"></script>
 <script type="module" src="../js/yayin.js"></script>
+<script type="module" src="../js/pano.js"></script>
+<script type="module" src="../js/dil.js"></script>
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
-<header class="ust kap">
-  <a class="ad" href="./" translate="no"><img src="../gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+<header class="ust">
+  <div class="ust-satir">
+    <a class="ad" href="./" translate="no"><img src="../gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+    <div class="dil" role="group" aria-label="Language">
+      <a href="../altyapi.html" hreflang="tr" lang="tr"><abbr title="Türkçe">TR</abbr></a>
+      <a href="infrastructure.html" hreflang="en" lang="en" aria-current="true"><abbr title="English">EN</abbr></a>
+    </div>
+  </div>
   <nav aria-label="Sections">
     <a href="#harita">Architecture</a>
     <a href="#yolculuk">One trade</a>
     <a href="#hiz">Speed</a>
     <a href="#boz">Resilience</a>
+    <a href="#pano">Health</a>
     <a href="#kararlar">Rules</a>
     <a href="#araclar">Tools</a>
     <a href="#yayin">Releases</a>
     <a href="./">Home</a>
   </nav>
-  <a class="dil" href="../altyapi.html" hreflang="tr" lang="tr">Türkçe</a>
 </header>
 
 <main id="icerik">
@@ -256,6 +264,59 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </div>
 </section>
 
+<section class="pano" id="pano" aria-labelledby="pano-b">
+  <div class="kap">
+    <h2 id="pano-b">System health <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p id="pano-aralik">Loading the recording…</p>
+    <noscript><p>This section needs JavaScript.</p></noscript>
+    <div id="pano-icerik" hidden>
+      <fieldset class="donemler" id="pano-gun"><legend class="gizli">Day</legend></fieldset>
+      <p class="okuma" id="pano-an"></p>
+      <ul class="pano-durum">
+        <li id="durum-binance"><span translate="no">Binance</span> <strong></strong></li>
+        <li id="durum-ingestor"><span translate="no">Ingestor</span> <strong></strong></li>
+        <li id="durum-consumer"><span translate="no">Consumer</span> <strong></strong></li>
+        <li id="durum-prometheus"><span translate="no">Prometheus</span> <strong></strong></li>
+        <li id="durum-cadvisor"><span translate="no">cAdvisor</span> <strong></strong></li>
+      </ul>
+      <div class="pano-izgara">
+        <div class="pano-olcu">
+          <h3>Incoming messages</h3>
+          <strong id="pano-gelen-deger"></strong>
+          <p>How many messages per second were sent to Kafka?</p>
+          <div class="cizim" id="pano-gelen" data-ad="Incoming messages chart"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Rows written</h3>
+          <strong id="pano-yazilan-deger"></strong>
+          <p>How many rows per second were saved? If it looks like the incoming line, the system keeps up.</p>
+          <div class="cizim" id="pano-yazilan" data-ad="Rows written chart"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Delay</h3>
+          <strong id="pano-gecikme-deger"></strong>
+          <p>Within how many seconds of reaching the Ingestor were 95 out of 100 trades saved?</p>
+          <div class="cizim" id="pano-gecikme" data-ad="Delay chart"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Waiting messages</h3>
+          <strong id="pano-bekleyen-deger"></strong>
+          <p>How many messages wait in Kafka? If it keeps growing, something is wrong.</p>
+          <div class="cizim" id="pano-bekleyen" data-ad="Waiting messages chart"></div>
+        </div>
+      </div>
+      <div class="yorum" id="pano-yorum" hidden><h4>What does this dashboard say?</h4><ul></ul></div>
+    </div>
+    <details class="pano-asil">
+      <summary>The original dashboard in Grafana</summary>
+      <figure>
+        <a href="../gorseller/grafana.png"><img src="../gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana dashboard: four services up, Binance connected; charts for message rate, rows written, latency and waiting messages"></a>
+        <figcaption><p>A screenshot of the stream health dashboard in Grafana, not a live view. Its labels are in Turkish. Open the image to enlarge it.</p></figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
   <h2 id="kararlar-b">The rules working in the background</h2>
@@ -405,13 +466,6 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </ul>
 </section>
 
-<section class="pano kap" aria-labelledby="pano-b">
-  <h2 id="pano-b">The system health dashboard</h2>
-  <figure>
-    <a href="../gorseller/grafana.png"><img src="../gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana dashboard: four services up, Binance connected; charts for message rate, rows written, latency and waiting messages"></a>
-    <figcaption><p>A screenshot of the stream health dashboard in Grafana, not a live view. Its labels are in Turkish. Open the image to enlarge it.</p></figcaption>
-  </figure>
-</section>
 <section class="merak kap" aria-labelledby="belge-b">
   <h2 id="belge-b">Full documentation</h2>
   <ul class="belgeler">
