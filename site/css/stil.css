@@ -63,7 +63,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { font-size: 91%; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   background: linear-gradient(#dfe8f5, var(--zemin) 46rem) no-repeat var(--zemin);
@@ -100,7 +100,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .ust a { padding-block: 0.5rem; text-decoration: none; }
 .ust a:hover { text-decoration: underline; }
 .ust nav { display: flex; flex-wrap: wrap; gap: 0 1.35rem; margin-left: auto; }
-.ust .ad { display: flex; align-items: center; gap: 0.7rem; font: 600 clamp(1.75rem, 1.2rem + 2.6vw, 3rem)/1.2 var(--baslik); }
+.ust .ad { display: flex; align-items: center; gap: 0.7rem; font: 600 clamp(1.75rem, 1.2rem + 2.6vw, 2.75rem)/1.2 var(--baslik); }
 .ust .ad:hover { text-decoration: none; }
 .ad img { width: 1.25em; height: 1.25em; }
 .ust .dil { font-weight: 700; text-decoration: underline; }
@@ -521,6 +521,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .ust .dil { margin-left: auto; }
 }
 @media (max-width: 759px) {
+  html { font-size: 94%; }
   .arac-tablo, .arac-tablo :is(tbody, tr, th, td) { display: block; width: auto; }
   .arac-tablo tbody th { width: auto; }
   .arac-tablo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
