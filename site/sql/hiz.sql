@@ -50,7 +50,7 @@ SELECT json_build_object(
     'ornek', false,
     'baslangic', (SELECT floor(extract(epoch FROM min(ilk)))::bigint FROM sayim),
     'bitis', (SELECT ceil(extract(epoch FROM bitis))::bigint FROM sinir),
-    'islem_sayisi', (SELECT sum(adet) FROM sayim WHERE ad = 'toplam'),
+    'islem_sayisi', (SELECT coalesce(sum(adet), 0) FROM sayim WHERE ad = 'toplam'),
     'ortanca', (SELECT json_object_agg(ad, ortanca) FROM yuzdelik),
     'p95', (SELECT json_object_agg(ad, p95) FROM yuzdelik),
     'dagilim', (

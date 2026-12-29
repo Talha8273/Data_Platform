@@ -80,7 +80,16 @@ export function takvimKur(uygula) {
     if (!git || i < 0) return;
     e.preventDefault();
     do i += git; while (gunler[i]?.disabled);
-    gunler[i]?.focus();
+    if (gunler[i]) {
+      gunler[i].focus();
+      return;
+    }
+    const hedef = kaydir(ay, Math.sign(git));
+    if (hedef < ilkAy || hedef > sonAy) return;
+    ay = hedef;
+    ciz();
+    const acik = [...izgara.children].filter((b) => !b.disabled);
+    (acik.at(git > 0 ? 0 : -1) ?? kutu.querySelector(".yuvarlak:enabled")).focus();
   });
   bul("ay-geri").addEventListener("click", () => { ay = kaydir(ay, -1); ciz(); });
   bul("ay-ileri").addEventListener("click", () => { ay = kaydir(ay, 1); ciz(); });

@@ -32,16 +32,16 @@ Site `http://localhost:8765` adresinde açılır. Dosyaya çift tıklamak yetmez
 
 ## Veriyi yenileme
 
-Sorgu yalnızca okur, son 100 günü özetler ve tek bir JSON dosyası üretir. Sunucuda:
+Sorgular yalnızca okuma yetkisi olan `grafana_reader` rolüyle çalışır. İlki son 100 günü özetler ve tek bir JSON dosyası üretir. Sunucuda:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/ozet.sql | docker exec -i dp-postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt > ~/piyasa.json
+curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/ozet.sql | docker exec -i dp-postgres psql -U grafana_reader -d postgres -v ON_ERROR_STOP=1 -qAt > ~/piyasa.json
 ```
 
 Kayıt hızı ayrı bir dosyadır ve `stock_ticks` tablosundaki son 7 günden gelir:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/hiz.sql | docker exec -i dp-postgres psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qAt > ~/hiz.json
+curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/hiz.sql | docker exec -i dp-postgres psql -U grafana_reader -d postgres -v ON_ERROR_STOP=1 -qAt > ~/hiz.json
 ```
 
 Dosyalar `site/veri/` klasörüne konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
@@ -61,17 +61,17 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 
 - Veri 15 dakikalık dilimlerde tutulur. Saatler Türkiye saatidir.
 - Dört sembolün hiçbirinde 5 dakikadan uzun süre mum yoksa bu aralık boşluk sayılır. Tek sembolün eksik dakikası boşluk değildir; o dakikada işlem olmamış olabilir.
-- **Oynaklık:** Art arda gelen iki dakikanın kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / adet)` olur. Boşluğun iki yanındaki fiyatlar karşılaştırılmaz; 30'dan az ölçümü olan saat çizilmez.
+- **Oynaklık:** Art arda gelen iki mumun kapanışından `r = ln(sonraki / önceki)` hesaplanır. Saatlik değer `sqrt(toplam(r²) / dakika)` olur; `dakika`, bu mumlar arasında geçen süredir. Seyrek işlem gören çiftte işlemsiz dakikalar böylece hesaba girer. Kayıt boşluğunun iki yanındaki fiyatlar karşılaştırılmaz; 30 dakikadan az kaydı olan saat çizilmez.
 - **Zaman ekseni:** 45 güne kadar olan dönemlerde bir saatten uzun boşluklar sabit genişlikte dar bir bantla çizilir ve süresi bandın üstüne yazılır. Bantlar toplamda grafiğin en çok %30'unu kaplar. Daha uzun dönemlerde eksen gerçek orandadır.
 - **Dönem değişimi:** Dönemin son fiyatı başlangıç fiyatıyla karşılaştırılır. Başlangıç, dönemden önceki son kapanıştır; o kapanış 12 saatten eskiyse dönemin ilk açılış fiyatı kullanılır. Kayıt yeterince uzun değilse 1 ay ve 3 ay kilitli görünür, veri uzadıkça kendiliğinden açılır.
 - **Aralık seçimi:** Grafikte sürüklenen iki noktanın değişimi, iki dilimin kapanışları arasındadır.
 - **İşlem hacmi:** Her dakikalık mumda `miktar * (en yüksek + en düşük + kapanış) / 3`, sonra toplam. Mumda işlem tutarı saklanmadığı için yaklaşıktır. Çiftin sağındaki para birimindedir, bu yüzden USDT ve TRY hacimleri doğrudan karşılaştırılmaz.
 - **Ortalama işlem:** Dönemin hacmi bölü alım satım sayısı. Birkaç çok büyük işlem bu değeri yukarı çeker.
-- **Kayıt hızı:** Toplam `consumed_at - event_time`, yolda `ingest_time - event_time`, içeride `consumed_at - ingest_time`. `consumed_at` yazma işleminin başladığı andır; satırın kaydı bundan kısa süre sonra tamamlanır. Süreler 10 milisaniyeye yukarı yuvarlanır. "Yolda" süresi iki makinenin saat farkından etkilenir ve bu yüzden eksi çıkabilir. Kesinti sonrası Kafka'da bekleyen işlemler de hesaba girer.
+- **Kayıt hızı:** Toplam `consumed_at - event_time`, yolda `ingest_time - event_time`, içeride `consumed_at - ingest_time`. `consumed_at` yazma işleminin başladığı andır; satırın kaydı bundan kısa süre sonra tamamlanır. Süreler 10 milisaniyeye yukarı yuvarlanır. "Yolda" süresi iki makinenin saat farkından etkilenir ve bu yüzden eksi çıkabilir. Kesinti sonrası Kafka'da bekleyen işlemler de hesaba girer; 10 dakikadan uzun süreler 10 dakika sayılır.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
-- **Yorum kutuları:** Cümleler seçili dönemin verisinden üretilir, tahmin içermez. Oynaklık kutusundaki değer `karekök(r² toplamı / ölçüm sayısı)`, para karşılığı bu değerin son fiyatla çarpımıdır. Korelasyon kutusunda 0,7 ve üstü "güçlü", 0,3-0,7 "kısmen", -0,3 ve altı "ters" sayılır; eşikler bir tercihtir. "Aynı yön" oranı, iki fiyatın da değiştiği 15 dakikalık dilimlerden hesaplanır.
-- **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır.
+- **Yorum kutuları:** Cümleler seçili dönemin verisinden üretilir, tahmin içermez. Oynaklık kutusundaki değer `karekök(r² toplamı / dakika)`, para karşılığı bu değerin son fiyatla çarpımıdır. Korelasyon kutusunda 0,7 ve üstü "güçlü", 0,3-0,7 "kısmen", -0,3 ve altı "ters" sayılır; eşikler bir tercihtir. Yazı tura notu, bağ belirgin değilken aynı yön oranı %45-%55 arasındaysa yazılır. "Aynı yön" oranı, iki fiyatın da değiştiği 15 dakikalık dilimlerden hesaplanır.
+- **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır; 1 saatten az kaydı olan gün sayılmaz.
 - **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.

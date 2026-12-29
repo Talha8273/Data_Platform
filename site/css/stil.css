@@ -105,6 +105,9 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .ust .dil { font-weight: 700; text-decoration: underline; }
 
 .acilis { display: grid; gap: 1rem; padding-block: clamp(1.5rem, 4vw, 3rem) 2rem; }
+.hat ol { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; margin-top: 0.5rem; list-style: none; font: 600 1.15rem/1.5 var(--baslik); color: var(--akis); }
+.hat li:not(:last-child)::after { content: "→" / ""; margin-left: 0.6rem; color: var(--soluk); }
+.kaynak { padding: 0 1.25rem 1.25rem; }
 .acilis h1 { max-width: 24ch; }
 .acilis p { font-size: 1.2rem; max-width: 60ch; }
 
@@ -140,7 +143,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .kartlar button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .kartlar button:focus-visible { outline: none; }
 .kartlar button::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
-.kart-fiyat { min-height: 1.2em; margin-top: 0.4rem; font: 600 1.9rem/1.2 var(--baslik); font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
+.kart-fiyat { min-height: 1.2em; margin-top: 0.4rem; font: 600 1.9rem/1.2 var(--baslik); font-variant-numeric: tabular-nums; transition: color 0.3s; }
 .kart-fiyat small { color: var(--soluk); font-size: 1rem; }
 .kart-degisim { min-height: 2.8em; color: var(--soluk); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .kart-degisim span { display: block; }
@@ -151,7 +154,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .kartlar .cizim :is(.yonlu, .uc-nokta) { transition: stroke 0.3s, fill 0.3s; }
 .kart-hacim { margin-top: auto; color: var(--soluk); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .kart-hacim b { display: block; min-height: 1.4em; color: var(--murekkep); font-weight: 600; }
-.uyuyor .kart-fiyat { opacity: 0.55; }
+.uyuyor .kart-fiyat { color: var(--soluk); }
 .uyku { min-height: 1.6em; margin: 0.75rem auto 0; text-align: center; font-weight: 700; color: var(--soluk); }
 
 .cizim { user-select: none; -webkit-user-select: none; position: relative; overflow: hidden; border-radius: 10px; background: var(--cizim); touch-action: pan-y; cursor: crosshair; }
@@ -538,10 +541,14 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 @media (max-width: 430px) {
   .kart-degisim { min-height: 4.2em; }
 }
+@media (max-width: 21em) {
+  .donemler label { flex-basis: 30%; }
+  .donemler small { white-space: nowrap; }
+  .korelasyon th, .korelasyon td { padding: 0.45rem 0.2rem; }
+}
 @media (max-width: 17em) {
   .hiz-tablo :is(th, td):nth-child(2) { display: none; }
   .hiz-tablo :is(th, td) { white-space: normal; }
-  .donemler label { flex-basis: 30%; }
   .sayac { grid-template-columns: minmax(0, 1fr); }
   .istasyonlar button, .secim-satir span, .yayin-yol :is(h3, h4), .adimlar button { overflow-wrap: anywhere; }
 }

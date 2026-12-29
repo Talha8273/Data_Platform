@@ -21,6 +21,7 @@ export const METIN = tr ? {
   hizAralik: (a, b, n) => `${a} ile ${b} arasındaki ${n} işlemden hesaplandı. Canlı değildir.`,
   hizBir: (n) => `100 işlemden ${n} tanesi en geç 1 saniyede yazılmaya başladı.`,
   hizP95: (s) => `100 işlemden 95 tanesi en geç ${s} içinde yazılmaya başladı. Kalan 5 işlem daha uzun sürdü.`,
+  hizUzun: "100 işlemden en az 5 tanesi 10 dakika ya da daha uzun sürdü.",
   hizBekleme: "Sürenin çoğu içeride geçiyor. Consumer işlemleri bilerek tek tek yazmaz. 1 saniye dolunca ya da 1.000 işlem birikince hepsini birden yazar. Böylece veritabanı daha az yorulur.",
   hizYol: "Sürenin çoğu, işlemin Binance’ten sunucuya gelmesine gidiyor. İki bilgisayarın saat farkı da bu süreye karışır.",
   sadeAd: { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", USDTTRY: "Dijital dolar", PAXGTRY: "Dijital altın" },
@@ -84,6 +85,7 @@ export const METIN = tr ? {
   saatler: "Türkiye saatiyle günün saatleri",
   bos: "Bu aralıkta çizilecek kadar ölçüm yok. Daha geniş bir tarih aralığı veya başka bir çift seç.",
   yukleniyor: "Kayıt yükleniyor…",
+  kayitsiz: "Veri dosyasında henüz kayıt yok.",
   hata: "Veri dosyası okunamadı. Sayfayı yenile.",
   sure: (s, d) => `${s} sa ${d} dk`,
 } : {
@@ -96,6 +98,7 @@ export const METIN = tr ? {
   hizAralik: (a, b, n) => `Calculated from ${n} trades between ${a} and ${b}. Not live.`,
   hizBir: (n) => `${n} out of 100 trades started being written within 1 second.`,
   hizP95: (s) => `95 out of 100 trades started being written within ${s}. The other 5 took longer.`,
+  hizUzun: "At least 5 out of 100 trades took 10 minutes or longer.",
   hizBekleme: "Most of the time is spent inside. By design, the consumer does not write trades one by one. It writes them all at once after 1 second or 1,000 trades. This puts less load on the database.",
   hizYol: "Most of the time goes to the trip from Binance to the server. The clock difference between the two machines is also part of it.",
   sadeAd: { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", USDTTRY: "Digital dollar", PAXGTRY: "Digital gold" },
@@ -159,6 +162,7 @@ export const METIN = tr ? {
   saatler: "Hour of the day, Türkiye time (UTC+3)",
   bos: "There are not enough measurements to draw here. Choose a wider date range or another pair.",
   yukleniyor: "Loading the recording…",
+  kayitsiz: "The data file has no records yet.",
   hata: "The data file could not be read. Reload the page.",
   sure: (s, d) => `${s} h ${d} min`,
 };
@@ -192,7 +196,7 @@ export function esikler(alt, ust, adet) {
   const adim = [1, 2, 2.5, 5, 10].map((k) => k * us).find((k) => k >= ham);
   const liste = [];
   for (let i = Math.ceil(alt / adim); i * adim <= ust; i++) liste.push(i * adim + 0);
-  const hane = Math.max(0, -Math.floor(Math.log10(adim) + 1e-9)) + (adim / us === 2.5 ? 1 : 0);
+  const hane = Math.max(0, (adim / us === 2.5 ? 1 : 0) - Math.floor(Math.log10(adim) + 1e-9));
   return { liste, hane };
 }
 

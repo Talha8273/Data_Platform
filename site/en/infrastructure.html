@@ -14,6 +14,7 @@
 <link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
 <link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+
 <link rel="stylesheet" href="../css/stil.css">
 <script type="module" src="../js/harita.js"></script>
 <script type="module" src="../js/benzetim.js"></script>
@@ -95,16 +96,16 @@
     </div>
     <div class="parcalar" id="parcalar">
       <details id="binance" name="parca"><summary><span translate="no">Binance</span></summary><p class="gorev">Where the trades come from. Four pairs arrive over a WebSocket connection: BTC/USDT, ETH/USDT, USDT/TRY, PAXG/TRY.</p><dl><div><dt>Good to know</dt><dd>If the connection drops, the Ingestor retries at most one minute apart.</dd></div><div><dt>If it stops</dt><dd>Trades made meanwhile cannot be recovered. An alert follows after 5 minutes.</dd></div></dl></details>
-      <details id="ingestor" name="parca"><summary><span translate="no">Ingestor</span></summary><p class="gorev">Listens to Binance, checks each message and sends it to Kafka.</p><dl><div><dt>Good to know</dt><dd>It does not throw invalid messages away; they go to the DLQ.</dd></div><div><dt>If it stops</dt><dd>Nobody receives the trades, so those are lost. An alert follows after 2 minutes.</dd></div></dl></details>
+      <details id="ingestor" name="parca"><summary><span translate="no">Ingestor</span></summary><p class="gorev">Listens to Binance, checks each message and sends it to Kafka.</p><dl><div><dt>Good to know</dt><dd>It moves invalid messages to the DLQ. If more than 50 a second keep arriving, the rest are only counted.</dd></div><div><dt>If it stops</dt><dd>Nobody receives the trades, so those are lost. An alert follows after 2 minutes.</dd></div></dl></details>
       <details id="kafka" name="parca"><summary><span translate="no">Kafka</span></summary><p class="gorev">Keeps messages in a queue, so the reading side and the writing side do not wait for each other.</p><dl><div><dt>Good to know</dt><dd>It is actually Redpanda, which speaks the Kafka API. Messages are kept for up to 1 day or 256 MB per partition.</dd></div><div><dt>If it stops</dt><dd>The Ingestor holds messages for 30 seconds; after that they are lost and an alert fires.</dd></div></dl></details>
       <details id="consumer" name="parca"><summary><span translate="no">Consumer</span></summary><p class="gorev">Takes messages from Kafka in batches and writes them to PostgreSQL and Redis.</p><dl><div><dt>Good to know</dt><dd>It confirms messages to Kafka only after writing them.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka for up to 1 day. It carries on where it left off.</dd></div></dl></details>
       <details id="postgresql" name="parca"><summary><span translate="no">PostgreSQL</span></summary><p class="gorev">Holds the permanent record of trades and candles.</p><dl><div><dt>Good to know</dt><dd>Raw trades are kept for 7 days. A unique index stops the same trade being stored twice.</dd></div><div><dt>If it stops</dt><dd>The Consumer does not confirm, so messages wait in Kafka. An alert follows after 15 minutes.</dd></div></dl></details>
       <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Keeps the latest price of each pair in memory.</p><dl><div><dt>Good to know</dt><dd>Its memory limit is 64 MB.</dd></div><div><dt>If it stops</dt><dd>Messages wait in Kafka and are written once Redis is back.</dd></div></dl></details>
       <details id="airflow" name="parca"><summary><span translate="no">Airflow</span></summary><p class="gorev">Builds 1-minute candles from the trades every 5 minutes and deletes expired raw data.</p><dl><div><dt>Good to know</dt><dd>Each pair is recalculated from 15 minutes before its last candle, so late data still gets in.</dd></div><div><dt>If it stops</dt><dd>No new candles are built. Once back, it fills in missing candles from the last 6 days.</dd></div></dl></details>
       <details id="hatali" name="parca"><summary>Invalid message path</summary><p class="gorev">Messages that fail the checks leave the main path.</p><dl><div><dt>Good to know</dt><dd>Both the Ingestor and the Consumer check. Rows the database rejects end up here too.</dd></div><div><dt>If it stops</dt><dd>If the Consumer cannot deliver an invalid message to the DLQ, it does not confirm; it restarts and reads again.</dd></div></dl></details>
-      <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">The Kafka queue where invalid messages are set aside.</p><dl><div><dt>Good to know</dt><dd>An alert fires if more than 100 invalid messages arrive in 10 minutes.</dd></div><div><dt>If it stops</dt><dd>It lives inside Kafka, so it stops when Kafka stops.</dd></div></dl></details>
+      <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">Where invalid messages are set aside: two Kafka queues, one for the Ingestor and one for the Consumer.</p><dl><div><dt>Good to know</dt><dd>Messages are kept for 1 day. An alert fires if more than 100 invalid messages arrive in 10 minutes.</dd></div><div><dt>If it stops</dt><dd>It lives inside Kafka, so it stops when Kafka stops.</dd></div></dl></details>
       <details id="olcumler" name="parca"><summary>Metrics path</summary><p class="gorev">The services publish numbers such as messages handled and delay.</p><dl><div><dt>Good to know</dt><dd>These metrics are read over a separate network with no internet access.</dd></div><div><dt>If it stops</dt><dd>An alert fires when a service’s metrics cannot be read for 2 minutes.</dd></div></dl></details>
-      <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Collects metrics from the services and evaluates the alert rules.</p><dl><div><dt>Good to know</dt><dd>It has no login, so its port is open only on the local address.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but the alert rules are not evaluated.</dd></div></dl></details>
+      <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Collects metrics from the services and evaluates the alert rules. Memory and disk metrics come from a helper service called cAdvisor.</p><dl><div><dt>Good to know</dt><dd>It has no login, so its port is open only on the local address.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but the alert rules are not evaluated.</dd></div></dl></details>
       <details id="alertmanager" name="parca"><summary><span translate="no">Alertmanager</span></summary><p class="gorev">Sends active alerts by email.</p><dl><div><dt>Good to know</dt><dd>It runs on the same server, so it cannot send anything while the server is off.</dd></div><div><dt>If it stops</dt><dd>Data is still recorded, but no email arrives.</dd></div></dl></details>
       <details id="eposta" name="parca"><summary>Email</summary><p class="gorev">The last stop of an alert. It reports a problem without anyone watching a dashboard.</p><dl><div><dt>Good to know</dt><dd>A continuing alert is repeated every 4 hours.</dd></div><div><dt>If it stops</dt><dd>The alert rules keep working, but the message does not arrive.</dd></div></dl></details>
       <details id="grafana" name="parca"><summary><span translate="no">Grafana</span></summary><p class="gorev">Shows two ready-made dashboards, for the market and for system health.</p><dl><div><dt>Good to know</dt><dd>It connects to the database read-only, so a dashboard mistake cannot change the data.</dd></div><div><dt>If it stops</dt><dd>The dashboards do not open; data is still recorded.</dd></div></dl></details>
@@ -124,30 +125,30 @@
       <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tool</th><th role="columnheader" scope="col">What does it do?</th><th role="columnheader" scope="col">Why is it needed?</th></tr></thead>
       <tbody role="rowgroup">
         <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Collecting and moving</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">The Ingestor and the Consumer are written in it. They listen to Binance, check the messages and save them.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The rules for collecting and saving are specific to this project, so they are written as code.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Puts messages in a queue. It speaks the same language as Kafka, so this site simply calls it Kafka.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> If the Consumer stops for a short time, trades are not lost. They wait in the queue.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">The Ingestor and the Consumer are written in it. They listen to Binance, check the messages and save them.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The rules for collecting and saving are specific to this project, so they are written as code.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Puts messages in a queue. It speaks the same language as Kafka, so this site simply calls it Kafka.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> If the Consumer stops for a short time, trades are not lost. They wait in the queue.</td></tr>
       </tbody>
       <tbody role="rowgroup">
         <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Storage</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">The database that stores trades and one-minute price summaries.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The permanent copy of the data lives here.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Keeps the latest price of each pair in memory.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The latest price can be read without looking through millions of rows.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">The database that stores trades and one-minute price summaries.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The permanent copy of the data lives here.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Keeps the latest price of each pair in memory.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The latest price can be read without looking through millions of rows.</td></tr>
       </tbody>
       <tbody role="rowgroup">
         <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Scheduled jobs</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Starts jobs on time: it builds the one-minute summaries and deletes trades older than 7&nbsp;days.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> Nobody has to start these jobs by hand.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Starts jobs on time: it builds the one-minute summaries and deletes trades older than 7&nbsp;days.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> Nobody has to start these jobs by hand.</td></tr>
       </tbody>
       <tbody role="rowgroup">
         <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Monitoring</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Regularly collects measurements from the services: message counts, delay, memory.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The numbers show when something is wrong.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Sends an email when an alert fires.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> Nobody has to watch a screen all day.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Turns the measurements and prices into charts.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The state of the system fits on one screen.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Regularly collects measurements from the services: message counts, delay, memory.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The numbers show when something is wrong.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Sends an email when an alert fires.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> Nobody has to watch a screen all day.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Turns the measurements and prices into charts.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The state of the system fits on one screen.</td></tr>
       </tbody>
       <tbody role="rowgroup">
         <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Setup and releases</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Runs each service in its own box. One file describes them all.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> One command starts the whole system.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Prepares an empty Ubuntu server and installs Docker too.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> The setup steps live in a file, not in someone’s memory.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Runs the tests and checks, and publishes new releases.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> A mistake can be caught before it reaches the server.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Scans the images to be published for known security holes.</td><td role="cell"><b class="arac-etiket">Why is it needed?</b> If there is a serious hole with a fix available, the release stops.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Runs each service in its own box. One file describes them all.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> One command starts the whole system.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Prepares an empty Ubuntu server and installs Docker too.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> The setup steps live in a file, not in someone’s memory.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Runs the tests and checks, and publishes new releases.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> A mistake can be caught before it reaches the server.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Scans the images to be published for known security vulnerabilities.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Why is it needed?</b> If there is a serious vulnerability with a fix available, the release stops.</td></tr>
       </tbody>
     </table>
   </div>
@@ -206,7 +207,7 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   }
 }</code></pre></li>
         <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>The check requires a price above zero. The message fails the rule and leaves the main path.</p><pre translate="no"><code>price > 0  →  ValidationError</code></pre></li>
-        <li data-ad="DLQ"><h3><span translate="no">DLQ</span></h3><p>The message is not deleted. Its original form and the reason are kept together, so it can be examined later.</p><pre translate="no"><code>topic: market.trades.dlq
+        <li data-ad="DLQ"><h3><span translate="no">DLQ</span></h3><p>The original message and the reason for rejection are kept together. They can be examined for 1 day.</p><pre translate="no"><code>topic: market.trades.dlq
 {
   &quot;raw_payload&quot;: &quot;{ ...&quot;p&quot;: &quot;0&quot;... }&quot;,
   &quot;error_reason&quot;: &quot;ValidationError&quot;,
@@ -299,7 +300,7 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
       <legend>What happens?</legend>
       <label><input type="radio" name="yayin" value="tamam" autocomplete="off" checked><span>All goes well</span></label>
       <label><input type="radio" name="yayin" value="test" autocomplete="off"><span>A test fails</span></label>
-      <label><input type="radio" name="yayin" value="tarama" autocomplete="off"><span>A security hole is found</span></label>
+      <label><input type="radio" name="yayin" value="tarama" autocomplete="off"><span>A vulnerability is found</span></label>
       <label><input type="radio" name="yayin" value="sunucu" autocomplete="off"><span>The new version breaks on the server</span></label>
     </fieldset>
     <div class="yayin-yol" id="yayin-adimlar">
@@ -309,7 +310,7 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
           <li><h4>Version number</h4><p>The code goes into the main branch and gets a number: v1.0.0.</p><span class="hal"></span></li>
           <li data-hata="test"><h4>Tests</h4><p>The code, the database queries and the alert rules are tested.</p><span class="hal"></span></li>
           <li><h4>Packaging</h4><p>The Ingestor and the Consumer each become a Docker image.</p><span class="hal"></span></li>
-          <li data-hata="tarama"><h4>Security scan</h4><p>The images are checked for known holes.</p><span class="hal"></span></li>
+          <li data-hata="tarama"><h4>Security scan</h4><p>The images are checked for known vulnerabilities.</p><span class="hal"></span></li>
           <li><h4>Publishing</h4><p>The images go to GitHub’s package registry.</p><span class="hal"></span></li>
         </ol>
       </div>
@@ -327,7 +328,7 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
     <div class="yayin-sonuc" id="yayin-sonuc" role="status" data-gecti="Done" data-kaldi="Stopped here" data-bekliyor="Not reached">
       <p data-durum="tamam">The new version is running.</p>
       <p data-durum="test" hidden>The release stops here. No image is published and the server keeps running the old version.</p>
-      <p data-durum="tarama" hidden>If a serious hole has a fix available, the release stops. The server keeps running the old version.</p>
+      <p data-durum="tarama" hidden>If a serious vulnerability has a fix available, the release stops. The server keeps running the old version.</p>
       <p data-durum="sunucu" hidden>The script puts the code, settings and images back to the previous version together. Data that arrived meanwhile is not deleted.</p>
     </div>
     <p class="not">GitHub never connects to the server. This section is an illustration and does not start a real release.</p>
@@ -342,53 +343,59 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
     <dl>
       <div><dt>How it works</dt><dd>Kafka gets the confirmation only after PostgreSQL and Redis are written.</dd></div>
       <div><dt>Why</dt><dd>If the Consumer stops mid-write, messages already marked as read are lost.</dd></div>
-      <div><dt>In return</dt><dd>The same message can arrive again. The database checks the trade number and rejects the second copy.</dd></div>
+      <div><dt>The cost</dt><dd>The same message can arrive again. The database checks the pair name and trade number and rejects the second copy.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/services/consumer/market_consumer/sink.py">See the code: <span translate="no">sink.py</span></a></p>
   </details>
   <details class="acilir">
     <summary>Isolate the bad row</summary>
     <dl>
       <div><dt>How it works</dt><dd>A rejected batch is split in half until the bad row is found and sent to the DLQ.</dd></div>
       <div><dt>Why</dt><dd>One bad row in a batch gets the valid rows rejected too.</dd></div>
-      <div><dt>In return</dt><dd>A batch with a bad row takes several attempts against the database.</dd></div>
+      <div><dt>The cost</dt><dd>A batch with a bad row takes several attempts against the database.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/services/consumer/market_consumer/storage.py">See the code: <span translate="no">storage.py</span></a></p>
   </details>
   <details class="acilir">
     <summary>The server pulls each release</summary>
     <dl>
       <div><dt>How it works</dt><dd>GitHub Actions tests, scans and publishes the images. The server downloads them itself.</dd></div>
       <div><dt>Why</dt><dd>The server cannot be reached from the internet, and storing its credentials on GitHub would be a risk.</dd></div>
-      <div><dt>In return</dt><dd>Publishing is not enough: someone has to run the update script on the server.</dd></div>
+      <div><dt>The cost</dt><dd>Publishing is not enough: someone has to run the update script on the server.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/.github/workflows/ci.yml">See the code: <span translate="no">ci.yml</span></a></p>
   </details>
   <details class="acilir">
     <summary>Roll back a bad release automatically</summary>
     <dl>
       <div><dt>How it works</dt><dd>The script checks the system after switching. If that fails, code, settings and images go back together.</dd></div>
       <div><dt>Why</dt><dd>A new release can start up and still break the data flow.</dd></div>
-      <div><dt>In return</dt><dd>Every update waits about 3&nbsp;minutes. The script stops when the image of a service that holds data, such as PostgreSQL, changes; that step is manual.</dd></div>
+      <div><dt>The cost</dt><dd>Every update waits about 3&nbsp;minutes. The script stops when the image of a service that holds data, such as PostgreSQL, changes; that step is manual.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/update.sh">See the code: <span translate="no">update.sh</span></a></p>
   </details>
   <details class="acilir">
     <summary>Back up by age, not by the clock</summary>
     <dl>
       <div><dt>How it works</dt><dd>A job checks every 10&nbsp;minutes and takes a backup if the last one is over 20&nbsp;hours old.</dd></div>
       <div><dt>Why</dt><dd>The server is shut down daily, so a fixed backup time could fall while it is off.</dd></div>
-      <div><dt>In return</dt><dd>The time of the backup is not known in advance.</dd></div>
+      <div><dt>The cost</dt><dd>The time of the backup is not known in advance.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/backup_postgres.sh">See the code: <span translate="no">backup_postgres.sh</span></a></p>
   </details>
   <details class="acilir">
     <summary>Only the access each service needs</summary>
     <dl>
       <div><dt>How it works</dt><dd>Grafana can only read the database. The Consumer and Airflow own only their own tables.</dd></div>
       <div><dt>Why</dt><dd>With a full-access connection, a dashboard mistake could damage the data.</dd></div>
-      <div><dt>In return</dt><dd>Extra roles and passwords to manage.</dd></div>
+      <div><dt>The cost</dt><dd>Extra roles and passwords to manage.</dd></div>
     </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/config/postgres/app_role.sql">See the code: <span translate="no">app_role.sql</span></a></p>
   </details>
   </div>
 </section>
 <section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
-  <h2 id="sinirlar-b">What the system does not cover</h2>
+  <h2 id="sinirlar-b">The scope of the system</h2>
   <ul>
     <li>Everything is on one server. If it stops, the whole system stops.</li>
     <li>Trades made while the server is off are not recovered.</li>
@@ -414,8 +421,8 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
 </main>
 
 <footer class="kap">
-  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="infrastructure.html">Infrastructure</a></p>
-  <p>Built by Talha Cürmen. This site uses no cookies, trackers or analytics.</p>
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="./">Market</a></p>
+  <p>Built by <a href="https://github.com/Talha8273">Talha Cürmen</a>. This site uses no cookies, trackers or analytics.</p>
 </footer>
 </body>
 </html>

@@ -243,7 +243,6 @@ function fiyatCiz() {
   const sembol = seciliCift();
   const { satirlar, basi, degisim } = kesit(sembol, bas, son);
   bul("cift-ad").textContent = ciftAdi(sembol);
-  bul("mum-terim").hidden = tur !== "mum";
   bul("cift-tanim").textContent = METIN.tanim[sembol] ?? "";
   const bosluklu = veri.bosluklar.some(([a, b]) => b > bas && a < son);
   bul("mum-aciklama").textContent = METIN.notlar[tur]
@@ -284,6 +283,10 @@ function fiyatCiz() {
   const pay = (ust - alt || Math.abs(ust) * 0.001 || 1) * 0.06;
   if (alt !== 0) alt -= pay;
   if (ust !== 0) ust += pay;
+  if (alt === ust) {
+    ust = pay;
+    if (tur === "degisim") alt = -pay;
+  }
   const y = (v) => taban - ((v - alt) / (ust - alt)) * (taban - c.ust);
   if (eksenli) dikeyEksen(c, y, alt, ust, 5, tur === "degisim" ? (v, h) => yuzde(v, Math.max(0, h - 2)) : sayi);
   zamanEkseni(c, x, bas, son);
@@ -623,13 +626,18 @@ function secimiKur() {
 
 async function basla() {
   bul("an").textContent = METIN.yukleniyor;
+  let neden = METIN.hata;
   try {
     const yanit = await fetch(new URL("../veri/piyasa.json", import.meta.url));
     if (!yanit.ok) throw new Error(yanit.status);
     veriKoy(await yanit.json());
+    if (!veri.acik?.length) {
+      neden = METIN.kayitsiz;
+      throw new Error(neden);
+    }
   } catch {
-    bul("aralik").textContent = METIN.hata;
-    bul("uyku").textContent = METIN.hata;
+    bul("aralik").textContent = neden;
+    bul("uyku").textContent = neden;
     bul("an").textContent = "";
     bul("kartlar").hidden = true;
     for (const e of document.querySelectorAll("#kayit button, #kayit input, #veri input, #veri button")) e.disabled = true;
