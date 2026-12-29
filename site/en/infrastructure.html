@@ -159,8 +159,8 @@
     <p>The same information changes shape at every stop. Choose a message and press the steps. The values are examples.</p>
     <fieldset class="secim-satir" id="mesaj-turu" hidden>
       <legend>Message</legend>
-      <label><input type="radio" name="mesaj" value="gecerli" autocomplete="off" checked><span>Valid</span></label>
-      <label><input type="radio" name="mesaj" value="hatali-mesaj" autocomplete="off"><span>Invalid</span></label>
+      <label><input type="radio" name="mesaj" value="gecerli" checked><span>Valid</span></label>
+      <label><input type="radio" name="mesaj" value="hatali-mesaj"><span>Invalid</span></label>
     </fieldset>
     <div class="adimlar" id="adimlar" role="group" aria-label="Steps" hidden></div>
     <div id="yol-kutu">
@@ -298,10 +298,10 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
     <p>A new version passes ten steps. Once it has a number, the GitHub steps run by themselves. One command starts the steps on the server. Pick a case to see where it stops.</p>
     <fieldset class="secim-satir" id="yayin-durum" hidden>
       <legend>What happens?</legend>
-      <label><input type="radio" name="yayin" value="tamam" autocomplete="off" checked><span>All goes well</span></label>
-      <label><input type="radio" name="yayin" value="test" autocomplete="off"><span>A test fails</span></label>
-      <label><input type="radio" name="yayin" value="tarama" autocomplete="off"><span>A vulnerability is found</span></label>
-      <label><input type="radio" name="yayin" value="sunucu" autocomplete="off"><span>The new version breaks on the server</span></label>
+      <label><input type="radio" name="yayin" value="tamam" checked><span>All goes well</span></label>
+      <label><input type="radio" name="yayin" value="test"><span>A test fails</span></label>
+      <label><input type="radio" name="yayin" value="tarama"><span>A vulnerability is found</span></label>
+      <label><input type="radio" name="yayin" value="sunucu"><span>The new version breaks on the server</span></label>
     </fieldset>
     <div class="yayin-yol" id="yayin-adimlar">
       <div>

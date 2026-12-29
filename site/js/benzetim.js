@@ -1,4 +1,8 @@
-const SVG = "http://www.w3.org/2000/svg";
+import { tr } from "./metin.js";
+import { bul } from "./sayfa.js";
+import { sayi } from "./bicim.js";
+import { ekle, SVG } from "./cizim.js";
+
 const HIZ = 10;
 const YOL = 0.9;
 const URETIM = 0.35;
@@ -6,8 +10,7 @@ const TUTMA = 30;
 const BOSALTMA = 0.07;
 const EN_COK = 24;
 
-const tr = document.documentElement.lang === "tr";
-const METIN = tr ? {
+const ANLATIM = tr ? {
   tamam: "Her şey çalışıyor. Bir durağa bas.",
   eriyor: "Her şey yeniden açık. Bekleyen mesajlar sırayla yazılıyor.",
   acik: "çalışıyor", kapali: "durdu", alarm: "Alarm",
@@ -27,7 +30,6 @@ const METIN = tr ? {
   postgres: ["PostgreSQL stopped. The Consumer cannot write, so it does not confirm the messages. They wait in Kafka and are not lost.", "an email after 15 minutes: “no new data is being written”."],
 };
 
-const bul = (id) => document.getElementById(id);
 const sahne = bul("sahne");
 const raylar = bul("raylar");
 const oynat = bul("benzetim-oynat");
@@ -41,7 +43,6 @@ const duraklar = [...sahne.querySelectorAll("[data-durak]")].map((li) => ({
 }));
 const [BINANCE, INGESTOR, KAFKA, CONSUMER, POSTGRES] = duraklar;
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
-const sayi = new Intl.NumberFormat(tr ? "tr-TR" : "en-GB");
 
 let merkez = [];
 let yolda = [];
@@ -60,11 +61,7 @@ let onceki = 0;
 let eriyor = false;
 
 function sekil(sinif) {
-  const c = document.createElementNS(SVG, "circle");
-  c.setAttribute("r", 7);
-  c.setAttribute("class", sinif);
-  raylar.append(c);
-  return c;
+  return ekle(raylar, "circle", { r: 7, class: sinif });
 }
 
 function olc() {
@@ -169,9 +166,9 @@ function ciz() {
   }
   yiginYaz(INGESTOR, elde.length);
   yiginYaz(KAFKA, kuyruk > 2 ? kuyruk : 0);
-  bul("s-kayit").textContent = sayi.format(kayit);
-  bul("s-bekle").textContent = sayi.format(elde.length + (kuyruk > 2 ? kuyruk : 0));
-  bul("s-kayip").textContent = sayi.format(kayip);
+  bul("s-kayit").textContent = sayi(kayit);
+  bul("s-bekle").textContent = sayi(elde.length + (kuyruk > 2 ? kuyruk : 0));
+  bul("s-kayip").textContent = sayi(kayip);
   if (eriyor && elde.length + kuyruk <= 2) {
     eriyor = false;
     anlat();
@@ -187,8 +184,8 @@ function anlat() {
     p.textContent = metin;
     return p;
   };
-  if (!kapali.length) return kutu.replaceChildren(satir(eriyor ? METIN.eriyor : METIN.tamam));
-  kutu.replaceChildren(...kapali.flatMap(({ ad }) => [satir(METIN[ad][0]), satir(`${METIN.alarm}: ${METIN[ad][1]}`, "alarm")]));
+  if (!kapali.length) return kutu.replaceChildren(satir(eriyor ? ANLATIM.eriyor : ANLATIM.tamam));
+  kutu.replaceChildren(...kapali.flatMap(({ ad }) => [satir(ANLATIM[ad][0]), satir(`${ANLATIM.alarm}: ${ANLATIM[ad][1]}`, "alarm")]));
 }
 
 function dongu(simdi) {
@@ -209,7 +206,7 @@ function guncelle() {
 
 function durumYaz(d) {
   d.dugme.setAttribute("aria-pressed", d.acik);
-  d.dugme.setAttribute("aria-label", `${d.li.querySelector(".durak-ad").textContent}, ${d.acik ? METIN.acik : METIN.kapali}`);
+  d.dugme.setAttribute("aria-label", `${d.li.querySelector(".durak-ad").textContent}, ${d.acik ? ANLATIM.acik : ANLATIM.kapali}`);
   d.li.classList.toggle("kapali", !d.acik);
 }
 

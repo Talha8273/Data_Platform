@@ -1,7 +1,9 @@
+import { bul } from "./sayfa.js";
+
 const adimlar = [...document.querySelectorAll("#yayin-adimlar li")];
-const secim = document.getElementById("yayin-durum");
+const secim = bul("yayin-durum");
 const sonuclar = [...document.querySelectorAll("#yayin-sonuc p")];
-const etiket = document.getElementById("yayin-sonuc").dataset;
+const etiket = bul("yayin-sonuc").dataset;
 
 function goster(durum) {
   const hata = adimlar.findIndex((li) => li.dataset.hata === durum);

@@ -1,10 +1,12 @@
+import { bul } from "./sayfa.js";
+
 const HIZ = 150;
 
-const dugme = document.getElementById("oynat");
-const sema = document.getElementById("sema");
-const vagon = document.getElementById("vagon");
-const yol = document.getElementById("veri-yolu");
-const parcalar = document.getElementById("parcalar");
+const dugme = bul("oynat");
+const sema = bul("sema");
+const vagon = bul("vagon");
+const yol = bul("veri-yolu");
+const parcalar = bul("parcalar");
 const oklar = document.querySelector(".oklar");
 const baglar = [...oklar.querySelectorAll("[data-uc]")];
 const duraklar = [...document.querySelectorAll(".harita a")];
@@ -70,7 +72,7 @@ for (const durak of duraklar) {
   });
 }
 for (const [id, yon] of [["onceki", -1], ["sonraki", 1]]) {
-  document.getElementById(id).addEventListener("click", () => {
+  bul(id).addEventListener("click", () => {
     sec(paneller[(secili + yon + paneller.length) % paneller.length].id);
   });
 }
@@ -84,7 +86,7 @@ azHareket.addEventListener("change", () => {
 });
 
 dugme.hidden = false;
-document.getElementById("gezinti").hidden = false;
+bul("gezinti").hidden = false;
 parcalar.classList.add("panel");
 parcalar.setAttribute("aria-live", "polite");
 oklar.classList.add("secimli");

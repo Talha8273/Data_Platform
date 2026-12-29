@@ -85,7 +85,6 @@ a, button, label, summary, select, input { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--akis); outline-offset: 3px; border-radius: 6px; }
 section[id], details[id] { scroll-margin-top: 1rem; }
 [hidden] { display: none !important; }
-.bir { white-space: nowrap; }
 
 .kap {
   width: 100%;
@@ -123,7 +122,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
   cursor: pointer;
 }
 .dugme:hover { background: #385783; border-color: #385783; color: #fff; }
-.dugme:focus-visible { border-radius: 8px; }
+.dugme:focus-visible { outline: 3px solid var(--akis); border-radius: 8px; }
 .dugme.ikinci { background: #fff; color: #385783; border-color: #bccbe0; }
 .dugme.ikinci:hover { background: #edf2f9; color: #385783; border-color: var(--akis); }
 .dugme:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -397,13 +396,12 @@ thead th { border-bottom-width: 2px; }
 button:hover .sembol { background: var(--acik); }
 .istasyonlar button:focus-visible { outline: none; }
 button:focus-visible .sembol { outline: 3px solid var(--akis); outline-offset: 4px; }
-.dugme:focus-visible { outline: 3px solid var(--akis); }
 .kapali .sembol { border-color: var(--hata); background: #f6eae8; }
 .kapali .sembol::before { width: 1.7rem; height: 0.45rem; border-radius: 4px; background: var(--hata); }
 .kapali .durak-ad { text-decoration: line-through; text-decoration-thickness: 2px; }
 .istasyonlar p { line-height: 1.35; font-size: 1rem; }
 .yigin { display: flex; flex-wrap: wrap; gap: 4px; min-height: 0.9rem; margin-top: 0.4rem; max-width: 9.5rem; }
-.yigin i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--akis); }
+.yigin i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--akis); animation: belir 0.3s ease-out; }
 .yigin::after { content: attr(data-fazla); font-weight: 700; line-height: 0.75rem; }
 .sayac { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1.5rem; max-width: 34rem; }
 .sayac dt { font-weight: 700; }
@@ -487,7 +485,6 @@ footer { display: grid; gap: 0.25rem; padding-block: 1rem 3rem; color: var(--sol
 footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 
 .dugme, .adimlar button, .secim-satir span, .donemler span, .turler span, .tarih, summary, a { transition: background-color 0.25s, border-color 0.25s, color 0.25s; }
-.yigin i { animation: belir 0.3s ease-out; }
 .anlati p, .tekli li, .cizim svg { animation: belir 0.45s ease-out; }
 @keyframes belir { from { opacity: 0; } }
 @supports (interpolate-size: allow-keywords) {

@@ -6,10 +6,16 @@
 |---|---|
 | `index.html`, `en/index.html` | Ana sayfa: oynatılabilen fiyat kartları, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
 | `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, araçlar tablosu, bir işlemin adımları, kayıt hızı, yayın adımları, servis durdurma benzetimi, kurallar, kapsam |
-| `js/kayit.js` | Oynatıcı, fiyat paneli, oynaklık ve yoğun saatler |
-| `js/ortak.js` | Metinler, biçimler ve ortak çizim araçları |
-| `js/takvim.js` | Tarih aralığı seçici |
+| `js/kayit.js` | Ana sayfanın girişi: veriyi okur, seçimleri ve adresi yönetir, diğer bölümleri çizdirir |
+| `js/oynatici.js` | Fiyat kartları ve kaydı oynatma |
+| `js/fiyat.js`, `js/oynaklik.js`, `js/saatler.js` | Fiyat paneli, oynaklık ve yoğun saatler grafikleri |
 | `js/metrik.js` | Dönem özeti, kıyaslama ve korelasyon |
+| `js/takvim.js` | Tarih aralığı seçici |
+| `js/metin.js` | Türkçe ve İngilizce metinler |
+| `js/zaman.js`, `js/bicim.js` | Türkiye saatine göre zaman hesapları; sayı ve fiyat biçimleri |
+| `js/veri.js` | Veri satırlarına ad verir; dönem kesme ve dilimleme |
+| `js/cizim.js`, `js/imlec.js` | SVG çizim araçları; grafiklerde fare, dokunma ve klavye |
+| `js/sayfa.js` | Ortak sayfa işleri ve veri dosyası okuma |
 | `js/benzetim.js` | Servis durdurma benzetimi |
 | `js/yolculuk.js` | Bir işlemin adımları; mesaj biçimleri servis kodundan alınmıştır |
 | `js/yayin.js` | Yayın adımları; sırası [yayinlama.md](yayinlama.md) ve `update.sh` ile aynıdır, onlar değişirse bu da güncellenir |
@@ -20,7 +26,7 @@
 | `veri/hiz.json`, `sql/hiz.sql` | Kayıt hızı bölümünün verisi ve sorgusu |
 | `yazi/` | Barlow yazı tipi (SIL Open Font License) |
 
-Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır.
+Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır. `tests/test_site_pages.py` iki dilin aynı yapıda olduğunu, bağlantıların ve modüllerin var olduğunu, güvenlik kuralının (CSP) durduğunu denetler; `tests/test_site_sql.py` sorguları sınar.
 
 ## Bilgisayarda açma
 

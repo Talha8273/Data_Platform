@@ -1,6 +1,8 @@
-const kutu = document.getElementById("yol-kutu");
-const adimlar = document.getElementById("adimlar");
-const tur = document.getElementById("mesaj-turu");
+import { bul } from "./sayfa.js";
+
+const kutu = bul("yol-kutu");
+const adimlar = bul("adimlar");
+const tur = bul("mesaj-turu");
 const listeler = [...kutu.querySelectorAll(".yol-liste")];
 
 function sec(liste, sira) {
@@ -32,4 +34,4 @@ adimlar.hidden = false;
 kutu.setAttribute("aria-live", "polite");
 kutu.classList.add("tekli");
 tur.addEventListener("change", (e) => ac(e.target.value));
-ac("gecerli");
+ac(tur.querySelector("input:checked").value);

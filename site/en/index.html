@@ -16,8 +16,18 @@
 <link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="stylesheet" href="../css/stil.css">
-<link rel="modulepreload" href="../js/ortak.js">
+<link rel="modulepreload" href="../js/metin.js">
+<link rel="modulepreload" href="../js/sayfa.js">
+<link rel="modulepreload" href="../js/zaman.js">
+<link rel="modulepreload" href="../js/bicim.js">
+<link rel="modulepreload" href="../js/veri.js">
+<link rel="modulepreload" href="../js/cizim.js">
+<link rel="modulepreload" href="../js/imlec.js">
 <link rel="modulepreload" href="../js/takvim.js">
+<link rel="modulepreload" href="../js/oynatici.js">
+<link rel="modulepreload" href="../js/fiyat.js">
+<link rel="modulepreload" href="../js/oynaklik.js">
+<link rel="modulepreload" href="../js/saatler.js">
 <link rel="modulepreload" href="../js/metrik.js">
 <script type="module" src="../js/kayit.js"></script>
 </head>
@@ -84,11 +94,11 @@
     <p class="uyku" id="uyku"></p>
     <fieldset class="secim-satir" id="oynat-sure">
         <legend>Period to play</legend>
-        <label><input type="radio" name="oynat-sure" value="1" autocomplete="off"><span>1 day</span></label>
-        <label><input type="radio" name="oynat-sure" value="7" autocomplete="off"><span>1 week</span></label>
-        <label><input type="radio" name="oynat-sure" value="30" autocomplete="off"><span>1 month</span></label>
-        <label><input type="radio" name="oynat-sure" value="90" autocomplete="off"><span>3 months</span></label>
-        <label><input type="radio" name="oynat-sure" value="tumu" autocomplete="off" checked><span>All</span></label>
+        <label><input type="radio" name="oynat-sure" value="1"><span>1 day</span></label>
+        <label><input type="radio" name="oynat-sure" value="7"><span>1 week</span></label>
+        <label><input type="radio" name="oynat-sure" value="30"><span>1 month</span></label>
+        <label><input type="radio" name="oynat-sure" value="90"><span>3 months</span></label>
+        <label><input type="radio" name="oynat-sure" value="tumu" checked><span>All</span></label>
     </fieldset>
     <div class="kumanda">
       <button type="button" class="dugme" id="kayit-oynat" data-durdur="Pause" data-baslat="Play recording">Play recording</button>
@@ -110,13 +120,13 @@
   <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
   <p class="aralik" id="aralik"></p>
   <div class="panel-yeri">
-  <form class="fiyat-panel" id="secim">
+  <form class="fiyat-panel" id="secim" autocomplete="off">
     <fieldset class="secim-satir">
       <legend class="gizli">Pair</legend>
-        <label><input type="radio" name="sembol" value="BTCUSDT" autocomplete="off" checked><span translate="no">BTC/USDT</span></label>
-        <label><input type="radio" name="sembol" value="ETHUSDT" autocomplete="off"><span translate="no">ETH/USDT</span></label>
-        <label><input type="radio" name="sembol" value="USDTTRY" autocomplete="off"><span translate="no">USDT/TRY</span></label>
-        <label><input type="radio" name="sembol" value="PAXGTRY" autocomplete="off"><span translate="no">PAXG/TRY</span></label>
+        <label><input type="radio" name="sembol" value="BTCUSDT" checked><span translate="no">BTC/USDT</span></label>
+        <label><input type="radio" name="sembol" value="ETHUSDT"><span translate="no">ETH/USDT</span></label>
+        <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
+        <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
     </fieldset>
     <div class="fiyat-bas">
       <h3 id="cift-ad" translate="no">BTC/USDT</h3>
@@ -128,19 +138,19 @@
     <div class="fiyat-kumanda">
       <fieldset class="donemler">
         <legend class="gizli">Period</legend>
-        <label><input type="radio" name="sure" value="1" autocomplete="off" aria-label="1 day" aria-describedby="s-1"><span><b>1D</b><small id="s-1"></small></span></label>
-        <label><input type="radio" name="sure" value="7" autocomplete="off" checked aria-label="1 week" aria-describedby="s-7"><span><b>1W</b><small id="s-7"></small></span></label>
-        <label><input type="radio" name="sure" value="30" autocomplete="off" aria-label="1 month" aria-describedby="s-30"><span><b>1M</b><small id="s-30"></small></span></label>
-        <label><input type="radio" name="sure" value="90" autocomplete="off" aria-label="3 months" aria-describedby="s-90"><span><b>3M</b><small id="s-90"></small></span></label>
-        <label><input type="radio" name="sure" value="tumu" autocomplete="off" aria-label="Whole recording" aria-describedby="s-tumu"><span><b>All</b><small id="s-tumu"></small></span></label>
+        <label><input type="radio" name="sure" value="1" aria-label="1 day" aria-describedby="s-1"><span><b>1D</b><small id="s-1"></small></span></label>
+        <label><input type="radio" name="sure" value="7" checked aria-label="1 week" aria-describedby="s-7"><span><b>1W</b><small id="s-7"></small></span></label>
+        <label><input type="radio" name="sure" value="30" aria-label="1 month" aria-describedby="s-30"><span><b>1M</b><small id="s-30"></small></span></label>
+        <label><input type="radio" name="sure" value="90" aria-label="3 months" aria-describedby="s-90"><span><b>3M</b><small id="s-90"></small></span></label>
+        <label><input type="radio" name="sure" value="tumu" aria-label="Whole recording" aria-describedby="s-tumu"><span><b>All</b><small id="s-tumu"></small></span></label>
       </fieldset>
       <button type="button" class="tarih" id="tarih-ac" popovertarget="takvim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Pick dates</span></button>
       <fieldset class="turler">
         <legend class="gizli">Chart type</legend>
-        <label title="Line"><input type="radio" name="grafik" value="cizgi" autocomplete="off" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Line</b></span></label>
-        <label title="Candles"><input type="radio" name="grafik" value="mum" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Candles</b></span></label>
-        <label title="Percent change"><input type="radio" name="grafik" value="degisim" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Percent change</b></span></label>
-        <label title="Trading activity"><input type="radio" name="grafik" value="islem" autocomplete="off"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">Trading activity</b></span></label>
+        <label title="Line"><input type="radio" name="grafik" value="cizgi" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Line</b></span></label>
+        <label title="Candles"><input type="radio" name="grafik" value="mum"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Candles</b></span></label>
+        <label title="Percent change"><input type="radio" name="grafik" value="degisim"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Percent change</b></span></label>
+        <label title="Trading activity"><input type="radio" name="grafik" value="islem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">Trading activity</b></span></label>
       </fieldset>
       <button type="button" class="yuvarlak" id="buyut" aria-label="Enlarge chart" data-ac="Enlarge chart" data-kapat="Close large chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>

@@ -1,4 +1,7 @@
-import { GUN, METIN, bul, gunBasi, gunKodu, gunUzun, kodGun, veri, yerel } from "./ortak.js";
+import { METIN, yerel } from "./metin.js";
+import { bul } from "./sayfa.js";
+import { GUN, gunBasi, gunKodu, gunUzun, kodGun } from "./zaman.js";
+import { veri } from "./veri.js";
 
 export function takvimKur(uygula) {
   const kutu = bul("takvim");

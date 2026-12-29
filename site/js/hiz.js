@@ -1,4 +1,7 @@
-import { METIN, bul, gunUzun, sayi, yuzde, yorumKoy } from "./ortak.js";
+import { METIN } from "./metin.js";
+import { bul, veriOku, yorumKoy } from "./sayfa.js";
+import { gunUzun } from "./zaman.js";
+import { sayi, yuzde } from "./bicim.js";
 
 const UST_SINIR = 600000;
 const saniye = (ms) => sayi(ms / 1000, 2);
@@ -32,9 +35,7 @@ function dagilimCiz(dagilim, hepsi) {
 async function basla() {
   let hiz;
   try {
-    const yanit = await fetch(new URL("../veri/hiz.json", import.meta.url));
-    if (!yanit.ok) throw new Error(yanit.status);
-    hiz = await yanit.json();
+    hiz = await veriOku("hiz.json");
   } catch {
     bul("hiz-aralik").textContent = METIN.hata;
     return;

@@ -1,4 +1,10 @@
-import { DILIM, GUN, METIN, anYaz, birimi, bosGoster, bosluklariCiz, bul, buyukSayi, ciftAdi, cizgiAdimi, dikeyEksen, dilimle, ekle, fiyatYaz, imlecKur, isaretli, izCiz, kesit, kisaAd, ortanca, sadeAd, sayi, tuval, veri, yorumKoy, yuzde, zamanEkseni, zamanOlcegi } from "./ortak.js";
+import { METIN } from "./metin.js";
+import { bul, yorumKoy } from "./sayfa.js";
+import { anYaz, DILIM, GUN } from "./zaman.js";
+import { birimi, buyukSayi, ciftAdi, fiyatYaz, isaretli, kisaAd, sadeAd, sayi, yuzde } from "./bicim.js";
+import { ciftler, dilimle, hacimVar, kesit, ortanca } from "./veri.js";
+import { bosluklariCiz, cizgiAdimi, dikeyEksen, ekle, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
+import { bosGoster, imlecKur } from "./imlec.js";
 
 const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
@@ -7,13 +13,12 @@ const BELIRGIN = 0.3;
 const GUCLU = 0.7;
 const YARI_PAYI = 0.05;
 
-export const ciftler = () => Object.keys(veri.semboller);
 const stil = (s) => {
   const i = ciftler().indexOf(s);
   return { renk: RENKLER[i % RENKLER.length], kesik: i >= RENKLER.length };
 };
 
-const hacimTopla = (satirlar) => (satirlar.length && satirlar.every((s) => s[9] !== undefined) ? satirlar.reduce((n, s) => n + s[9], 0) : null);
+const hacimTopla = (satirlar) => (hacimVar(satirlar) ? satirlar.reduce((n, s) => n + s.hacim, 0) : null);
 
 export function ozetYaz({ bas, son, ad }, sembol) {
   const { satirlar } = kesit(sembol, bas, son);
@@ -23,22 +28,22 @@ export function ozetYaz({ bas, son, ad }, sembol) {
   const hacim = hacimTopla(satirlar);
   bul("hacim-kutu").hidden = hacim === null;
   bul("buyukluk-kutu").hidden = hacim === null;
-  const islem = satirlar.reduce((n, s) => n + s[5], 0);
+  const islem = satirlar.reduce((n, s) => n + s.islem, 0);
   const buyukluk = hacim / islem;
   bul("buyukluk").textContent = hacim === null ? "" : `${sayi(buyukluk, buyukluk < 100 ? 2 : 0)} ${birim}`;
   bul("hacim-toplam").textContent = hacim === null ? "" : `${buyukSayi(hacim)} ${birim}`;
-  const enDusuk = satirlar.reduce((e, s) => (s[3] < e[3] ? s : e));
-  const enYuksek = satirlar.reduce((e, s) => (s[2] > e[2] ? s : e));
-  const [alt, ust] = [enDusuk[3], enYuksek[2]];
-  const yer = ust > alt ? (satirlar.at(-1)[4] - alt) / (ust - alt) : 0.5;
+  const enDusuk = satirlar.reduce((e, s) => (s.l < e.l ? s : e));
+  const enYuksek = satirlar.reduce((e, s) => (s.h > e.h ? s : e));
+  const [alt, ust] = [enDusuk.l, enYuksek.h];
+  const yer = ust > alt ? (satirlar.at(-1).c - alt) / (ust - alt) : 0.5;
   bul("ozet-donem").textContent = `${ciftAdi(sembol)}, ${ad}`;
   bul("en-dusuk").textContent = fiyatYaz(alt);
-  bul("en-dusuk-an").textContent = anYaz(enDusuk[0]);
+  bul("en-dusuk-an").textContent = anYaz(enDusuk.t);
   bul("en-yuksek").textContent = fiyatYaz(ust);
-  bul("en-yuksek-an").textContent = anYaz(enYuksek[0]);
+  bul("en-yuksek-an").textContent = anYaz(enYuksek.t);
   bul("aralik-isaret").style.left = `${yer * 100}%`;
   bul("aralik-cumle").textContent = METIN.yer(yer);
-  bul("ortalama").textContent = `${fiyatYaz(satirlar.reduce((n, s) => n + s[4], 0) / satirlar.length)} ${birim}`;
+  bul("ortalama").textContent = `${fiyatYaz(satirlar.reduce((n, s) => n + s.c, 0) / satirlar.length)} ${birim}`;
   bul("islem-toplam").textContent = sayi(islem);
   const gunler = dilimle(satirlar, GUN);
   const yeterli = gunler.filter((g) => g.dk >= EN_AZ_DAKIKA);
@@ -85,23 +90,23 @@ export function kiyasCiz({ bas, son, ad }, secilen) {
     ekle(c.svg, "rect", { x: c.sag + 6, y: yy - 4, width: 8, height: 8, rx: 2 }).style.fill = s.renk;
     ekle(c.svg, "text", { class: "son-ad", x: c.sag + 18, y: yy + 5 }, kisaAd(s.s));
   }
-  const anlar = [...new Set(seriler.flatMap((s) => s.liste.map((n) => n.t)))].sort((a, b) => a - b);
+  const zamanlar = [...new Set(seriler.flatMap((s) => s.liste.map((n) => n.t)))].sort((a, b) => a - b);
   const haritalar = seriler.map((s) => new Map(s.liste.map((n) => [n.t, n.v])));
   const satir = (t) => seriler.map((s, i) => (haritalar[i].has(t) ? `${ciftAdi(s.s)} ${isaretli(haritalar[i].get(t))}` : null)).filter(Boolean).join(", ");
   const ozet = seriler.map((s) => `${ciftAdi(s.s)} ${isaretli(s.degisim)}`).join(", ");
-  imlecKur(c, anlar.map((t) => ({ x: x.orta(t, adim), metin: `${anYaz(t)}: ${satir(t)}` })), okuma, ozet);
+  imlecKur(c, zamanlar.map((t) => ({ x: x.orta(t, adim), metin: `${anYaz(t)}: ${satir(t)}` })), okuma, ozet);
 }
 
 function getiriler(sembol, bas, son) {
   const { satirlar } = kesit(sembol, bas, son);
   const g = new Map();
   for (let i = 1; i < satirlar.length; i++) {
-    if (satirlar[i][0] - satirlar[i - 1][0] === DILIM) g.set(satirlar[i][0], Math.log(satirlar[i][4] / satirlar[i - 1][4]));
+    if (satirlar[i].t - satirlar[i - 1].t === DILIM) g.set(satirlar[i].t, Math.log(satirlar[i].c / satirlar[i - 1].c));
   }
   return g;
 }
 
-export function korelasyon(a, b) {
+function korelasyon(a, b) {
   const ortak = [...a.keys()].filter((t) => b.has(t));
   const n = ortak.length;
   if (n < EN_AZ_CIFT) return { n, r: null };
