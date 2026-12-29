@@ -7,6 +7,8 @@
 
 A data platform that ingests, stores and monitors Binance's live trade stream, running on a single server with Docker Compose.
 
+**[Project website](https://talha8273.github.io/Data_Platform/en/)**: how the system works, with charts of the collected data.
+
 ![Grafana dashboard: service status, message rate, latency and pending messages](docs/gorseller/grafana.png)
 
 ## Features
@@ -116,8 +118,9 @@ Interfaces listen only on `127.0.0.1` by default.
 ├── config/              Service configuration
 ├── ansible/             Server provisioning
 ├── scripts/             Update, backup, health check, consistency checks
-├── tests/               SQL, script and alert rule tests
+├── tests/               SQL, script, alert rule and website tests
 ├── docs/                Documentation (Turkish)
+├── site/                Project website
 └── docker-compose.yml
 ```
 
