@@ -1,10 +1,8 @@
-const VERI = new URL("../veri/", import.meta.url);
-
 export const bul = (id) => document.getElementById(id);
 export const hareketAz = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export async function veriOku(ad) {
-  const yanit = await fetch(new URL(ad, VERI));
+  const yanit = await fetch(new URL(`../veri/${ad}`, import.meta.url));
   if (!yanit.ok) throw new Error(`${ad}: ${yanit.status}`);
   return yanit.json();
 }

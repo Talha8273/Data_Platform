@@ -9,7 +9,8 @@
 | `js/kayit.js` | Ana sayfanın girişi: veriyi okur, seçimleri ve adresi yönetir, diğer bölümleri çizdirir |
 | `js/oynatici.js` | Fiyat kartları ve kaydı oynatma |
 | `js/fiyat.js`, `js/oynaklik.js`, `js/saatler.js` | Fiyat paneli, oynaklık ve yoğun saatler grafikleri |
-| `js/metrik.js` | Dönem özeti, kıyaslama ve korelasyon |
+| `js/kiyas.js` | Çift kıyaslama: yüzde değişim grafiği ve çubukla gösterilen ölçüler |
+| `js/metrik.js` | Dönem özeti ve korelasyon |
 | `js/takvim.js` | Tarih aralığı seçici |
 | `js/metin.js` | Türkçe ve İngilizce metinler |
 | `js/zaman.js`, `js/bicim.js` | Türkiye saatine göre zaman hesapları; sayı ve fiyat biçimleri |
@@ -75,6 +76,8 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Ortalama işlem:** Dönemin hacmi bölü alım satım sayısı. Birkaç çok büyük işlem bu değeri yukarı çeker.
 - **Kayıt hızı:** Toplam `consumed_at - event_time`, yolda `ingest_time - event_time`, içeride `consumed_at - ingest_time`. `consumed_at` yazma işleminin başladığı andır; satırın kaydı bundan kısa süre sonra tamamlanır. Süreler 10 milisaniyeye yukarı yuvarlanır. "Yolda" süresi iki makinenin saat farkından etkilenir ve bu yüzden eksi çıkabilir. Kesinti sonrası Kafka'da bekleyen işlemler de hesaba girer; 10 dakikadan uzun süreler 10 dakika sayılır.
 - **Kıyaslama:** Her çift için `kapanış / dönem başlangıcı - 1`. Çiftler veri dosyasından okunur; dosyaya yeni çift eklenirse listede kendiliğinden görünür.
+- **Kıyaslama ölçüleri:** Her çift için seçili dönemde tek değer hesaplanır. İşlem hızı `işlem sayısı / kaydın açık olduğu dakika`, işlem sıklığı `en az bir işlem olan dakika / kaydın açık olduğu dakika`, fiyat aralığı `en yüksek / en düşük - 1` olur. Oynaklık, oynaklık grafiğiyle aynı hesaptır.
+- **Ortalama işlem tutarı:** `hacim / işlem sayısı`. USDT ile ölçülen çiftlerin hacmi, aynı 15 dakikalık dilimin USDT/TRY kapanışıyla liraya çevrilir; o dilimde USDT/TRY fiyatı yoksa dilim hesaba girmez.
 - **Korelasyon:** Pearson. 15 dakikalık kapanışlardan `r = ln(sonraki / önceki)` hesaplanır; iki çiftin de ölçümü olan dilimler kullanılır. 30'dan az ortak ölçüm varsa değer yazılmaz. En yüksek değer 0,3'ün altındaysa "belirgin birlikte hareket yok" yazılır; bu eşik bir tercihtir.
 - **Yorum kutuları:** Cümleler seçili dönemin verisinden üretilir, tahmin içermez. Oynaklık kutusundaki değer `karekök(r² toplamı / dakika)`, para karşılığı bu değerin son fiyatla çarpımıdır. Korelasyon kutusunda 0,7 ve üstü "güçlü", 0,3-0,7 "kısmen", -0,3 ve altı "ters" sayılır; eşikler bir tercihtir. Yazı tura notu, bağ belirgin değilken aynı yön oranı %45-%55 arasındaysa yazılır. "Aynı yön" oranı, iki fiyatın da değiştiği 15 dakikalık dilimlerden hesaplanır.
 - **Dönem özeti:** En düşük ve en yüksek, dönemdeki 15 dakikalık dilimlerin en düşük ve en yüksek fiyatıdır. Ortalama, dilim kapanışlarının ortalamasıdır; işlem büyüklüğüyle ağırlıklandırılmaz. Bir gündeki hareket, her gün için `en yüksek / en düşük - 1` değerlerinin ortancasıdır; 1 saatten az kaydı olan gün sayılmaz.

@@ -3,10 +3,11 @@ import { DILIM, GUN, hizala } from "./zaman.js";
 export const GENIS = 45 * GUN;
 export const EN_AZ_OLCUM = 30;
 export const EN_AZ_GUN = 3;
+export const R2_OLCEGI = 1e-4;
 
 export let veri;
 
-const satirAc = ([t, o, h, l, c, islem, , r2, olcum, hacim]) => ({ t, o, h, l, c, islem, r2, olcum, hacim });
+const satirAc = ([t, o, h, l, c, islem, mum, r2, olcum, hacim]) => ({ t, o, h, l, c, islem, mum, r2, olcum, hacim });
 
 export function veriKoy(ham) {
   veri = { ...ham, semboller: Object.fromEntries(Object.entries(ham.semboller).map(([ad, satirlar]) => [ad, satirlar.map(satirAc)])) };
@@ -57,4 +58,9 @@ export function ortanca(liste) {
   const s = [...liste].sort((a, b) => a - b);
   const o = s.length >> 1;
   return s.length % 2 ? s[o] : (s[o - 1] + s[o]) / 2;
+}
+
+export function tipikDegisim(satirlar) {
+  const n = satirlar.reduce((t, s) => t + s.olcum, 0);
+  return n < EN_AZ_OLCUM ? null : Math.sqrt(satirlar.reduce((t, s) => t + s.r2, 0) / n) * R2_OLCEGI;
 }

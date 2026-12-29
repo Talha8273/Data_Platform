@@ -1,22 +1,14 @@
 import { METIN } from "./metin.js";
 import { bul, yorumKoy } from "./sayfa.js";
 import { anYaz, DILIM, GUN } from "./zaman.js";
-import { birimi, buyukSayi, ciftAdi, fiyatYaz, isaretli, kisaAd, sadeAd, sayi, yuzde } from "./bicim.js";
-import { ciftler, dilimle, hacimVar, kesit, ortanca } from "./veri.js";
-import { bosluklariCiz, cizgiAdimi, dikeyEksen, ekle, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
-import { bosGoster, imlecKur } from "./imlec.js";
+import { birimi, buyukSayi, ciftAdi, fiyatYaz, kisaAd, sadeAd, sayi, yuzde } from "./bicim.js";
+import { dilimle, hacimVar, kesit, ortanca } from "./veri.js";
 
-const RENKLER = ["#34589c", "#c08a2c", "#6aa0d8", "#a8486c"];
 const EN_AZ_CIFT = 30;
 const EN_AZ_DAKIKA = 60;
 const BELIRGIN = 0.3;
 const GUCLU = 0.7;
 const YARI_PAYI = 0.05;
-
-const stil = (s) => {
-  const i = ciftler().indexOf(s);
-  return { renk: RENKLER[i % RENKLER.length], kesik: i >= RENKLER.length };
-};
 
 const hacimTopla = (satirlar) => (hacimVar(satirlar) ? satirlar.reduce((n, s) => n + s.hacim, 0) : null);
 
@@ -48,53 +40,6 @@ export function ozetYaz({ bas, son, ad }, sembol) {
   const gunler = dilimle(satirlar, GUN);
   const yeterli = gunler.filter((g) => g.dk >= EN_AZ_DAKIKA);
   bul("gun-hareket").textContent = yuzde(ortanca((yeterli.length ? yeterli : gunler).map((g) => g.h / g.l - 1)), 2);
-}
-
-export function kiyasCiz({ bas, son, ad }, secilen) {
-  bul("kiyas-donem").textContent = METIN.donemi(ad);
-  const kutu = bul("kiyas-grafik");
-  const okuma = bul("kiyas-okuma");
-  const seriler = secilen.map((s) => ({ s, ...stil(s), ...kesit(s, bas, son) })).filter((s) => s.satirlar.length);
-  if (!seriler.length) {
-    bosGoster(kutu, okuma);
-    if (!secilen.length) kutu.firstChild.textContent = METIN.secYok;
-    return;
-  }
-  const c = tuval(kutu, 58, 62, 16, 30);
-  const x = zamanOlcegi(c, bas, son);
-  const adim = cizgiAdimi(x, bas, son);
-  for (const s of seriler) s.liste = dilimle(s.satirlar, adim).map((m) => ({ t: m.t, v: m.c / s.basi.v - 1 }));
-  const degerler = seriler.flatMap((s) => s.liste.map((n) => n.v));
-  let alt = Math.min(0, ...degerler);
-  let ust = Math.max(0, ...degerler);
-  const pay = (ust - alt || 0.001) * 0.07;
-  alt -= pay;
-  ust += pay;
-  const y = (v) => c.alt - ((v - alt) / (ust - alt)) * (c.alt - c.ust);
-  dikeyEksen(c, y, alt, ust, 5, (v, h) => yuzde(v, Math.max(0, h - 2)));
-  zamanEkseni(c, x, bas, son);
-  bosluklariCiz(c, x, bas, son);
-  ekle(c.svg, "line", { class: "sifir", x1: c.sol, x2: c.sag, y1: y(0), y2: y(0) });
-  for (const s of seriler) {
-    const iz = izCiz(c, s.liste, x, y, adim, { bag: true, renk: s.renk });
-    if (s.kesik) iz.style.strokeDasharray = "7 4";
-  }
-  const etiketler = seriler.map((s) => ({ s, y: y(s.liste.at(-1).v) })).sort((a, b) => a.y - b.y);
-  etiketler.forEach((e, i) => { if (i) e.y = Math.max(e.y, etiketler[i - 1].y + 17); });
-  const tasma = etiketler.at(-1).y - (c.alt - 2);
-  if (tasma > 0) {
-    etiketler.at(-1).y -= tasma;
-    for (let i = etiketler.length - 2; i >= 0; i--) etiketler[i].y = Math.min(etiketler[i].y, etiketler[i + 1].y - 17);
-  }
-  for (const { s, y: yy } of etiketler) {
-    ekle(c.svg, "rect", { x: c.sag + 6, y: yy - 4, width: 8, height: 8, rx: 2 }).style.fill = s.renk;
-    ekle(c.svg, "text", { class: "son-ad", x: c.sag + 18, y: yy + 5 }, kisaAd(s.s));
-  }
-  const zamanlar = [...new Set(seriler.flatMap((s) => s.liste.map((n) => n.t)))].sort((a, b) => a - b);
-  const haritalar = seriler.map((s) => new Map(s.liste.map((n) => [n.t, n.v])));
-  const satir = (t) => seriler.map((s, i) => (haritalar[i].has(t) ? `${ciftAdi(s.s)} ${isaretli(haritalar[i].get(t))}` : null)).filter(Boolean).join(", ");
-  const ozet = seriler.map((s) => `${ciftAdi(s.s)} ${isaretli(s.degisim)}`).join(", ");
-  imlecKur(c, zamanlar.map((t) => ({ x: x.orta(t, adim), metin: `${anYaz(t)}: ${satir(t)}` })), okuma, ozet);
 }
 
 function getiriler(sembol, bas, son) {
@@ -190,26 +135,4 @@ export function korelasyonYaz({ bas, son }, secilen) {
   });
   korelasyonYorumla(ciftListesi);
   sonuc.textContent = !enIyi ? "" : enIyi.r < BELIRGIN ? METIN.iliskiYok : METIN.enCok(ciftAdi(secilen[enIyi.i]), ciftAdi(secilen[enIyi.j]), sayi(enIyi.r, 2));
-}
-
-export function kiyasSecimiKur(ilk, degisti) {
-  const alan = bul("kiyas-ciftler");
-  for (const s of ciftler()) {
-    const etiket = document.createElement("label");
-    const kutu = document.createElement("input");
-    kutu.type = "checkbox";
-    kutu.name = "kiyas";
-    kutu.value = s;
-    kutu.checked = !ilk || ilk.includes(s);
-    const yazi = document.createElement("span");
-    yazi.translate = false;
-    const renk = document.createElement("i");
-    renk.style.backgroundColor = stil(s).renk;
-    yazi.append(renk, ciftAdi(s));
-    etiket.append(kutu, yazi);
-    alan.append(etiket);
-  }
-  const secilen = () => [...alan.querySelectorAll("input:checked")].map((e) => e.value);
-  alan.addEventListener("change", degisti);
-  return secilen;
 }

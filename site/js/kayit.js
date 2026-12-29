@@ -8,7 +8,8 @@ import { kartlariCiz, oynaticiKur } from "./oynatici.js";
 import { fiyatCiz } from "./fiyat.js";
 import { oynaklikCiz } from "./oynaklik.js";
 import { saatCiz } from "./saatler.js";
-import { kiyasCiz, kiyasSecimiKur, korelasyonYaz, ozetYaz } from "./metrik.js";
+import { korelasyonYaz, ozetYaz } from "./metrik.js";
+import { kiyasCiz, kiyasSecimiKur, seciliOlcu } from "./kiyas.js";
 
 const secim = bul("secim");
 let aralik = null;
@@ -83,6 +84,7 @@ function adresiYaz() {
   p.set("grafik", secim.elements.grafik.value);
   const secilen = kiyasSecili();
   if (secilen.length < ciftler().length) p.set("kiyas", secilen.join("."));
+  if (seciliOlcu() !== "degisim") p.set("olcu", seciliOlcu());
   history.replaceState(null, "", `?${p}${location.hash}`);
 }
 
@@ -132,7 +134,7 @@ function buyutmeKur() {
 function secimiKur() {
   const p = new URLSearchParams(location.search);
   takvim = takvimKur(aralikSec);
-  kiyasSecili = kiyasSecimiKur(p.has("kiyas") ? p.get("kiyas").split(".") : null, () => {
+  kiyasSecili = kiyasSecimiKur(p.has("kiyas") ? p.get("kiyas").split(".") : null, p.get("olcu"), () => {
     adresiYaz();
     metrikleriCiz();
   });

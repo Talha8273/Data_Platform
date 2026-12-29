@@ -29,6 +29,7 @@
 <link rel="modulepreload" href="./js/oynaklik.js">
 <link rel="modulepreload" href="./js/saatler.js">
 <link rel="modulepreload" href="./js/metrik.js">
+<link rel="modulepreload" href="./js/kiyas.js">
 <script type="module" src="./js/kayit.js"></script>
 </head>
 <body>
@@ -198,14 +199,26 @@
 <section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
   <div class="kap">
     <h2 id="kiyas-b">Çiftleri kıyasla <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
-    <p>İstediğin kadar çift seç. Hepsi dönemin başında yüzde sıfırdan başlar. <span id="kiyas-donem"></span> <a href="#veri">Dönemi değiştir</a></p>
+    <p>Çiftleri ve neyi kıyaslayacağını seç. <span id="kiyas-donem"></span> <a href="#veri">Dönemi değiştir</a></p>
     <fieldset class="secim-satir coklu" id="kiyas-ciftler">
       <legend>İşlem çiftleri</legend>
     </fieldset>
+    <fieldset class="secim-satir" id="kiyas-olcu">
+      <legend>Neyi kıyaslayalım?</legend>
+      <label><input type="radio" name="olcu" value="degisim" checked><span>Yüzde değişim</span></label>
+      <label><input type="radio" name="olcu" value="oynaklik"><span>Oynaklık</span></label>
+      <label><input type="radio" name="olcu" value="islem"><span>İşlem hızı</span></label>
+      <label><input type="radio" name="olcu" value="siklik"><span>İşlem sıklığı</span></label>
+      <label><input type="radio" name="olcu" value="aralik"><span>Fiyat aralığı</span></label>
+      <label><input type="radio" name="olcu" value="tutar"><span>Ortalama işlem</span></label>
+    </fieldset>
     <figure>
-      <h3>Yüzde değişim</h3>
+      <h3 id="olcu-baslik"></h3>
+      <p class="olcu-aciklama" id="olcu-aciklama"></p>
       <p class="okuma" id="kiyas-okuma"></p>
       <div class="cizim" id="kiyas-grafik" data-ad="Çiftlerin yüzde değişim grafiği"></div>
+      <ul class="olcu-cubuklar" id="olcu-cubuklar" aria-labelledby="olcu-baslik" hidden></ul>
+      <div class="yorum" id="olcu-yorum" hidden><h4>Bu grafik ne diyor?</h4><ul></ul></div>
     </figure>
     <figure>
       <h3>Birlikte mi hareket ediyorlar? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="Korelasyon nedir?">?</button></h3>

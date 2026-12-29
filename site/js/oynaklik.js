@@ -2,19 +2,12 @@ import { METIN } from "./metin.js";
 import { bul, yorumKoy } from "./sayfa.js";
 import { anYaz, dilimYaz, GUN, gunKisa, hizala, SAAT } from "./zaman.js";
 import { birimi, ikiHane, sadeAd, sayi, yuzde } from "./bicim.js";
-import { ciftler, EN_AZ_OLCUM, GENIS, kesit } from "./veri.js";
+import { ciftler, EN_AZ_OLCUM, GENIS, kesit, R2_OLCEGI, tipikDegisim } from "./veri.js";
 import { bosluklariCiz, dikeyEksen, ekle, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
 import { bosGoster, imlecKur } from "./imlec.js";
 
-const R2_OLCEGI = 1e-4;
-
 const kutu = bul("oynaklik");
 const okuma = bul("oynaklik-okuma");
-
-function tipikDegisim(satirlar) {
-  const n = satirlar.reduce((t, s) => t + s.olcum, 0);
-  return n < EN_AZ_OLCUM ? null : Math.sqrt(satirlar.reduce((t, s) => t + s.r2, 0) / n) * R2_OLCEGI;
-}
 
 function oynaklikYorumla({ bas, son }, sembol, adim, noktalar) {
   const sira = ciftler().map((s) => ({ s, v: tipikDegisim(kesit(s, bas, son).satirlar) })).filter((c) => c.v).sort((a, b) => b.v - a.v);

@@ -354,6 +354,12 @@ figcaption, .okuma, .not { color: var(--soluk); }
 .kiyas .secim-satir { margin-top: 1.5rem; }
 .kiyas figure { margin-top: 2rem; }
 .kiyas figcaption { margin-top: 0.9rem; }
+.olcu-aciklama { color: var(--soluk); }
+.olcu-cubuklar { display: grid; gap: 1.1rem; margin-block: 0.9rem 0.75rem; padding: 1.5rem 1.25rem; border-radius: 10px; background: var(--cizim); list-style: none; }
+.olcu-cubuklar li { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 7rem; align-items: center; gap: 0.9rem; }
+.olcu-cubuklar span { height: 2rem; border-radius: 4px; background: var(--zemin); }
+.olcu-cubuklar i { display: block; min-width: 3px; height: 100%; border-radius: 0 4px 4px 0; animation: belir 0.45s ease-out; }
+.olcu-cubuklar strong { font: 600 1.35rem/1.2 var(--baslik); font-variant-numeric: tabular-nums; }
 .korelasyon { width: auto; min-width: min(100%, 40rem); margin-top: 0.75rem; border-collapse: separate; border-spacing: 3px; }
 .korelasyon th, .korelasyon td { padding: 0.65rem 0.9rem; border: 0; vertical-align: middle; }
 .korelasyon td { border-radius: 8px; background: #fff; text-align: center; font: 600 1.3rem/1.2 var(--baslik); }
@@ -522,6 +528,8 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .kartlar li { padding: 0.85rem; }
   .kart-fiyat { font-size: 1.6rem; }
   .kartlar .cizim { height: 64px; }
+  .olcu-cubuklar li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.75rem; }
+  .olcu-cubuklar span { grid-area: 2 / 1 / auto / -1; height: 1.4rem; }
   .ust nav { order: 3; width: 100%; margin-left: 0; }
   .ust .dil { margin-left: auto; }
   #mum { height: 340px; }

@@ -29,6 +29,7 @@
 <link rel="modulepreload" href="../js/oynaklik.js">
 <link rel="modulepreload" href="../js/saatler.js">
 <link rel="modulepreload" href="../js/metrik.js">
+<link rel="modulepreload" href="../js/kiyas.js">
 <script type="module" src="../js/kayit.js"></script>
 </head>
 <body>
@@ -198,14 +199,26 @@
 <section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
   <div class="kap">
     <h2 id="kiyas-b">Compare the pairs <span class="ornek" data-ornek hidden>Sample data</span></h2>
-    <p>Choose as many pairs as you like. They all start at zero percent at the beginning of the period. <span id="kiyas-donem"></span> <a href="#veri">Change the period</a></p>
+    <p>Choose the pairs and what to compare. <span id="kiyas-donem"></span> <a href="#veri">Change the period</a></p>
     <fieldset class="secim-satir coklu" id="kiyas-ciftler">
       <legend>Pairs</legend>
     </fieldset>
+    <fieldset class="secim-satir" id="kiyas-olcu">
+      <legend>What to compare?</legend>
+      <label><input type="radio" name="olcu" value="degisim" checked><span>Change</span></label>
+      <label><input type="radio" name="olcu" value="oynaklik"><span>Volatility</span></label>
+      <label><input type="radio" name="olcu" value="islem"><span>Trade rate</span></label>
+      <label><input type="radio" name="olcu" value="siklik"><span>Active minutes</span></label>
+      <label><input type="radio" name="olcu" value="aralik"><span>Price range</span></label>
+      <label><input type="radio" name="olcu" value="tutar"><span>Average trade</span></label>
+    </fieldset>
     <figure>
-      <h3>Percent change</h3>
+      <h3 id="olcu-baslik"></h3>
+      <p class="olcu-aciklama" id="olcu-aciklama"></p>
       <p class="okuma" id="kiyas-okuma"></p>
-      <div class="cizim" id="kiyas-grafik" data-ad="Percent change of the pairs"></div>
+      <div class="cizim" id="kiyas-grafik" data-ad="Percentage change of the pairs"></div>
+      <ul class="olcu-cubuklar" id="olcu-cubuklar" aria-labelledby="olcu-baslik" hidden></ul>
+      <div class="yorum" id="olcu-yorum" hidden><h4>What does this chart say?</h4><ul></ul></div>
     </figure>
     <figure>
       <h3>Do they move together? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="What is correlation?">?</button></h3>
