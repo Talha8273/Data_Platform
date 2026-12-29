@@ -74,9 +74,9 @@ body {
 
 h1, h2, h3, p, dl, dd, ol, ul, figure, fieldset { margin: 0; padding: 0; }
 h1, h2, h3 { font-family: var(--baslik); font-weight: 600; line-height: 1.12; text-wrap: balance; }
-h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); line-height: 1.06; }
-h2 { font-size: clamp(1.75rem, 3.4vw, 2.6rem); }
-h3 { font-size: 1.35rem; }
+h1 { font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem); line-height: 1.15; }
+h2 { font-size: clamp(1.35rem, 1.05rem + 1.2vw, 1.9rem); }
+h3 { font-size: clamp(1.2rem, 1.1rem + 0.4vw, 1.35rem); }
 p { max-width: 68ch; text-wrap: pretty; }
 strong { font-weight: 700; }
 a { color: inherit; text-underline-offset: 0.2em; }
@@ -100,7 +100,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .ust a { padding-block: 0.5rem; text-decoration: none; }
 .ust a:hover { text-decoration: underline; }
 .ust nav { display: flex; flex-wrap: wrap; gap: 0 1.35rem; margin-left: auto; }
-.ust .ad { display: flex; align-items: center; gap: 0.7rem; font: 600 clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem)/1.2 var(--baslik); }
+.ust .ad { display: flex; align-items: center; gap: 0.7rem; font: 600 clamp(1.75rem, 1.2rem + 2.6vw, 3rem)/1.2 var(--baslik); }
 .ust .ad:hover { text-decoration: none; }
 .ad img { width: 1.25em; height: 1.25em; }
 .ust .dil { font-weight: 700; text-decoration: underline; }
@@ -109,7 +109,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .hat ol { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; margin-top: 0.5rem; list-style: none; font: 600 1.15rem/1.5 var(--baslik); color: var(--akis); }
 .hat li:not(:last-child)::after { content: "→" / ""; margin-left: 0.6rem; color: var(--soluk); }
 .kaynak { padding: 0 1.25rem 1.25rem; }
-.acilis h1 { max-width: 24ch; }
+.acilis h1 { max-width: 44ch; }
 .acilis p { font-size: 1.2rem; max-width: 60ch; }
 
 .dugme {
@@ -132,7 +132,7 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .ornek { display: inline-block; padding: 0.1em 0.7em; border-radius: 6px; background: var(--acik); color: var(--murekkep); font: 700 0.95rem/1.6 "Barlow", system-ui, sans-serif; vertical-align: middle; }
 
 .oynatici-ust { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 2rem; }
-.oynatici h2 { font-size: 1.6rem; }
+.oynatici h2 { font-size: clamp(1.35rem, 1.05rem + 1.2vw, 1.6rem); }
 .saat { min-height: 1.3em; font: 600 1.35rem/1.3 var(--baslik); font-variant-numeric: tabular-nums; }
 .kartlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.25rem; list-style: none; }
 .kartlar li { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 1.1rem; border: 1px solid #d5deea; border-radius: 14px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
@@ -447,7 +447,7 @@ button:focus-visible .sembol { outline: 3px solid var(--akis); outline-offset: 4
 .vagon { fill: var(--akis); }
 .parcalar { display: grid; gap: 0.6rem; margin-top: 1rem; }
 .parcalar details { border-radius: 10px; background: #fff; }
-.parcalar summary { font-size: 1.5rem; }
+.parcalar summary { font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.5rem); }
 .parcalar .gorev { padding: 0 1.25rem 1rem; font-size: 1.15rem; }
 .parcalar dl { display: grid; gap: 1rem 2.5rem; padding: 0 1.25rem 1.35rem; }
 .parcalar dt { color: var(--akis); }
@@ -516,6 +516,10 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
 @media (min-width: 1000px) {
   .kartlar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+@media (max-width: 72em) {
+  .ust nav { order: 3; width: 100%; margin-left: 0; }
+  .ust .dil { margin-left: auto; }
+}
 @media (max-width: 759px) {
   .arac-tablo, .arac-tablo :is(tbody, tr, th, td) { display: block; width: auto; }
   .arac-tablo tbody th { width: auto; }
@@ -530,8 +534,6 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .kartlar .cizim { height: 64px; }
   .olcu-cubuklar li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.75rem; }
   .olcu-cubuklar span { grid-area: 2 / 1 / auto / -1; height: 1.4rem; }
-  .ust nav { order: 3; width: 100%; margin-left: 0; }
-  .ust .dil { margin-left: auto; }
   #mum { height: 340px; }
   .donemler { flex: 1 1 100%; }
   .donemler label { flex: 1 1 0; min-width: 0; }
