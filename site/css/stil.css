@@ -505,6 +505,7 @@ li::marker { color: var(--akis); }
 .pano-olcu :is(p, .cizim) { grid-column: 1 / -1; }
 .pano-olcu p { color: var(--soluk); }
 .pano-olcu .cizim { height: 190px; margin-top: 0.6rem; }
+.pano .tasan { fill: var(--akis); }
 .pano .yorum { margin-top: 0.8rem; }
 .pano-asil { margin-top: 1.25rem; }
 .pano-asil figure { margin-top: 1rem; }

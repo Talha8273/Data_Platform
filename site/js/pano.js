@@ -3,16 +3,19 @@ import { bul, veriOku, yorumKoy } from "./sayfa.js";
 import { anYaz, gunBasi, gunKisa, gunUzun } from "./zaman.js";
 import { sayi } from "./bicim.js";
 import { ortanca, veriKoy } from "./veri.js";
-import { bosluklariCiz, dikeyEksen, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
+import { bosluklariCiz, dikeyEksen, ekle, izCiz, tuval, zamanEkseni, zamanOlcegi } from "./cizim.js";
 import { imlecKur } from "./imlec.js";
 
 const EN_COK_GUN = 6;
 const HEPSI = "hepsi";
+const TASMA = 3;
+const OLCUM_SINIRI = 300;
 const DURUMLAR = ["binance", "ingestor", "consumer", "prometheus", "cadvisor"];
+const hizYaz = (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0));
 const OLCULER = {
-  gelen: { yaz: (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0)), enAz: 1 },
-  yazilan: { yaz: (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0)), enAz: 1 },
-  gecikme: { yaz: (v) => METIN.saniye(sayi(v, 2)), enAz: 0.1 },
+  gelen: { yaz: hizYaz, enAz: 1, esi: "yazilan" },
+  yazilan: { yaz: hizYaz, enAz: 1, esi: "gelen" },
+  gecikme: { yaz: (v) => (v >= OLCUM_SINIRI ? METIN.panoUzun : METIN.saniye(sayi(v, 2))), enAz: 0.1, kes: true },
   bekleyen: { yaz: (v) => METIN.panoMesaj(sayi(v)), enAz: 10 },
 };
 
@@ -32,17 +35,25 @@ function durumYaz(satir) {
   });
 }
 
+const sinir = (degerler) => ortanca(degerler) * TASMA;
+
 function olcuCiz(ad, { satirlar, bas, son }, degisti) {
-  const { yaz, enAz } = OLCULER[ad];
+  const { yaz, enAz, kes, esi = ad } = OLCULER[ad];
   const noktalar = dolu(satirlar, ad).map((s) => ({ t: s.t, v: s[ad] }));
   const c = tuval(bul(`pano-${ad}`), 46, 10, 12, 30);
   const x = zamanOlcegi(c, bas, son);
-  const ust = Math.max(enAz, ...noktalar.map((n) => n.v)) * 1.1;
-  const y = (v) => c.alt - (v / ust) * (c.alt - c.ust);
+  const degerler = noktalar.map((n) => n.v);
+  const enUst = Math.max(enAz, ...degerler, ...satirlar.map((s) => s[esi] ?? 0));
+  const ust = Math.min(enUst * 1.1, kes && degerler.length ? sinir(degerler) : Infinity);
+  const y = (v) => c.alt - (Math.min(v, ust) / ust) * (c.alt - c.ust);
   dikeyEksen(c, y, 0, ust, 3, (v, hane) => sayi(v, hane));
   zamanEkseni(c, x, bas, son);
   bosluklariCiz(c, x, bas, son);
   izCiz(c, noktalar, x, y, kayit.adim);
+  for (const n of noktalar.filter(({ v }) => v > ust)) {
+    const orta = x.orta(n.t, kayit.adim);
+    ekle(c.svg, "path", { class: "tasan", d: `M${orta - 5} ${c.ust + 1}h10l-5 -8z` });
+  }
   const deger = (s) => (s[ad] === null ? METIN.veriYok : yaz(s[ad]));
   return imlecKur(
     c,
@@ -62,7 +73,13 @@ function yorumla(satirlar) {
     const tepe = enBuyuk(gelen, "gelen");
     cumleler.push(METIN.panoYogun(sayi(ortanca(gelen.map((s) => s.gelen))), anYaz(tepe.t), sayi(tepe.gelen)));
   }
-  if (gecikme.length) cumleler.push(METIN.panoGecikme(METIN.saniye(sayi(ortanca(gecikme.map((s) => s.gecikme)), 2))));
+  if (gecikme.length) {
+    const degerler = gecikme.map((s) => s.gecikme);
+    const tepe = enBuyuk(gecikme, "gecikme");
+    cumleler.push(METIN.panoGecikme(METIN.saniye(sayi(ortanca(degerler), 2))));
+    const tasan = degerler.filter((v) => v > sinir(degerler)).length;
+    if (tasan) cumleler.push(METIN.panoTasan(sayi(tasan), METIN.saniye(sayi(sinir(degerler), 1)), OLCULER.gecikme.yaz(tepe.gecikme), anYaz(tepe.t)));
+  }
   if (bekleyen.length) {
     const tepe = enBuyuk(bekleyen, "bekleyen");
     cumleler.push(tepe.bekleyen ? METIN.panoBekleyen(sayi(tepe.bekleyen), anYaz(tepe.t)) : METIN.panoBeklemedi);

@@ -13,14 +13,15 @@ def series(**values):
 
 
 def test_rows_gaps_and_missing_values():
-    up = {1200: 1.0, 1320: 1.0, 1800: 1.0}
+    up = {1200: 1.0, 1320: 1.0, 1440: 1.0, 1800: 1.0}
     result = saglik.ozetle(series(
         gelen={1200: 10.04, 1800: 3.26}, yazilan={1200: 10.0}, gecikme={1200: 1.234},
-        bekleyen={1200: 7.0}, binance={1200: 1.0}, ingestor=up, consumer=up, prometheus=up, cadvisor=up,
+        bekleyen={1200: 7.0}, binance={1200: 1.0, 1320: 1.0, 1440: 0.0},
+        ingestor=up, consumer=up, prometheus=up, cadvisor=up,
     ))
     assert result["satirlar"] == [
         [1080, 10.0, 10.0, 1.23, 7, 1, 1, 1, 1, 1],
-        [1200, None, None, None, None, 0, 1, 1, 1, 1],
+        [1200, None, None, None, None, 1, 1, 1, 1, 1],
         [1680, 3.3, None, None, None, 0, 1, 1, 1, 1],
     ]
     assert result["bosluklar"] == [[1320, 1680]]

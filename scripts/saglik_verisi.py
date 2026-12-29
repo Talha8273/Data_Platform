@@ -38,12 +38,17 @@ def yuvarla(deger, hane):
     return round(deger, hane) if hane else round(deger)
 
 
+def akis_var(seriler, t):
+    return bool(seriler["binance"].get(t) or seriler["gelen"].get(t))
+
+
 def ozetle(seriler):
     satirlar = [
         [t - ADIM]
         + [yuvarla(seriler[ad].get(t), hane) for ad, hane in HANELER.items()]
         + [int(seriler[ad].get(t, 0)) for ad in DURUMLAR]
         for t in sorted(seriler["prometheus"])
+        if akis_var(seriler, t)
     ]
     anlar = [s[0] for s in satirlar]
     return {
