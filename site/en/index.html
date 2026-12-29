@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#dfe8f5">
+<title>Data Platform: a recording of the crypto market</title>
+<meta name="description" content="A data platform that records Binance trades. Play the recording, explore price, change, volatility and activity charts.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Data Platform: a recording of the crypto market">
+<meta property="og:description" content="A data platform that records Binance trades. Play the recording, explore price, change, volatility and activity charts.">
+<link rel="icon" href="../gorseller/simge.svg" type="image/svg+xml">
+<link rel="preload" href="../yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/stil.css">
+<link rel="modulepreload" href="../js/metin.js">
+<link rel="modulepreload" href="../js/sayfa.js">
+<link rel="modulepreload" href="../js/zaman.js">
+<link rel="modulepreload" href="../js/bicim.js">
+<link rel="modulepreload" href="../js/veri.js">
+<link rel="modulepreload" href="../js/cizim.js">
+<link rel="modulepreload" href="../js/imlec.js">
+<link rel="modulepreload" href="../js/takvim.js">
+<link rel="modulepreload" href="../js/oynatici.js">
+<link rel="modulepreload" href="../js/fiyat.js">
+<link rel="modulepreload" href="../js/oynaklik.js">
+<link rel="modulepreload" href="../js/saatler.js">
+<link rel="modulepreload" href="../js/metrik.js">
+<link rel="modulepreload" href="../js/kiyas.js">
+<script type="module" src="../js/kayit.js"></script>
+<script type="module" src="../js/dil.js"></script>
+</head>
+<body>
+<a class="atla" href="#icerik">Skip to content</a>
+<header class="ust">
+  <div class="ust-satir">
+    <a class="ad" href="./" translate="no"><img src="../gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+    <div class="dil" role="group" aria-label="Language">
+      <a href="../" hreflang="tr" lang="tr"><abbr title="Türkçe">TR</abbr></a>
+      <a href="./" hreflang="en" lang="en" aria-current="true"><abbr title="English">EN</abbr></a>
+    </div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#kayit">Recording</a>
+    <a href="#veri">Prices</a>
+    <a href="#kiyas">Compare</a>
+    <a href="#yogunluk">Busy hours</a>
+    <a href="infrastructure.html">Infrastructure</a>
+  </nav>
+</header>
+
+<main id="icerik">
+<section class="giris" aria-labelledby="baslik">
+  <div class="kap acilis">
+    <h1 id="baslik">A data platform that records the crypto market</h1>
+    <p>It collects and stores trades for four pairs on Binance, and sends an email when something breaks. Press play below to watch the recording.</p>
+    <div class="hat">
+      <p id="hat-b">Behind it, 11 services run on a single server. The path of the data:</p>
+      <ol aria-labelledby="hat-b" translate="no"><li>Binance</li><li>Python</li><li>Redpanda</li><li>PostgreSQL</li><li>Airflow</li><li>Grafana</li></ol>
+      <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
+    </div>
+  </div>
+  <div class="oynatici kap" id="kayit" role="group" aria-labelledby="kayit-b">
+    <div class="oynatici-ust">
+      <h2 id="kayit-b">Market recording <span class="ornek" data-ornek hidden>Sample data</span></h2>
+      <p class="saat" id="an"></p>
+    </div>
+    <ul class="kartlar" id="kartlar">
+      <li data-sembol="BTCUSDT">
+        <h3><button type="button" translate="no">BTC/USDT</button> <small>Bitcoin</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-btcusdt"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="ETHUSDT">
+        <h3><button type="button" translate="no">ETH/USDT</button> <small>Ethereum</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-ethusdt"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="USDTTRY">
+        <h3><button type="button" translate="no">USDT/TRY</button> <small>Digital dollar</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-usdttry"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+      <li data-sembol="PAXGTRY">
+        <h3><button type="button" translate="no">PAXG/TRY</button> <small>Digital gold</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-paxgtry"></div>
+        <p class="kart-hacim">1-day volume <b></b></p>
+      </li>
+    </ul>
+    <p class="uyku" id="uyku"></p>
+    <fieldset class="secim-satir" id="oynat-sure">
+        <legend>Period to play</legend>
+        <label><input type="radio" name="oynat-sure" value="1"><span>1 day</span></label>
+        <label><input type="radio" name="oynat-sure" value="7"><span>1 week</span></label>
+        <label><input type="radio" name="oynat-sure" value="30"><span>1 month</span></label>
+        <label><input type="radio" name="oynat-sure" value="90"><span>3 months</span></label>
+        <label><input type="radio" name="oynat-sure" value="tumu" checked><span>All</span></label>
+    </fieldset>
+    <div class="kumanda">
+      <button type="button" class="dugme" id="kayit-oynat" data-durdur="Pause" data-baslat="Play recording">Play recording</button>
+      <label for="zaman">Move through time</label>
+      <input type="range" id="zaman" name="zaman" min="0" value="0" step="1" autocomplete="off">
+      <button type="button" class="dugme ikinci" id="gune-git">Open this day’s charts</button>
+    </div>
+    <div class="aciklama">
+      <p>Each card is a trading pair <button type="button" class="terim" popovertarget="t-cift" aria-label="What is a trading pair?">?</button>. The line is the price from the start of the period to the moment you pick. The dotted line is the first price; the percentage is the change since then. Press a card to open its large chart.</p>
+      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Hatched areas have no data; long gaps are drawn narrow. The server is shut down every day, so the recording has gaps. It is not a live feed. Volume only counts the time the recording was running.</p>
+      <p data-ornek hidden><strong>The charts on this page currently use synthetic sample data.</strong> The real recording has not been added yet.</p>
+      <noscript><p>The recording and the interactive parts need JavaScript. The “Infrastructure” page explains the whole project in text.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="veri" id="veri" aria-labelledby="veri-b">
+  <div class="kap">
+  <h2 id="veri-b">Explore the prices <span class="ornek" data-ornek hidden>Sample data</span></h2>
+  <p class="aralik" id="aralik"></p>
+  <div class="panel-yeri">
+  <form class="fiyat-panel" id="secim" autocomplete="off">
+    <fieldset class="secim-satir">
+      <legend class="gizli">Pair</legend>
+        <label><input type="radio" name="sembol" value="BTCUSDT" checked><span translate="no">BTC/USDT</span></label>
+        <label><input type="radio" name="sembol" value="ETHUSDT"><span translate="no">ETH/USDT</span></label>
+        <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
+        <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
+    </fieldset>
+    <div class="fiyat-bas">
+      <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="cift-tanim" id="cift-tanim"></p>
+      <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
+      <p class="fiyat-alt" id="fiyat-alt"></p>
+    </div>
+    <div class="cizim" id="mum" data-ad="Price chart. Move with the arrow keys, select a range with Shift and the arrow keys."></div>
+    <div class="fiyat-kumanda">
+      <fieldset class="donemler">
+        <legend class="gizli">Period</legend>
+        <label><input type="radio" name="sure" value="1" aria-label="1 day" aria-describedby="s-1"><span><b>1D</b><small id="s-1"></small></span></label>
+        <label><input type="radio" name="sure" value="7" checked aria-label="1 week" aria-describedby="s-7"><span><b>1W</b><small id="s-7"></small></span></label>
+        <label><input type="radio" name="sure" value="30" aria-label="1 month" aria-describedby="s-30"><span><b>1M</b><small id="s-30"></small></span></label>
+        <label><input type="radio" name="sure" value="90" aria-label="3 months" aria-describedby="s-90"><span><b>3M</b><small id="s-90"></small></span></label>
+        <label><input type="radio" name="sure" value="tumu" aria-label="Whole recording" aria-describedby="s-tumu"><span><b>All</b><small id="s-tumu"></small></span></label>
+      </fieldset>
+      <button type="button" class="tarih" id="tarih-ac" popovertarget="takvim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Pick dates</span></button>
+      <fieldset class="turler">
+        <legend class="gizli">Chart type</legend>
+        <label title="Line"><input type="radio" name="grafik" value="cizgi" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Line</b></span></label>
+        <label title="Candles"><input type="radio" name="grafik" value="mum"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Candles</b></span></label>
+        <label title="Percent change"><input type="radio" name="grafik" value="degisim"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Percent change</b></span></label>
+        <label title="Trading activity"><input type="radio" name="grafik" value="islem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">Trading activity</b></span></label>
+      </fieldset>
+      <button type="button" class="yuvarlak" id="buyut" aria-label="Enlarge chart" data-ac="Enlarge chart" data-kapat="Close large chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <p class="okuma" id="mum-okuma"></p>
+    <p class="not"><span id="mum-aciklama"></span></p>
+    <div class="takvim" id="takvim" popover role="dialog" aria-label="Choose a date range">
+      <div class="takvim-ust">
+        <button type="button" class="yuvarlak" id="ay-geri" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <p id="takvim-ay" aria-live="polite"></p>
+        <button type="button" class="yuvarlak" id="ay-ileri" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="takvim-izgara hafta" id="takvim-hafta" aria-hidden="true"></div>
+      <div class="takvim-izgara" id="takvim-gunler"></div>
+      <p class="takvim-durum" id="takvim-durum" aria-live="polite"></p>
+    </div>
+  </form>
+  </div>
+  <section class="ozet" id="ozet" aria-labelledby="ozet-b" hidden>
+    <h3 id="ozet-b">Summary of the selected period</h3>
+    <p class="ozet-donem" id="ozet-donem"></p>
+    <div class="aralik-olcer">
+      <p><span>Lowest</span><strong id="en-dusuk"></strong><small id="en-dusuk-an"></small></p>
+      <div class="aralik-cubuk" aria-hidden="true"><i id="aralik-isaret"></i></div>
+      <p><span>Highest</span><strong id="en-yuksek"></strong><small id="en-yuksek-an"></small></p>
+    </div>
+    <p class="aralik-cumle" id="aralik-cumle"></p>
+    <dl>
+      <div><dt>Average price</dt><dd id="ortalama"></dd><dd class="acik">The average of prices checked every 15&nbsp;minutes during the period.</dd></div>
+      <div id="hacim-kutu"><dt>Trading volume <button type="button" class="terim" popovertarget="t-hacim" aria-label="What is volume?">?</button></dt><dd id="hacim-toplam"></dd><dd class="acik">The total amount bought and sold in this pair, approximate.</dd></div>
+      <div><dt>Number of trades</dt><dd id="islem-toplam"></dd><dd class="acik">How many times this pair was bought and sold. It is not an amount of money.</dd></div>
+      <div id="buyukluk-kutu"><dt>Average trade</dt><dd id="buyukluk"></dd><dd class="acik">The average amount that changes hands in one trade: volume / number of trades.</dd></div>
+      <div><dt>Movement within a day <button type="button" class="terim" popovertarget="t-ortanca" aria-label="What is a median?">?</button></dt><dd id="gun-hareket"></dd><dd class="acik">The percentage gap between a day’s lowest and highest price; the median of all days.</dd></div>
+    </dl>
+  </section>
+  <figure>
+    <h3>How much does the price move? (volatility) <button type="button" class="terim" popovertarget="t-oynaklik" aria-label="What is volatility?">?</button></h3>
+    <p class="okuma" id="oynaklik-okuma"></p>
+    <div class="cizim" id="oynaklik" data-ad="Hourly volatility chart"></div>
+    <div class="yorum" id="oynaklik-yorum" hidden><h4>What does this show?</h4><ul></ul></div>
+    <figcaption><p>The higher the line, the faster the price is moving. It does not show direction: rises and falls both push it up. The value is the typical change from one minute to the next. Minutes without a trade count too. Hours with less than 30 minutes of recording are left out.</p></figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
+  <div class="kap">
+    <h2 id="kiyas-b">Compare the pairs <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p>Choose the pairs and what to compare. <span id="kiyas-donem"></span> <a href="#veri">Change the period</a></p>
+    <fieldset class="secim-satir coklu" id="kiyas-ciftler">
+      <legend>Pairs</legend>
+    </fieldset>
+    <fieldset class="secim-satir" id="kiyas-olcu">
+      <legend>What to compare?</legend>
+      <label><input type="radio" name="olcu" value="degisim" checked><span>Change</span></label>
+      <label><input type="radio" name="olcu" value="oynaklik"><span>Volatility</span></label>
+      <label><input type="radio" name="olcu" value="islem"><span>Trade rate</span></label>
+      <label><input type="radio" name="olcu" value="siklik"><span>Active minutes</span></label>
+      <label><input type="radio" name="olcu" value="aralik"><span>Price range</span></label>
+      <label><input type="radio" name="olcu" value="tutar"><span>Average trade</span></label>
+    </fieldset>
+    <figure>
+      <h3 id="olcu-baslik"></h3>
+      <p class="olcu-aciklama" id="olcu-aciklama"></p>
+      <p class="okuma" id="kiyas-okuma"></p>
+      <div class="cizim" id="kiyas-grafik" data-ad="Percentage change of the pairs"></div>
+      <ul class="olcu-cubuklar" id="olcu-cubuklar" aria-labelledby="olcu-baslik" hidden></ul>
+      <div class="yorum" id="olcu-yorum" hidden><h4>What does this chart say?</h4><ul></ul></div>
+    </figure>
+    <figure>
+      <h3>Do they move together? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="What is correlation?">?</button></h3>
+      <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
+      <div class="tablo" tabindex="0" role="region" aria-label="Correlation table"><table class="korelasyon" id="korelasyon"></table></div>
+      <div class="yorum" id="korelasyon-yorum" hidden><h4>What does this show?</h4><ul></ul></div>
+      <figcaption><p>Near 1: they move together. Near 0: no clear link. Near −1: they move in opposite ways. Calculated from 15-minute price changes (Pearson).</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="yogunluk" id="yogunluk" aria-labelledby="yogunluk-b">
+  <div class="kap">
+    <h2 id="yogunluk-b">The busiest hours of the day <span class="ornek" data-ornek hidden>Sample data</span></h2>
+    <p id="yogunluk-sonuc" class="sonuc"></p>
+    <figure>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Activity by hour chart"></div>
+      <figcaption><p>The taller the bar, the more trading in that hour. The value is the median across days of trades per minute, all four pairs together. Hatched hours do not have enough data.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="merak kap" aria-labelledby="merak-b">
+  <h2 id="merak-b">How the system is built</h2>
+  <p>Explore how this data is collected on a clickable diagram, follow a single trade from start to finish, and see what happens if a service stops.</p>
+  <p class="yan-yana"><a class="dugme" href="infrastructure.html">Explore the infrastructure</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Open the code on GitHub</a></p>
+</section>
+
+<section class="gunluk kap">
+  <details class="acilir">
+    <summary>Daily table</summary>
+    <div class="tablo" tabindex="0" role="region" aria-label="Daily table"><table id="gunluk"><thead><tr><th scope="col">Day</th><th scope="col">Time with data</th><th scope="col">Trades, all four pairs</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+</main>
+<dialog class="buyut-kutu" id="buyut-kutu" aria-label="Large price chart"></dialog>
+
+<div class="terim-kutu" id="t-cift" popover role="dialog" aria-labelledby="tb-cift">
+  <h3 id="tb-cift">What is a trading pair?</h3>
+  <p>The price of one asset in terms of another. If BTC/USDT is 94,500, 1 Bitcoin costs 94,500 USDT. The left side is what is bought and sold, the right side is what is paid.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-cift" popovertargetaction="hide">Close</button>
+</div>
+<div class="terim-kutu" id="t-hacim" popover role="dialog" aria-labelledby="tb-hacim">
+  <h3 id="tb-hacim">What is volume?</h3>
+  <p>The total amount bought and sold in a given time. If 10 people each buy for 100 lira, the volume is 1,000 lira. High volume shows strong interest; it does not mean the price will rise.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-hacim" popovertargetaction="hide">Close</button>
+</div>
+<div class="terim-kutu" id="t-ortanca" popover role="dialog" aria-labelledby="tb-ortanca">
+  <h3 id="tb-ortanca">What is a median?</h3>
+  <p>Sort the values from small to large; the middle one is the median. One extreme day moves the average a lot but the median only a little. That is why it describes an ordinary day better.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-ortanca" popovertargetaction="hide">Close</button>
+</div>
+<div class="terim-kutu" id="t-oynaklik" popover role="dialog" aria-labelledby="tb-oynaklik">
+  <h3 id="tb-oynaklik">What is volatility?</h3>
+  <p>How quickly and how much the price changes. It is low when the price stands still and high when it keeps going up and down. It says nothing about direction.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-oynaklik" popovertargetaction="hide">Close</button>
+</div>
+<div class="terim-kutu" id="t-korelasyon" popover role="dialog" aria-labelledby="tb-korelasyon">
+  <h3 id="tb-korelasyon">What is correlation?</h3>
+  <p>A number that shows whether two prices move the same way at the same time. Near 1 they move together, near −1 in opposite ways. Near 0 there is no clear linear link. It does not show that one causes the other.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-korelasyon" popovertargetaction="hide">Close</button>
+</div>
+
+<footer class="kap">
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub repository</a> <a href="infrastructure.html">Infrastructure</a></p>
+  <p>Built by <a href="https://github.com/Talha8273">Talha Cürmen</a></p>
+</footer>
+</body>
+</html>

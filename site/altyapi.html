@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#dfe8f5">
+<title>Altyapı: Data Platform</title>
+<meta name="description" content="Data Platform’un nasıl çalıştığı: tıklanabilir şema, bir işlemin yolculuğu ve sistemin kuralları.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Altyapı: Data Platform">
+<meta property="og:description" content="Data Platform’un nasıl çalıştığı: tıklanabilir şema, bir işlemin yolculuğu ve sistemin kuralları.">
+<link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
+<link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-semi-condensed-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/stil.css">
+<script type="module" src="./js/harita.js"></script>
+<script type="module" src="./js/benzetim.js"></script>
+<script type="module" src="./js/yolculuk.js"></script>
+<script type="module" src="./js/hiz.js"></script>
+<script type="module" src="./js/yayin.js"></script>
+<script type="module" src="./js/pano.js"></script>
+<script type="module" src="./js/dil.js"></script>
+</head>
+<body>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+<header class="ust">
+  <div class="ust-satir">
+    <a class="ad" href="./" translate="no"><img src="./gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+    <div class="dil" role="group" aria-label="Dil">
+      <a href="altyapi.html" hreflang="tr" lang="tr" aria-current="true"><abbr title="Türkçe">TR</abbr></a>
+      <a href="en/infrastructure.html" hreflang="en" lang="en"><abbr title="English">EN</abbr></a>
+    </div>
+  </div>
+  <nav aria-label="Bölümler">
+    <a href="#harita">Mimari</a>
+    <a href="#yolculuk">Bir işlem</a>
+    <a href="#hiz">Hız</a>
+    <a href="#boz">Dayanıklılık</a>
+    <a href="#pano">Sağlık</a>
+    <a href="#kararlar">Kurallar</a>
+    <a href="#araclar">Araçlar</a>
+    <a href="#yayin">Yayın</a>
+    <a href="./">Ana sayfa</a>
+  </nav>
+</header>
+
+<main id="icerik">
+<section class="giris kap acilis" aria-labelledby="baslik">
+  <h1 id="baslik">Sistemin altyapısı</h1>
+  <p>Bütün servisler tek sunucuda, Docker Compose ile çalışır. Bu sayfa verinin Binance’ten grafiğe nasıl geldiğini gösterir.</p>
+</section>
+<section class="mimari" id="harita" aria-labelledby="harita-b">
+  <div class="kap">
+    <div class="bolum-ust">
+      <h2 id="harita-b">Sistemin şeması</h2>
+      <button type="button" class="dugme ikinci" id="oynat" data-durdur="Animasyonu durdur" data-baslat="Animasyonu başlat" hidden>Animasyonu başlat</button>
+    </div>
+    <p>Şemada bir kutuya veya yol adına bas; ne yaptığını ve durursa ne olacağını gör.</p>
+    <div class="sema" id="sema">
+    <svg class="harita" viewBox="0 0 1244 440" role="group" aria-labelledby="harita-ad harita-ac">
+      <title id="harita-ad">Mimari şeması</title>
+      <desc id="harita-ac">Binance’ten gelen işlemler Ingestor, Kafka ve Consumer üzerinden PostgreSQL ve Redis’e yazılır. Airflow, PostgreSQL üzerinde çalışır. Hatalı mesajlar Ingestor ve Consumer’dan DLQ’ya ayrılır. Prometheus ikisinin ölçümlerini toplar; Grafana’ya ve Alertmanager üzerinden e-postaya iletir. Grafana, PostgreSQL’i de okur.</desc>
+      <defs><marker id="ok" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+      <g class="oklar">
+        <path class="akis" data-uc="binance ingestor" d="M128 225H161" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="ingestor kafka" d="M283 225H316" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="kafka consumer" d="M438 225H471" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="consumer postgresql" d="M593 213H610a10 10 0 0 0 10-10V130a10 10 0 0 1 10-10H641" marker-end="url(#ok)"/>
+        <path class="akis" data-uc="consumer redis" d="M593 237H610a10 10 0 0 1 10 10V310a10 10 0 0 0 10 10H641" marker-end="url(#ok)"/>
+        <path class="akis cift" data-uc="postgresql airflow" d="M705 78V60a10 10 0 0 1 10-10H811" marker-end="url(#ok)" marker-start="url(#ok)"/>
+        <path class="akis" data-uc="postgresql grafana" d="M763 120H971" marker-end="url(#ok)"/>
+        <path class="hata" data-uc="consumer dlq hatali" d="M593 225H811" marker-end="url(#ok)"/>
+        <path class="hata" data-uc="ingestor dlq hatali" d="M225 199V180a10 10 0 0 1 10-10H780a10 10 0 0 1 10 10V197a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="ingestor prometheus olcumler" d="M225 251V400a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="consumer prometheus olcumler" d="M535 251V380a10 10 0 0 0 10 10H811" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="prometheus grafana" d="M933 390H945a10 10 0 0 0 10-10V142a10 10 0 0 1 10-10H971" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="prometheus alertmanager" d="M933 400H971" marker-end="url(#ok)"/>
+        <path class="olcum" data-uc="alertmanager eposta" d="M1093 400H1122" marker-end="url(#ok)"/>
+        <path id="veri-yolu" d="M70 225H560L570 213H610a10 10 0 0 0 10-10V130a10 10 0 0 1 10-10H1035"/>
+      </g>
+      <circle id="vagon" class="vagon" r="7" cx="70" cy="225"/>
+      <g translate="no">
+        <a href="#binance" class="dugum"><rect x="12" y="199" width="116" height="52" rx="26"/><text x="70" y="231">Binance</text></a>
+        <a href="#ingestor" class="dugum"><rect x="167" y="199" width="116" height="52" rx="6"/><text x="225" y="231">Ingestor</text></a>
+        <a href="#kafka" class="dugum"><path d="M322 199v52a58 10 0 0 0 116 0v-52"/><ellipse cx="380" cy="199" rx="58" ry="10"/><text x="380" y="238">Kafka</text></a>
+        <a href="#consumer" class="dugum"><rect x="477" y="199" width="116" height="52" rx="6"/><text x="535" y="231">Consumer</text></a>
+        <a href="#postgresql" class="dugum"><path d="M647 94v52a58 10 0 0 0 116 0v-52"/><ellipse cx="705" cy="94" rx="58" ry="10"/><text x="705" y="133">PostgreSQL</text></a>
+        <a href="#redis" class="dugum"><path d="M647 294v52a58 10 0 0 0 116 0v-52"/><ellipse cx="705" cy="294" rx="58" ry="10"/><text x="705" y="333">Redis</text></a>
+        <a href="#airflow" class="dugum"><rect x="817" y="24" width="116" height="52" rx="6"/><text x="875" y="56">Airflow</text></a>
+        <a href="#dlq" class="dugum"><path d="M817 199v52a58 10 0 0 0 116 0v-52"/><ellipse cx="875" cy="199" rx="58" ry="10"/><text x="875" y="238">DLQ</text></a>
+        <a href="#prometheus" class="dugum"><rect x="817" y="374" width="116" height="52" rx="6"/><text x="875" y="406">Prometheus</text></a>
+        <a href="#alertmanager" class="dugum"><rect x="977" y="374" width="116" height="52" rx="6"/><text x="1035" y="406">Alertmanager</text></a>
+        <a href="#eposta" class="dugum"><rect x="1126" y="374" width="108" height="52" rx="26"/><text x="1180" y="406">E-posta</text></a>
+        <a href="#grafana" class="dugum"><rect x="977" y="100" width="116" height="52" rx="6"/><text x="1035" y="132">Grafana</text></a>
+      </g>
+      <g>
+        <a href="#hatali" class="etiket"><rect x="318" y="156" width="124" height="28" rx="6"/><text x="380" y="175">hatalı mesaj</text></a>
+        <a href="#olcumler" class="etiket"><rect x="332" y="396" width="96" height="28" rx="6"/><text x="380" y="415">ölçümler</text></a>
+      </g>
+    </svg>
+    </div>
+    <div class="parcalar" id="parcalar">
+      <details id="binance" name="parca"><summary><span translate="no">Binance</span></summary><p class="gorev">İşlemlerin kaynağı. Dört çiftin alım satımları WebSocket bağlantısıyla gelir: BTC/USDT, ETH/USDT, USDT/TRY, PAXG/TRY.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bağlantı koparsa Ingestor en çok bir dakika arayla yeniden dener.</dd></div><div><dt>Durursa</dt><dd>O sıradaki işlemler sonradan alınamaz. 5 dakika sonra alarm gelir.</dd></div></dl></details>
+      <details id="ingestor" name="parca"><summary><span translate="no">Ingestor</span></summary><p class="gorev">Binance’i dinler. Her mesajı doğrular ve Kafka’ya gönderir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Hatalı mesajı DLQ’ya ayırır. Saniyede 50’den fazlası sürekli gelirse kalanı yalnızca sayar.</dd></div><div><dt>Durursa</dt><dd>Gelen işlemleri alan olmaz, o sıradakiler kaybolur. 2 dakika sonra alarm gelir.</dd></div></dl></details>
+      <details id="kafka" name="parca"><summary><span translate="no">Kafka</span></summary><p class="gorev">Mesajları sırada bekletir. Böylece okuyan ve yazan taraf birbirini beklemez.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Aslında Kafka ile uyumlu Redpanda çalışır. Mesajlar en çok 1 gün veya bölüm başına 256 MB tutulur.</dd></div><div><dt>Durursa</dt><dd>Ingestor mesajları 30 saniye elinde tutar, sonra kayıp başlar ve alarm gelir.</dd></div></dl></details>
+      <details id="consumer" name="parca"><summary><span translate="no">Consumer</span></summary><p class="gorev">Mesajları Kafka’dan toplu alır, PostgreSQL ve Redis’e yazar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Kafka’ya “okudum” onayını ancak yazım bitince verir.</dd></div><div><dt>Durursa</dt><dd>Mesajlar Kafka’da en çok 1 gün bekler. Açılınca kaldığı yerden devam eder.</dd></div></dl></details>
+      <details id="postgresql" name="parca"><summary><span translate="no">PostgreSQL</span></summary><p class="gorev">İşlemlerin ve mumların kalıcı kaydını tutar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Ham işlemler 7 gün saklanır. Benzersiz indeks, aynı işlemin iki kez yazılmasını önler.</dd></div><div><dt>Durursa</dt><dd>Consumer onay vermez, mesajlar Kafka’da bekler. 15 dakika sonra alarm gelir.</dd></div></dl></details>
+      <details id="redis" name="parca"><summary><span translate="no">Redis</span></summary><p class="gorev">Her çiftin son fiyatını bellekte tutar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bellek sınırı 64 MB’tır.</dd></div><div><dt>Durursa</dt><dd>Mesajlar Kafka’da bekler, Redis açılınca yazılır.</dd></div></dl></details>
+      <details id="airflow" name="parca"><summary><span translate="no">Airflow</span></summary><p class="gorev">5 dakikada bir, işlemlerden 1 dakikalık mumları üretir. Süresi dolan ham veriyi siler.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Her çift kendi son mumundan 15 dakika geriden yeniden hesaplanır; geciken veri de mumlara girer.</dd></div><div><dt>Durursa</dt><dd>Yeni mum üretilmez. Açılınca son 6 günün eksik mumlarını tamamlar.</dd></div></dl></details>
+      <details id="hatali" name="parca"><summary>Hatalı mesaj yolu</summary><p class="gorev">Doğrulamadan geçmeyen mesajlar ana yoldan ayrılır.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Hem Ingestor hem Consumer denetler. Veritabanının reddettiği satır da buraya gelir.</dd></div><div><dt>Durursa</dt><dd>Consumer hatalı mesajı DLQ’ya teslim edemezse onay vermez; yeniden başlar ve tekrar okur.</dd></div></dl></details>
+      <details id="dlq" name="parca"><summary><span translate="no">DLQ</span></summary><p class="gorev">Hatalı mesajların ayrıldığı yer. Biri Ingestor, biri Consumer için iki Kafka kuyruğu vardır.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Mesajlar 1 gün saklanır. 10 dakikada 100’den fazla hatalı mesaj gelirse alarm etkinleşir.</dd></div><div><dt>Durursa</dt><dd>Kafka’nın içindedir; Kafka durursa o da durur.</dd></div></dl></details>
+      <details id="olcumler" name="parca"><summary>Ölçüm yolu</summary><p class="gorev">Servisler kaç mesaj işlediğini ve ne kadar geciktiğini sayı olarak sunar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Bu ölçümler internete çıkışı olmayan ayrı bir ağdan okunur.</dd></div><div><dt>Durursa</dt><dd>Bir servisin ölçümü 2 dakika okunamazsa alarm etkinleşir.</dd></div></dl></details>
+      <details id="prometheus" name="parca"><summary><span translate="no">Prometheus</span></summary><p class="gorev">Servislerin ölçümlerini toplar ve alarm kurallarını denetler. Bellek ve disk ölçümleri cAdvisor adlı yardımcı servisten gelir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Oturum açma özelliği yoktur, bu yüzden portu yalnızca yerel adreste açıktır.</dd></div><div><dt>Durursa</dt><dd>Veri kaydı sürer ama alarm kuralları denetlenmez.</dd></div></dl></details>
+      <details id="alertmanager" name="parca"><summary><span translate="no">Alertmanager</span></summary><p class="gorev">Etkinleşen alarmları e-postayla iletir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Aynı sunucuda çalıştığı için sunucu kapalıyken bildirim gönderemez.</dd></div><div><dt>Durursa</dt><dd>Veri kaydı sürer ama e-posta gelmez.</dd></div></dl></details>
+      <details id="eposta" name="parca"><summary>E-posta</summary><p class="gorev">Alarmın son durağı. Sorunu panoya bakmadan öğrenmeyi sağlar.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Süren bir alarm 4 saatte bir yeniden hatırlatılır.</dd></div><div><dt>Durursa</dt><dd>Alarm kuralları çalışmaya devam eder ama haber ulaşmaz.</dd></div></dl></details>
+      <details id="grafana" name="parca"><summary><span translate="no">Grafana</span></summary><p class="gorev">Piyasa ve sistem sağlığı için iki hazır pano gösterir.</p><dl><div><dt>Bilmekte fayda var</dt><dd>Veritabanına yalnızca okuma yetkisiyle bağlanır; panodaki bir hata veriyi değiştiremez.</dd></div><div><dt>Durursa</dt><dd>Panolar açılmaz, veri kaydı sürer.</dd></div></dl></details>
+    </div>
+    <div class="kumanda" id="gezinti" hidden>
+      <button type="button" class="dugme ikinci" id="onceki">Önceki</button>
+      <button type="button" class="dugme" id="sonraki">Sonraki durak</button>
+    </div>
+  </div>
+</section>
+
+<section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
+  <div class="kap">
+    <h2 id="yolculuk-b">Tek bir işlemi takip et</h2>
+    <p>Aynı bilgi her durakta biçim değiştirir. Mesajı seç, adımlara bas. Değerler örnektir.</p>
+    <fieldset class="secim-satir" id="mesaj-turu" hidden>
+      <legend>Mesaj</legend>
+      <label><input type="radio" name="mesaj" value="gecerli" checked><span>Geçerli</span></label>
+      <label><input type="radio" name="mesaj" value="hatali-mesaj"><span>Hatalı</span></label>
+    </fieldset>
+    <div class="adimlar" id="adimlar" role="group" aria-label="Adımlar" hidden></div>
+    <div id="yol-kutu">
+      <ol class="yol-liste" id="gecerli">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>Bir alım satım olur ve Binance onu kısa adlarla yollar: s çift, t işlem numarası, p fiyat, q miktar, T zaman.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;100000.00&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>Mesaj denetlenir. Adlar okunur hâle gelir, yazıyla gelen fiyat sayıya çevrilir ve alınma zamanı eklenir.</p><pre translate="no"><code>{
+  &quot;symbol&quot;: &quot;BTCUSDT&quot;,
+  &quot;price&quot;: 100000.0,
+  &quot;quantity&quot;: 0.002,
+  &quot;trade_id&quot;: 1001,
+  &quot;event_time&quot;: 1797843600000,
+  &quot;ingest_time&quot;: 1797843600085
+}</code></pre></li>
+        <li data-ad="Kafka"><h3><span translate="no">Kafka</span></h3><p>Mesaj sıraya girer. Anahtarı çift adı olduğu için aynı çiftin mesajları sırasını korur.</p><pre translate="no"><code>topic: market.trades.live
+key:   BTCUSDT</code></pre></li>
+        <li data-ad="PostgreSQL"><h3><span translate="no">PostgreSQL</span></h3><p>Consumer mesajı tabloya bir satır olarak yazar, son fiyatı da Redis’e koyar. Aynı çift ve işlem numarası ikinci kez yazılamaz.</p><pre translate="no"><code>stock_ticks
+symbol   | trade_id | price    | quantity
+BTCUSDT  | 1001     | 100000.0 | 0.002</code></pre></li>
+        <li data-ad="Airflow"><h3><span translate="no">Airflow</span></h3><p>O dakikadaki bütün işlemler tek bir muma özetlenir: ilk, en yüksek, en düşük ve son fiyat, toplam miktar, işlem sayısı.</p><pre translate="no"><code>candles_1m
+bucket 12:00 | open 100000.0 | high 100020.0
+low 99990.0  | close 100010.0 | trades 420</code></pre></li>
+        <li data-ad="Grafana"><h3><span translate="no">Grafana</span></h3><p>Pano veritabanını okur ve mumları grafiğe çevirir. Bu sitedeki grafikler de aynı mum tablosunun özetinden çizilir.</p><pre translate="no"><code>SELECT bucket, open, high, low, close
+FROM candles_1m
+WHERE symbol = 'BTCUSDT'</code></pre></li>
+      </ol>
+      <ol class="yol-liste" id="hatali-mesaj">
+        <li data-ad="Binance"><h3><span translate="no">Binance</span></h3><p>Bu örnekte fiyat sıfır geliyor. Gerçek bir işlemde fiyat sıfır olamaz.</p><pre translate="no"><code>{
+  &quot;stream&quot;: &quot;btcusdt@trade&quot;,
+  &quot;data&quot;: {
+    &quot;s&quot;: &quot;BTCUSDT&quot;,
+    &quot;t&quot;: 1001,
+    &quot;p&quot;: &quot;0&quot;,
+    &quot;q&quot;: &quot;0.0020&quot;,
+    &quot;T&quot;: 1797843600000
+  }
+}</code></pre></li>
+        <li data-ad="Ingestor"><h3><span translate="no">Ingestor</span></h3><p>Denetim, fiyatın sıfırdan büyük olmasını ister. Mesaj kuralı geçemez ve ana yoldan ayrılır.</p><pre translate="no"><code>price > 0  →  ValidationError</code></pre></li>
+        <li data-ad="DLQ"><h3><span translate="no">DLQ</span></h3><p>Mesajın ilk hâli ve neden reddedildiği birlikte saklanır. 1 gün boyunca incelenebilir.</p><pre translate="no"><code>topic: market.trades.dlq
+{
+  &quot;raw_payload&quot;: &quot;{ ...&quot;p&quot;: &quot;0&quot;... }&quot;,
+  &quot;error_reason&quot;: &quot;ValidationError&quot;,
+  &quot;error_detail&quot;: &quot;...&quot;,
+  &quot;failed_at&quot;: &quot;2026-12-21T09:00:00+00:00&quot;
+}</code></pre></li>
+        <li data-ad="Prometheus"><h3><span translate="no">Prometheus</span></h3><p>Ayrılan mesajlar sayılır. 10 dakikada 100’ü geçerse alarm e-postası gider. Diğer mesajların yolu kesilmez.</p><pre translate="no"><code>market_dlq_total{reason=&quot;ValidationError&quot;} 1</code></pre></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="hiz" id="hiz" aria-labelledby="hiz-b">
+  <div class="kap">
+    <h2 id="hiz-b">Bir işlem ne kadar sürede kaydediliyor? <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="hiz-aralik"></p>
+    <div id="hiz-icerik" hidden>
+      <div class="hiz-ozet">
+        <p class="hiz-sure" id="hiz-sure"></p>
+        <p>Binance’te gerçekleşen bir alım satım, olağan durumda bu kadar sonra veritabanına yazılmaya başlar. Değer ortancadır: işlemlerin yarısı daha hızlı, yarısı daha yavaştır.</p>
+        <ol class="hiz-yol">
+          <li><span class="hiz-cubuk"><i id="hiz-varis-cubuk"></i></span><strong>Yolda</strong> <b id="hiz-varis"></b><small>Binance’ten Ingestor’a internet üzerinden gelir.</small></li>
+          <li><span class="hiz-cubuk"><i id="hiz-yazma-cubuk"></i></span><strong>İçeride</strong> <b id="hiz-yazma"></b><small>Kafka’da sıraya girer, Consumer onu bir gruba koyar ve yazar.</small></li>
+        </ol>
+      </div>
+      <h3>İşlemlerin süreye göre dağılımı</h3>
+      <table class="hiz-tablo">
+        <thead class="gizli"><tr><th scope="col">Süre</th><th scope="col">Çubuk</th><th scope="col">İşlemlerin oranı</th></tr></thead>
+        <tbody id="hiz-dagilim"></tbody>
+      </table>
+      <div class="yorum" id="hiz-yorum" hidden><h4>Bu sayılar ne diyor?</h4><ul></ul></div>
+      <p class="not">“Yolda” ve “İçeride” ayrı ayrı ortancadır, toplamları yukarıdaki süreye tam eşit olmayabilir.</p>
+    </div>
+  </div>
+</section>
+
+<section class="benzetim" id="boz" aria-labelledby="boz-b">
+  <div class="kap">
+    <h2 id="boz-b">Bir servis durursa ne olur?</h2>
+    <p>Bir işlem, kaydedilene kadar beş duraktan geçer. Bir durağa basıp kapat, mesajlara ne olduğunu izle. Sonra yeniden aç.</p>
+    <div class="sahne" id="sahne">
+      <svg class="raylar" id="raylar" aria-hidden="true"></svg>
+      <ol class="istasyonlar">
+      <li data-durak="binance">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Binance</span></button>
+        <p>İşlemler buradan gelir</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="ingestor">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Ingestor</span></button>
+        <p>Mesajı alır ve doğrular</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="kafka">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Kafka</span></button>
+        <p>Mesajları sırada bekletir</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="consumer">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">Consumer</span></button>
+        <p>Sıradakileri alıp yazar</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      <li data-durak="postgres">
+        <button type="button" aria-pressed="true"><span class="sembol" aria-hidden="true"></span><span class="durak-ad" translate="no">PostgreSQL</span></button>
+        <p>Kalıcı olarak saklar</p>
+        <div class="yigin" aria-hidden="true"></div>
+      </li>
+      </ol>
+    </div>
+    <dl class="sayac">
+      <div class="iyi"><dt>Kaydedilen</dt><dd id="s-kayit">0</dd></div>
+      <div class="bekle"><dt>Bekleyen</dt><dd id="s-bekle">0</dd></div>
+      <div class="kotu"><dt>Kaybolan</dt><dd id="s-kayip">0</dd></div>
+    </dl>
+    <div class="anlati" id="anlati" role="status"><p>Her şey çalışıyor. Bir durağa bas.</p></div>
+    <div class="kumanda">
+      <button type="button" class="dugme ikinci" id="benzetim-oynat" data-durdur="Benzetimi duraklat" data-baslat="Benzetimi başlat">Benzetimi başlat</button>
+      <button type="button" class="dugme ikinci" id="sifirla">Baştan başla</button>
+    </div>
+    <p class="not">Bu bir benzetimdir, gerçek sunucuya bağlı değildir. Zaman 10&nbsp;kat hızlıdır ve mesaj sayıları temsilîdir; kurallar projenin belgelerinden alındı.</p>
+  </div>
+</section>
+
+<section class="pano" id="pano" aria-labelledby="pano-b">
+  <div class="kap">
+    <h2 id="pano-b">Sistemin sağlığı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="pano-aralik">Kayıt yükleniyor…</p>
+    <noscript><p>Bu bölüm için JavaScript gerekir.</p></noscript>
+    <div id="pano-icerik" hidden>
+      <fieldset class="donemler" id="pano-gun"><legend class="gizli">Gün</legend></fieldset>
+      <p class="okuma" id="pano-an"></p>
+      <ul class="pano-durum">
+        <li id="durum-binance"><span translate="no">Binance</span> <strong></strong></li>
+        <li id="durum-ingestor"><span translate="no">Ingestor</span> <strong></strong></li>
+        <li id="durum-consumer"><span translate="no">Consumer</span> <strong></strong></li>
+        <li id="durum-prometheus"><span translate="no">Prometheus</span> <strong></strong></li>
+        <li id="durum-cadvisor"><span translate="no">cAdvisor</span> <strong></strong></li>
+      </ul>
+      <div class="pano-izgara">
+        <div class="pano-olcu">
+          <h3>Gelen mesaj</h3>
+          <strong id="pano-gelen-deger"></strong>
+          <p>Kafka’ya saniyede kaç mesaj gönderildi?</p>
+          <div class="cizim" id="pano-gelen" data-ad="Gelen mesaj grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Yazılan satır</h3>
+          <strong id="pano-yazilan-deger"></strong>
+          <p>Veritabanına saniyede kaç satır yazıldı? Çizgi gelen mesaja benziyorsa sistem yetişiyor.</p>
+          <div class="cizim" id="pano-yazilan" data-ad="Yazılan satır grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Gecikme</h3>
+          <strong id="pano-gecikme-deger"></strong>
+          <p>Ingestor’a gelen 100 işlemden 95 tanesi en geç kaç saniyede yazıldı? Geniş ölçüm aralıklarından tahmindir, Hız bölümündeki süreyle aynı çıkmaz.</p>
+          <div class="cizim" id="pano-gecikme" data-ad="Gecikme grafiği"></div>
+        </div>
+        <div class="pano-olcu">
+          <h3>Bekleyen mesaj</h3>
+          <strong id="pano-bekleyen-deger"></strong>
+          <p>Kafka’da sırada bekleyen kaç mesaj var? Uzun süre artarsa sorun var demektir.</p>
+          <div class="cizim" id="pano-bekleyen" data-ad="Bekleyen mesaj grafiği"></div>
+        </div>
+      </div>
+      <div class="yorum" id="pano-yorum" hidden><h4>Bu pano ne diyor?</h4><ul></ul></div>
+    </div>
+    <details class="pano-asil">
+      <summary>Grafana’daki asıl pano</summary>
+      <figure>
+        <a href="./gorseller/grafana.png"><img src="./gorseller/grafana.png" width="1465" height="860" loading="lazy" alt="Grafana panosu: dört servis açık, Binance bağlı; mesaj hızı, yazılan satır, gecikme ve bekleyen mesaj grafikleri"></a>
+        <figcaption><p>Grafana’daki Akış Sağlığı panosunun ekran görüntüsü; canlı değildir. Büyütmek için görüntüyü aç.</p></figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
+<section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
+  <div class="kap">
+  <h2 id="kararlar-b">Arka planda işleyen kurallar</h2>
+  <details class="acilir">
+    <summary>Önce yaz, sonra onayla</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>Kafka’ya onay, PostgreSQL ve Redis yazımı bitince verilir.</dd></div>
+      <div><dt>Neden</dt><dd>Consumer yazım sırasında durursa, okunmuş sayılan mesajlar kaybolur.</dd></div>
+      <div><dt>Bedeli</dt><dd>Aynı mesaj yeniden gelebilir. Veritabanı, çift adına ve işlem numarasına bakıp ikinci kaydı engeller.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/services/consumer/market_consumer/sink.py">Kodu gör: <span translate="no">sink.py</span></a></p>
+  </details>
+  <details class="acilir">
+    <summary>Bozuk satırı ayıkla</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>Reddedilen grup, bozuk satır bulunana kadar ikiye bölünür. Bozuk satır DLQ’ya gider.</dd></div>
+      <div><dt>Neden</dt><dd>Toplu kayıtta tek bir bozuk satır, geçerli satırların da reddedilmesine yol açar.</dd></div>
+      <div><dt>Bedeli</dt><dd>Bozuk satır içeren grup için veritabanına birden çok deneme yapılır.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/services/consumer/market_consumer/storage.py">Kodu gör: <span translate="no">storage.py</span></a></p>
+  </details>
+  <details class="acilir">
+    <summary>Yeni sürümü sunucu çeker</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>GitHub Actions imajları test eder, tarar ve yayınlar. Sunucu bunları kendisi indirir.</dd></div>
+      <div><dt>Neden</dt><dd>Sunucuya internetten erişilemez; erişim bilgisini GitHub’a koymak da risk olur.</dd></div>
+      <div><dt>Bedeli</dt><dd>Yayınlamak yetmez; sunucuda güncelleme betiğini elle çalıştırmak gerekir.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/.github/workflows/ci.yml">Kodu gör: <span translate="no">ci.yml</span></a></p>
+  </details>
+  <details class="acilir">
+    <summary>Hatalı sürümden kendiliğinden dön</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>Betik geçişten sonra sistemi denetler. Sonuç hatalıysa kodu, ayarları ve imajları birlikte geri alır.</dd></div>
+      <div><dt>Neden</dt><dd>Yeni sürüm açılabilir ama veri akışını bozabilir.</dd></div>
+      <div><dt>Bedeli</dt><dd>Her güncellemede yaklaşık 3&nbsp;dakika beklenir. PostgreSQL gibi veri tutan servislerin imaj değişiminde betik durur; geçiş elle yapılır.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/update.sh">Kodu gör: <span translate="no">update.sh</span></a></p>
+  </details>
+  <details class="acilir">
+    <summary>Yedeği saate değil, yaşa bağla</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>10&nbsp;dakikada bir bakılır; son yedek 20&nbsp;saatten eskiyse yenisi alınır.</dd></div>
+      <div><dt>Neden</dt><dd>Sunucu her gün kapatılır; sabit saatteki bir yedek kapalı olduğu ana denk gelebilir.</dd></div>
+      <div><dt>Bedeli</dt><dd>Yedeğin alınacağı saat önceden belli değildir.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/backup_postgres.sh">Kodu gör: <span translate="no">backup_postgres.sh</span></a></p>
+  </details>
+  <details class="acilir">
+    <summary>Her servise yalnızca gereken yetki</summary>
+    <dl>
+      <div><dt>Nasıl çalışır</dt><dd>Grafana veritabanını yalnızca okuyabilir. Consumer ve Airflow yalnızca kendi tablolarının sahibidir.</dd></div>
+      <div><dt>Neden</dt><dd>Panodaki bir hata, tam yetkili bir bağlantıyla veriyi bozabilir.</dd></div>
+      <div><dt>Bedeli</dt><dd>Yönetilecek ek rol ve parola.</dd></div>
+    </dl>
+    <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/config/postgres/app_role.sql">Kodu gör: <span translate="no">app_role.sql</span></a></p>
+  </details>
+  </div>
+</section>
+
+<section class="araclar" id="araclar" aria-labelledby="araclar-b">
+  <div class="kap">
+    <h2 id="araclar-b">Kullanılan araçlar</h2>
+    <p>Her araç tek bir işten sorumlu.</p>
+    <table class="arac-tablo" role="table" aria-labelledby="araclar-b">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Araç</th><th role="columnheader" scope="col">Ne yapıyor?</th><th role="columnheader" scope="col">Neden gerekli?</th></tr></thead>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Toplama ve taşıma</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">Ingestor ve Consumer bu dille yazıldı. Binance’i dinler, mesajları denetler ve kaydeder.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Toplama ve kaydetme kuralları bu projeye özel. Bu yüzden kodla yazıldı.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Mesajları sıraya koyar. Kafka ile aynı dili konuşur; bu sitede kısaca Kafka denir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Consumer kısa süre durursa işlemler kaybolmaz, sırada bekler.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Saklama</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">İşlemleri ve dakikalık fiyat özetlerini saklayan veritabanı.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Verinin kalıcı kopyası burada durur.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Her çiftin son fiyatını bellekte tutar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Son fiyat, milyonlarca satıra bakmadan okunur.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Düzenli işler</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Zamanı gelen işleri başlatır: dakikalık özetleri üretir, 7&nbsp;günden eski işlemleri siler.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kimsenin bu işleri elle başlatması gerekmez.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">İzleme</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Servislerden düzenli ölçüm toplar: mesaj sayısı, gecikme, bellek.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bir sorun olduğunu sayılar gösterir.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Alarm oluşunca e-posta gönderir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Ekrana sürekli bakmak gerekmez.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Ölçümleri ve fiyatları grafiğe döker.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Sistemin durumu tek ekranda görülür.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Kurulum ve yayın</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Her servisi kendi kutusunda çalıştırır. Hepsi tek dosyada tarif edilir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bütün sistem tek komutla açılır.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Boş bir Ubuntu sunucuyu hazırlar, Docker’ı da kurar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kurulum adımları akılda değil, dosyada durur.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Testleri ve denetimleri çalıştırır, yeni sürümü yayınlar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Hata, sunucuya gitmeden yakalanabilir.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Yayınlanacak Docker imajlarını bilinen güvenlik açıkları için tarar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Düzeltmesi çıkmış ciddi bir açık varsa yayın durur.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="yayin" id="yayin" aria-labelledby="yayin-b">
+  <div class="kap">
+    <h2 id="yayin-b">Kod nasıl yayına çıkıyor?</h2>
+    <p>Yeni bir sürüm on adımdan geçer. Numarayı verince GitHub’daki adımlar kendiliğinden çalışır. Sunucudakiler tek komutla başlar. Bir durum seç, nerede durduğunu gör.</p>
+    <fieldset class="secim-satir" id="yayin-durum" hidden>
+      <legend>Ne olsun?</legend>
+      <label><input type="radio" name="yayin" value="tamam" checked><span>Her şey yolunda</span></label>
+      <label><input type="radio" name="yayin" value="test"><span>Test hata verdi</span></label>
+      <label><input type="radio" name="yayin" value="tarama"><span>Güvenlik açığı çıktı</span></label>
+      <label><input type="radio" name="yayin" value="sunucu"><span>Yeni sürüm sunucuda bozuk çıktı</span></label>
+    </fieldset>
+    <div class="yayin-yol" id="yayin-adimlar">
+      <div>
+        <h3>GitHub’da <small>sürüm numarası gönderilince</small></h3>
+        <ol>
+          <li><h4>Sürüm numarası</h4><p>Kod ana dala alınır ve bir numara verilir: v1.0.0.</p><span class="hal"></span></li>
+          <li data-hata="test"><h4>Testler</h4><p>Kod, veritabanı sorguları ve alarm kuralları denenir.</p><span class="hal"></span></li>
+          <li><h4>Paketleme</h4><p>Ingestor ve Consumer birer Docker imajı olur.</p><span class="hal"></span></li>
+          <li data-hata="tarama"><h4>Güvenlik taraması</h4><p>İmajlarda bilinen açıklar aranır.</p><span class="hal"></span></li>
+          <li><h4>Yayın</h4><p>İmajlar GitHub’ın paket deposuna konur.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Sunucuda <small><code translate="no">update.sh v1.0.0</code></small></h3>
+        <ol start="6">
+          <li><h4>Ön kontrol</h4><p>Sistem şu an sağlam mı? Değilse güncelleme başlamaz.</p><span class="hal"></span></li>
+          <li><h4>İndirme</h4><p>Sunucu yeni imajları kendisi çeker.</p><span class="hal"></span></li>
+          <li><h4>Yedek</h4><p>Veritabanının yedeği alınır.</p><span class="hal"></span></li>
+          <li><h4>Geçiş</h4><p>Servisler yeni sürümle açılır.</p><span class="hal"></span></li>
+          <li data-hata="sunucu"><h4>Son denetim</h4><p>Veri akıyor mu diye bakılır. En çok 3 kez denenir.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="yayin-sonuc" id="yayin-sonuc" role="status" data-gecti="Tamam" data-kaldi="Burada durdu" data-bekliyor="Sıra gelmedi">
+      <p data-durum="tamam">Yeni sürüm çalışıyor.</p>
+      <p data-durum="test" hidden>Yayın burada durur. İmaj yayınlanmaz, sunucu eski sürümle çalışmaya devam eder.</p>
+      <p data-durum="tarama" hidden>Düzeltmesi çıkmış ciddi bir açık varsa yayın durur. Sunucu eski sürümle çalışmaya devam eder.</p>
+      <p data-durum="sunucu" hidden>Betik kodu, ayarları ve imajları birlikte önceki sürüme döndürür. Bu sırada gelen veriler silinmez.</p>
+    </div>
+    <p class="not">GitHub sunucuya hiç bağlanmaz. Bu bölüm bir anlatımdır, gerçek bir yayın başlatmaz.</p>
+  </div>
+</section>
+
+<section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
+  <h2 id="sinirlar-b">Sistemin kapsamı</h2>
+  <ul>
+    <li>Her şey tek sunucuda. Sunucu durursa sistemin tamamı durur.</li>
+    <li>Sunucu kapalıyken yapılan işlemler sonradan alınmaz.</li>
+    <li>Yedekler aynı sunucuda durur; başka bir makineye elle kopyalanmalıdır.</li>
+  </ul>
+</section>
+
+<section class="merak kap" aria-labelledby="belge-b">
+  <h2 id="belge-b">Belgelerin tamamı</h2>
+  <ul class="belgeler">
+    <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/tasarim.md">Tasarım kararları</a></li>
+    <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/isletim.md">İşletim kılavuzu</a></li>
+    <li><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/yayinlama.md">Yayınlama</a></li>
+  </ul>
+</section>
+</main>
+
+<footer class="kap">
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="./">Ana sayfa</a></p>
+  <p>Hazırlayan: <a href="https://github.com/Talha8273">Talha Cürmen</a></p>
+</footer>
+</body>
+</html>

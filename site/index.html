@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#dfe8f5">
+<title>Data Platform: kripto piyasasının kaydı</title>
+<meta name="description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, fiyat, değişim, oynaklık ve yoğunluk grafiklerinde gezin.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Data Platform: kripto piyasasının kaydı">
+<meta property="og:description" content="Binance işlemlerini kaydeden bir veri platformu. Kaydı oynat, fiyat, değişim, oynaklık ve yoğunluk grafiklerinde gezin.">
+<link rel="icon" href="./gorseller/simge.svg" type="image/svg+xml">
+<link rel="preload" href="./yazi/barlow-semi-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-semi-condensed-latin-ext-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./yazi/barlow-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/stil.css">
+<link rel="modulepreload" href="./js/metin.js">
+<link rel="modulepreload" href="./js/sayfa.js">
+<link rel="modulepreload" href="./js/zaman.js">
+<link rel="modulepreload" href="./js/bicim.js">
+<link rel="modulepreload" href="./js/veri.js">
+<link rel="modulepreload" href="./js/cizim.js">
+<link rel="modulepreload" href="./js/imlec.js">
+<link rel="modulepreload" href="./js/takvim.js">
+<link rel="modulepreload" href="./js/oynatici.js">
+<link rel="modulepreload" href="./js/fiyat.js">
+<link rel="modulepreload" href="./js/oynaklik.js">
+<link rel="modulepreload" href="./js/saatler.js">
+<link rel="modulepreload" href="./js/metrik.js">
+<link rel="modulepreload" href="./js/kiyas.js">
+<script type="module" src="./js/kayit.js"></script>
+<script type="module" src="./js/dil.js"></script>
+</head>
+<body>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+<header class="ust">
+  <div class="ust-satir">
+    <a class="ad" href="./" translate="no"><img src="./gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
+    <div class="dil" role="group" aria-label="Dil">
+      <a href="./" hreflang="tr" lang="tr" aria-current="true"><abbr title="Türkçe">TR</abbr></a>
+      <a href="en/" hreflang="en" lang="en"><abbr title="English">EN</abbr></a>
+    </div>
+  </div>
+  <nav aria-label="Bölümler">
+    <a href="#kayit">Kayıt</a>
+    <a href="#veri">Fiyatlar</a>
+    <a href="#kiyas">Kıyasla</a>
+    <a href="#yogunluk">Yoğun saatler</a>
+    <a href="altyapi.html">Altyapı</a>
+  </nav>
+</header>
+
+<main id="icerik">
+<section class="giris" aria-labelledby="baslik">
+  <div class="kap acilis">
+    <h1 id="baslik">Kripto piyasasını kaydeden bir veri platformu</h1>
+    <p>Binance’teki dört işlem çiftinin alım satımlarını toplar, saklar ve bir sorun çıkınca e&#8209;postayla haber verir. Kaydı aşağıdan oynatabilirsin.</p>
+    <div class="hat">
+      <p id="hat-b">Arkasında, tek sunucuda çalışan 11 servis var. Verinin yolu:</p>
+      <ol aria-labelledby="hat-b" translate="no"><li>Binance</li><li>Python</li><li>Redpanda</li><li>PostgreSQL</li><li>Airflow</li><li>Grafana</li></ol>
+      <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
+    </div>
+  </div>
+  <div class="oynatici kap" id="kayit" role="group" aria-labelledby="kayit-b">
+    <div class="oynatici-ust">
+      <h2 id="kayit-b">Piyasa kaydı <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+      <p class="saat" id="an"></p>
+    </div>
+    <ul class="kartlar" id="kartlar">
+      <li data-sembol="BTCUSDT">
+        <h3><button type="button" translate="no">BTC/USDT</button> <small>Bitcoin</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-btcusdt"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="ETHUSDT">
+        <h3><button type="button" translate="no">ETH/USDT</button> <small>Ethereum</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-ethusdt"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="USDTTRY">
+        <h3><button type="button" translate="no">USDT/TRY</button> <small>Dijital dolar</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-usdttry"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+      <li data-sembol="PAXGTRY">
+        <h3><button type="button" translate="no">PAXG/TRY</button> <small>Dijital altın</small></h3>
+        <p class="kart-fiyat"><span></span> <small translate="no"></small></p>
+        <p class="kart-degisim"><strong></strong> <span></span></p>
+        <div class="cizim" id="kart-paxgtry"></div>
+        <p class="kart-hacim">1 günlük hacim <b></b></p>
+      </li>
+    </ul>
+    <p class="uyku" id="uyku"></p>
+    <fieldset class="secim-satir" id="oynat-sure">
+        <legend>Oynatılacak dönem</legend>
+        <label><input type="radio" name="oynat-sure" value="1"><span>1 gün</span></label>
+        <label><input type="radio" name="oynat-sure" value="7"><span>1 hafta</span></label>
+        <label><input type="radio" name="oynat-sure" value="30"><span>1 ay</span></label>
+        <label><input type="radio" name="oynat-sure" value="90"><span>3 ay</span></label>
+        <label><input type="radio" name="oynat-sure" value="tumu" checked><span>Tümü</span></label>
+    </fieldset>
+    <div class="kumanda">
+      <button type="button" class="dugme" id="kayit-oynat" data-durdur="Duraklat" data-baslat="Kaydı oynat">Kaydı oynat</button>
+      <label for="zaman">Zamanda gezin</label>
+      <input type="range" id="zaman" name="zaman" min="0" value="0" step="1" autocomplete="off">
+      <button type="button" class="dugme ikinci" id="gune-git">Bu günün grafiklerini aç</button>
+    </div>
+    <div class="aciklama">
+      <p>Her kart bir işlem çifti <button type="button" class="terim" popovertarget="t-cift" aria-label="İşlem çifti nedir?">?</button>. Çizgi, dönemin başından seçtiğin ana kadar olan fiyattır. Noktalı çizgi ilk fiyattır; yüzde ona göre değişimdir. Karta basınca büyük grafiği açılır.</p>
+      <p data-bosluk hidden><span class="tarali" aria-hidden="true"></span>Taralı yerlerde veri yok; uzun boşluklar dar çizilir. Sunucu her gün kapatıldığı için kayıtta boşluklar var; canlı yayın değildir. Hacim yalnız kaydın açık olduğu süreyi sayar.</p>
+      <p data-ornek hidden><strong>Bu sayfadaki grafikler şu an yapay örnek veriyle çiziliyor.</strong> Gerçek kayıt henüz eklenmedi.</p>
+      <noscript><p>Kayıt ve etkileşimli bölümler JavaScript ile çalışır. Projenin tamamı “Altyapı” sayfasında yazılı olarak anlatılır.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="veri" id="veri" aria-labelledby="veri-b">
+  <div class="kap">
+  <h2 id="veri-b">Fiyatlarda gezin <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+  <p class="aralik" id="aralik"></p>
+  <div class="panel-yeri">
+  <form class="fiyat-panel" id="secim" autocomplete="off">
+    <fieldset class="secim-satir">
+      <legend class="gizli">İşlem çifti</legend>
+        <label><input type="radio" name="sembol" value="BTCUSDT" checked><span translate="no">BTC/USDT</span></label>
+        <label><input type="radio" name="sembol" value="ETHUSDT"><span translate="no">ETH/USDT</span></label>
+        <label><input type="radio" name="sembol" value="USDTTRY"><span translate="no">USDT/TRY</span></label>
+        <label><input type="radio" name="sembol" value="PAXGTRY"><span translate="no">PAXG/TRY</span></label>
+    </fieldset>
+    <div class="fiyat-bas">
+      <h3 id="cift-ad" translate="no">BTC/USDT</h3>
+      <p class="cift-tanim" id="cift-tanim"></p>
+      <p class="buyuk-fiyat"><span id="fiyat-deger"></span> <small id="fiyat-birim" translate="no"></small> <strong id="fiyat-degisim"></strong></p>
+      <p class="fiyat-alt" id="fiyat-alt"></p>
+    </div>
+    <div class="cizim" id="mum" data-ad="Fiyat grafiği. Oklarla gez, Shift ve oklarla aralık seç."></div>
+    <div class="fiyat-kumanda">
+      <fieldset class="donemler">
+        <legend class="gizli">Dönem</legend>
+        <label><input type="radio" name="sure" value="1" aria-label="1 gün" aria-describedby="s-1"><span><b>1G</b><small id="s-1"></small></span></label>
+        <label><input type="radio" name="sure" value="7" checked aria-label="1 hafta" aria-describedby="s-7"><span><b>1H</b><small id="s-7"></small></span></label>
+        <label><input type="radio" name="sure" value="30" aria-label="1 ay" aria-describedby="s-30"><span><b>1A</b><small id="s-30"></small></span></label>
+        <label><input type="radio" name="sure" value="90" aria-label="3 ay" aria-describedby="s-90"><span><b>3A</b><small id="s-90"></small></span></label>
+        <label><input type="radio" name="sure" value="tumu" aria-label="Bütün kayıt" aria-describedby="s-tumu"><span><b>Tümü</b><small id="s-tumu"></small></span></label>
+      </fieldset>
+      <button type="button" class="tarih" id="tarih-ac" popovertarget="takvim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Tarih seç</span></button>
+      <fieldset class="turler">
+        <legend class="gizli">Grafik türü</legend>
+        <label title="Çizgi"><input type="radio" name="grafik" value="cizgi" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l5-6 4 4 4-8 5 5"/></svg><b class="gizli">Çizgi</b></span></label>
+        <label title="Mum"><input type="radio" name="grafik" value="mum"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18"/><path class="dolu" d="M5.500 7h5v9h-5z"/><path class="bosluk" d="M13.500 8h5v7h-5z"/></svg><b class="gizli">Mum</b></span></label>
+        <label title="Yüzde değişim"><input type="radio" name="grafik" value="degisim"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><path class="dolu" d="M5 5h3v7H5zM10.500 12h3v6h-3zM16 8h3v4h-3z"/></svg><b class="gizli">Yüzde değişim</b></span></label>
+        <label title="İşlem yoğunluğu"><input type="radio" name="grafik" value="islem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dolu" d="M4 13h3v7H4zM10.500 5h3v15h-3zM17 9h3v11h-3z"/></svg><b class="gizli">İşlem yoğunluğu</b></span></label>
+      </fieldset>
+      <button type="button" class="yuvarlak" id="buyut" aria-label="Grafiği büyüt" data-ac="Grafiği büyüt" data-kapat="Büyük grafiği kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ac" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="kapat" d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <p class="okuma" id="mum-okuma"></p>
+    <p class="not"><span id="mum-aciklama"></span></p>
+    <div class="takvim" id="takvim" popover role="dialog" aria-label="Tarih aralığı seç">
+      <div class="takvim-ust">
+        <button type="button" class="yuvarlak" id="ay-geri" aria-label="Önceki ay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <p id="takvim-ay" aria-live="polite"></p>
+        <button type="button" class="yuvarlak" id="ay-ileri" aria-label="Sonraki ay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="takvim-izgara hafta" id="takvim-hafta" aria-hidden="true"></div>
+      <div class="takvim-izgara" id="takvim-gunler"></div>
+      <p class="takvim-durum" id="takvim-durum" aria-live="polite"></p>
+    </div>
+  </form>
+  </div>
+  <section class="ozet" id="ozet" aria-labelledby="ozet-b" hidden>
+    <h3 id="ozet-b">Seçili dönemin özeti</h3>
+    <p class="ozet-donem" id="ozet-donem"></p>
+    <div class="aralik-olcer">
+      <p><span>En düşük</span><strong id="en-dusuk"></strong><small id="en-dusuk-an"></small></p>
+      <div class="aralik-cubuk" aria-hidden="true"><i id="aralik-isaret"></i></div>
+      <p><span>En yüksek</span><strong id="en-yuksek"></strong><small id="en-yuksek-an"></small></p>
+    </div>
+    <p class="aralik-cumle" id="aralik-cumle"></p>
+    <dl>
+      <div><dt>Ortalama fiyat</dt><dd id="ortalama"></dd><dd class="acik">Dönem boyunca 15&nbsp;dakikada bir bakılan fiyatların ortalaması.</dd></div>
+      <div id="hacim-kutu"><dt>İşlem hacmi <button type="button" class="terim" popovertarget="t-hacim" aria-label="Hacim nedir?">?</button></dt><dd id="hacim-toplam"></dd><dd class="acik">Bu çiftte alınıp satılan toplam tutar, yaklaşık.</dd></div>
+      <div><dt>Alım satım sayısı</dt><dd id="islem-toplam"></dd><dd class="acik">Bu çiftte kaç kez alım satım yapıldığı. Para tutarı değildir.</dd></div>
+      <div id="buyukluk-kutu"><dt>Ortalama işlem</dt><dd id="buyukluk"></dd><dd class="acik">Bir alım satımda ortalama el değiştiren tutar: hacim / alım satım sayısı.</dd></div>
+      <div><dt>Bir gündeki hareket <button type="button" class="terim" popovertarget="t-ortanca" aria-label="Ortanca nedir?">?</button></dt><dd id="gun-hareket"></dd><dd class="acik">Bir günün en düşük ve en yüksek fiyatı arasındaki yüzde fark; günlerin ortancası.</dd></div>
+    </dl>
+  </section>
+  <figure>
+    <h3>Fiyat ne kadar oynuyor? (oynaklık) <button type="button" class="terim" popovertarget="t-oynaklik" aria-label="Oynaklık nedir?">?</button></h3>
+    <p class="okuma" id="oynaklik-okuma"></p>
+    <div class="cizim" id="oynaklik" data-ad="Saatlik oynaklık grafiği"></div>
+    <div class="yorum" id="oynaklik-yorum" hidden><h4>Bu grafik ne diyor?</h4><ul></ul></div>
+    <figcaption><p>Çizgi yükseldikçe fiyat daha hızlı oynuyor demektir. Yönü göstermez: artış da düşüş de çizgiyi yükseltir. Değer, bir dakikadan diğerine tipik değişimdir. İşlem olmayan dakikalar da hesaba girer. 30 dakikadan az kaydı olan saat çizilmez.</p></figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="kiyas" id="kiyas" aria-labelledby="kiyas-b">
+  <div class="kap">
+    <h2 id="kiyas-b">Çiftleri kıyasla <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p>Çiftleri ve neyi kıyaslayacağını seç. <span id="kiyas-donem"></span> <a href="#veri">Dönemi değiştir</a></p>
+    <fieldset class="secim-satir coklu" id="kiyas-ciftler">
+      <legend>İşlem çiftleri</legend>
+    </fieldset>
+    <fieldset class="secim-satir" id="kiyas-olcu">
+      <legend>Neyi kıyaslayalım?</legend>
+      <label><input type="radio" name="olcu" value="degisim" checked><span>Yüzde değişim</span></label>
+      <label><input type="radio" name="olcu" value="oynaklik"><span>Oynaklık</span></label>
+      <label><input type="radio" name="olcu" value="islem"><span>İşlem hızı</span></label>
+      <label><input type="radio" name="olcu" value="siklik"><span>İşlem sıklığı</span></label>
+      <label><input type="radio" name="olcu" value="aralik"><span>Fiyat aralığı</span></label>
+      <label><input type="radio" name="olcu" value="tutar"><span>Ortalama işlem</span></label>
+    </fieldset>
+    <figure>
+      <h3 id="olcu-baslik"></h3>
+      <p class="olcu-aciklama" id="olcu-aciklama"></p>
+      <p class="okuma" id="kiyas-okuma"></p>
+      <div class="cizim" id="kiyas-grafik" data-ad="Çiftlerin yüzde değişim grafiği"></div>
+      <ul class="olcu-cubuklar" id="olcu-cubuklar" aria-labelledby="olcu-baslik" hidden></ul>
+      <div class="yorum" id="olcu-yorum" hidden><h4>Bu grafik ne diyor?</h4><ul></ul></div>
+    </figure>
+    <figure>
+      <h3>Birlikte mi hareket ediyorlar? <button type="button" class="terim" popovertarget="t-korelasyon" aria-label="Korelasyon nedir?">?</button></h3>
+      <p class="sonuc" id="korelasyon-sonuc" role="status"></p>
+      <div class="tablo" tabindex="0" role="region" aria-label="Korelasyon tablosu"><table class="korelasyon" id="korelasyon"></table></div>
+      <div class="yorum" id="korelasyon-yorum" hidden><h4>Bu tablo ne diyor?</h4><ul></ul></div>
+      <figcaption><p>1’e yakın: birlikte hareket ediyorlar. 0’a yakın: belirgin bir ilişki yok. −1’e yakın: ters hareket ediyorlar. 15&nbsp;dakikalık fiyat değişimlerinden hesaplanır (Pearson).</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="yogunluk" id="yogunluk" aria-labelledby="yogunluk-b">
+  <div class="kap">
+    <h2 id="yogunluk-b">Günün en yoğun saatleri <span class="ornek" data-ornek hidden>Örnek veri</span></h2>
+    <p id="yogunluk-sonuc" class="sonuc"></p>
+    <figure>
+      <p class="okuma" id="saat-okuma"></p>
+      <div class="cizim" id="saat" data-ad="Saatlere göre yoğunluk grafiği"></div>
+      <figcaption><p>Sütun ne kadar uzunsa o saatte o kadar çok alım satım yapılmış. Değer, dört çiftin dakikadaki toplam işlem sayısının günlere göre ortancasıdır. Taralı saatlerde yeterli kayıt yok.</p></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="merak kap" aria-labelledby="merak-b">
+  <h2 id="merak-b">Sistemin altyapısı</h2>
+  <p>Bu verinin nasıl toplandığını tıklanabilir bir şemada gez, tek bir işlemi baştan sona takip et, bir servis durursa ne olacağını gör.</p>
+  <p class="yan-yana"><a class="dugme" href="altyapi.html">Altyapıyı incele</a> <a class="dugme ikinci" href="https://github.com/Talha8273/Data_Platform">Kodu GitHub’da aç</a></p>
+</section>
+
+<section class="gunluk kap">
+  <details class="acilir">
+    <summary>Günlük tablo</summary>
+    <div class="tablo" tabindex="0" role="region" aria-label="Günlük tablo"><table id="gunluk"><thead><tr><th scope="col">Gün</th><th scope="col">Verisi olan süre</th><th scope="col">İşlem, dört çift</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+</main>
+<dialog class="buyut-kutu" id="buyut-kutu" aria-label="Büyük fiyat grafiği"></dialog>
+
+<div class="terim-kutu" id="t-cift" popover role="dialog" aria-labelledby="tb-cift">
+  <h3 id="tb-cift">İşlem çifti nedir?</h3>
+  <p>İki varlığın birbirine göre fiyatıdır. BTC/USDT 94.500 ise 1 Bitcoin 94.500 USDT eder. Soldaki alınıp satılan, sağdaki ödeme yapılan varlıktır.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-cift" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-hacim" popover role="dialog" aria-labelledby="tb-hacim">
+  <h3 id="tb-hacim">Hacim nedir?</h3>
+  <p>Belirli bir sürede alınıp satılan toplam tutardır. 10 kişi 100’er liralık alım yaparsa hacim 1.000 lira olur. Yüksek hacim ilginin çok olduğunu gösterir, fiyatın artacağını göstermez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-hacim" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-ortanca" popover role="dialog" aria-labelledby="tb-ortanca">
+  <h3 id="tb-ortanca">Ortanca nedir?</h3>
+  <p>Değerleri küçükten büyüğe sırala, tam ortadaki ortancadır. Tek bir aşırı gün ortalamayı çok oynatır, ortancayı az oynatır. Bu yüzden “olağan bir gün” için ortanca kullanılır.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-ortanca" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-oynaklik" popover role="dialog" aria-labelledby="tb-oynaklik">
+  <h3 id="tb-oynaklik">Oynaklık nedir?</h3>
+  <p>Fiyatın ne kadar hızlı ve çok değiştiğidir. Fiyat aynı yerde duruyorsa düşük, sık sık inip çıkıyorsa yüksektir. Yön söylemez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-oynaklik" popovertargetaction="hide">Kapat</button>
+</div>
+<div class="terim-kutu" id="t-korelasyon" popover role="dialog" aria-labelledby="tb-korelasyon">
+  <h3 id="tb-korelasyon">Korelasyon nedir?</h3>
+  <p>İki fiyatın aynı anda aynı yöne gidip gitmediğini gösteren sayıdır. 1’e yakınsa birlikte, −1’e yakınsa ters hareket ederler. 0’a yakınsa aralarında belirgin bir doğrusal ilişki yoktur. Birinin diğerine neden olduğunu göstermez.</p>
+  <button type="button" class="dugme ikinci" popovertarget="t-korelasyon" popovertargetaction="hide">Kapat</button>
+</div>
+
+<footer class="kap">
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="altyapi.html">Altyapı</a></p>
+  <p>Hazırlayan: <a href="https://github.com/Talha8273">Talha Cürmen</a></p>
+</footer>
+</body>
+</html>
