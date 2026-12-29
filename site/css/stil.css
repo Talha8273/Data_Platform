@@ -143,7 +143,6 @@ main :is([id], [tabindex], a, button, input, summary) { scroll-margin-top: 5.5re
 .saat { min-height: 1.3em; font: 600 1.35rem/1.3 var(--baslik); font-variant-numeric: tabular-nums; }
 .kartlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.25rem; list-style: none; }
 .kartlar li { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 1.1rem; border: 1px solid #d5deea; border-radius: 14px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
-.kartlar[hidden], .kartlar li[hidden] { display: none; }
 .kartlar li:hover { border-color: var(--akis); box-shadow: 0 6px 20px rgb(38 52 77 / 0.08); }
 .kartlar li:has(button:focus-visible) { outline: 3px solid var(--akis); outline-offset: 2px; }
 .kartlar h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; font-size: 1.15rem; }
@@ -218,7 +217,6 @@ main :is([id], [tabindex], a, button, input, summary) { scroll-margin-top: 5.5re
 .yayin-sonuc { margin-top: 1.5rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--acik); font-size: 1.15rem; }
 .yayin-sonuc p { margin: 0; }
 .yorum { margin-top: 1rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--acik); }
-.yorum[hidden] { display: none; }
 .yorum + figcaption { margin-top: 1rem; }
 .yorum h4 { margin: 0; font: 600 1.15rem/1.4 var(--baslik); }
 .yorum ul { display: grid; gap: 0.45rem; max-width: 80ch; margin: 0.4rem 0 0; padding-left: 1.2rem; }
@@ -314,7 +312,6 @@ figcaption, .okuma, .not { color: var(--soluk); }
 
 .cift-tanim { max-width: 65ch; margin-bottom: 0.4rem; color: var(--soluk); }
 .ozet { margin-top: 1rem; padding: 1.25rem; border-radius: 14px; background: #fff; }
-.ozet[hidden] { display: none; }
 .ozet-donem { color: var(--soluk); }
 .aralik-olcer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.25rem; margin-top: 1rem; }
 .aralik-olcer p { display: grid; font-variant-numeric: tabular-nums; }
@@ -332,12 +329,10 @@ figcaption, .okuma, .not { color: var(--soluk); }
 .terim { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; padding: 0; border: 1px solid #bccbe0; border-radius: 50%; background: #fff; color: var(--akis); font: 600 1rem/1 "Barlow", system-ui, sans-serif; vertical-align: middle; cursor: pointer; position: relative; }
 .terim::after { content: ""; position: absolute; inset: -0.6rem; }
 .terim:hover { border-color: var(--akis); background: var(--acik); }
-.terim[hidden] { display: none; }
 .terim-kutu { width: min(26rem, calc(100vw - 2rem)); padding: 1.4rem; border: 0; border-radius: 14px; background: #fff; color: var(--murekkep); box-shadow: 0 12px 40px rgb(38 52 77 / 0.28); }
 .terim-kutu::backdrop { background: rgb(38 52 77 / 0.25); }
 .terim-kutu h3 { font-size: 1.4rem; }
 .terim-kutu p { margin-block: 0.5rem 1.1rem; }
-#hacim-kutu[hidden], #buyukluk-kutu[hidden] { display: none; }
 
 .takvim { width: min(22rem, calc(100vw - 2rem)); padding: 1.1rem; border: 0; border-radius: 14px; background: #fff; color: var(--murekkep); box-shadow: 0 12px 40px rgb(38 52 77 / 0.28); overscroll-behavior: contain; }
 .takvim::backdrop { background: rgb(38 52 77 / 0.25); }
@@ -530,7 +525,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .hiz-yol { grid-template-columns: 1fr 1fr; }
   .yayin-yol ol { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .aciklama { grid-template-columns: repeat(2, 1fr); }
-    .yol-liste li { grid-template: auto 1fr / 2fr 3fr; }
+  .yol-liste li { grid-template: auto 1fr / 2fr 3fr; }
   .yol-liste pre { grid-area: 1 / 2 / 3 / 3; }
   .parcalar dl { grid-template-columns: repeat(2, 1fr); }
   .kararlar dl { grid-template-columns: repeat(3, 1fr); }

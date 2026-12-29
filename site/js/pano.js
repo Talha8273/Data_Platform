@@ -11,7 +11,9 @@ const HEPSI = "hepsi";
 const TASMA = 3;
 const OLCUM_SINIRI = 300;
 const DURUMLAR = ["binance", "ingestor", "consumer", "prometheus", "cadvisor"];
+
 const hizYaz = (v) => METIN.panoHiz(sayi(v, v < 10 ? 1 : 0));
+
 const OLCULER = {
   gelen: { yaz: hizYaz, enAz: 1, esi: "yazilan" },
   yazilan: { yaz: hizYaz, enAz: 1, esi: "gelen" },
@@ -24,6 +26,7 @@ let kayit;
 
 const satirAc = ([t, gelen, yazilan, gecikme, bekleyen, ...durum]) => ({ t, gelen, yazilan, gecikme, bekleyen, durum });
 const dolu = (satirlar, ad) => satirlar.filter((s) => s[ad] !== null);
+const sinir = (degerler) => ortanca(degerler) * TASMA;
 const enBuyuk = (satirlar, ad) => satirlar.reduce((a, b) => (b[ad] > a[ad] ? b : a));
 
 function durumYaz(satir) {
@@ -35,7 +38,12 @@ function durumYaz(satir) {
   });
 }
 
-const sinir = (degerler) => ortanca(degerler) * TASMA;
+function tasanlariCiz(c, x, noktalar) {
+  for (const { t } of noktalar) {
+    const orta = x.orta(t, kayit.adim);
+    ekle(c.svg, "path", { class: "tasan", d: `M${orta - 5} ${c.ust + 1}h10l-5 -8z` });
+  }
+}
 
 function olcuCiz(ad, { satirlar, bas, son }, degisti) {
   const { yaz, enAz, kes, esi = ad } = OLCULER[ad];
@@ -43,17 +51,14 @@ function olcuCiz(ad, { satirlar, bas, son }, degisti) {
   const c = tuval(bul(`pano-${ad}`), 46, 10, 12, 30);
   const x = zamanOlcegi(c, bas, son);
   const degerler = noktalar.map((n) => n.v);
-  const enUst = Math.max(enAz, ...degerler, ...satirlar.map((s) => s[esi] ?? 0));
-  const ust = Math.min(enUst * 1.1, kes && degerler.length ? sinir(degerler) : Infinity);
+  const tavan = kes && degerler.length ? sinir(degerler) : Infinity;
+  const ust = Math.min(tavan, 1.1 * Math.max(enAz, ...degerler, ...satirlar.map((s) => s[esi] ?? 0)));
   const y = (v) => c.alt - (Math.min(v, ust) / ust) * (c.alt - c.ust);
   dikeyEksen(c, y, 0, ust, 3, (v, hane) => sayi(v, hane));
   zamanEkseni(c, x, bas, son);
   bosluklariCiz(c, x, bas, son);
   izCiz(c, noktalar, x, y, kayit.adim);
-  for (const n of noktalar.filter(({ v }) => v > ust)) {
-    const orta = x.orta(n.t, kayit.adim);
-    ekle(c.svg, "path", { class: "tasan", d: `M${orta - 5} ${c.ust + 1}h10l-5 -8z` });
-  }
+  tasanlariCiz(c, x, noktalar.filter((n) => n.v > ust));
   const deger = (s) => (s[ad] === null ? METIN.veriYok : yaz(s[ad]));
   return imlecKur(
     c,
@@ -64,28 +69,34 @@ function olcuCiz(ad, { satirlar, bas, son }, degisti) {
   );
 }
 
-function yorumla(satirlar) {
-  const gelen = dolu(satirlar, "gelen");
-  const gecikme = dolu(satirlar, "gecikme");
-  const bekleyen = dolu(satirlar, "bekleyen");
-  const cumleler = [];
-  if (gelen.length) {
-    const tepe = enBuyuk(gelen, "gelen");
-    cumleler.push(METIN.panoYogun(sayi(ortanca(gelen.map((s) => s.gelen))), anYaz(tepe.t), sayi(tepe.gelen)));
-  }
-  if (gecikme.length) {
-    const degerler = gecikme.map((s) => s.gecikme);
-    const tepe = enBuyuk(gecikme, "gecikme");
-    cumleler.push(METIN.panoGecikme(METIN.saniye(sayi(ortanca(degerler), 2))));
-    const tasan = degerler.filter((v) => v > sinir(degerler)).length;
-    if (tasan) cumleler.push(METIN.panoTasan(sayi(tasan), METIN.saniye(sayi(sinir(degerler), 1)), OLCULER.gecikme.yaz(tepe.gecikme), anYaz(tepe.t)));
-  }
-  if (bekleyen.length) {
-    const tepe = enBuyuk(bekleyen, "bekleyen");
-    cumleler.push(tepe.bekleyen ? METIN.panoBekleyen(sayi(tepe.bekleyen), anYaz(tepe.t)) : METIN.panoBeklemedi);
-  }
-  yorumKoy("pano-yorum", cumleler);
+function gelenYorumu(satirlar) {
+  if (!satirlar.length) return [];
+  const tepe = enBuyuk(satirlar, "gelen");
+  return [METIN.panoYogun(sayi(ortanca(satirlar.map((s) => s.gelen))), anYaz(tepe.t), sayi(tepe.gelen))];
 }
+
+function gecikmeYorumu(satirlar) {
+  if (!satirlar.length) return [];
+  const { yaz } = OLCULER.gecikme;
+  const degerler = satirlar.map((s) => s.gecikme);
+  const tasan = degerler.filter((v) => v > sinir(degerler)).length;
+  const tepe = enBuyuk(satirlar, "gecikme");
+  const cumleler = [METIN.panoGecikme(yaz(ortanca(degerler)))];
+  if (tasan) cumleler.push(METIN.panoTasan(sayi(tasan), METIN.saniye(sayi(sinir(degerler), 1)), yaz(tepe.gecikme), anYaz(tepe.t)));
+  return cumleler;
+}
+
+function bekleyenYorumu(satirlar) {
+  if (!satirlar.length) return [];
+  const tepe = enBuyuk(satirlar, "bekleyen");
+  return [tepe.bekleyen ? METIN.panoBekleyen(sayi(tepe.bekleyen), anYaz(tepe.t)) : METIN.panoBeklemedi];
+}
+
+const yorumla = (satirlar) => yorumKoy("pano-yorum", [
+  ...gelenYorumu(dolu(satirlar, "gelen")),
+  ...gecikmeYorumu(dolu(satirlar, "gecikme")),
+  ...bekleyenYorumu(dolu(satirlar, "bekleyen")),
+]);
 
 function ciz() {
   const gun = gunler.querySelector("input:checked").value;
