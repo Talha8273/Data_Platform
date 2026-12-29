@@ -28,13 +28,13 @@
   <a class="ad" href="./" translate="no"><img src="./gorseller/simge.svg" alt="" width="40" height="40">Data Platform</a>
   <nav aria-label="Bölümler">
     <a href="#harita">Mimari</a>
-    <a href="#araclar">Araçlar</a>
     <a href="#yolculuk">Bir işlem</a>
     <a href="#hiz">Hız</a>
     <a href="#boz">Dayanıklılık</a>
-    <a href="#yayin">Yayın</a>
     <a href="#kararlar">Kurallar</a>
-    <a href="./">Piyasa</a>
+    <a href="#araclar">Araçlar</a>
+    <a href="#yayin">Yayın</a>
+    <a href="./">Ana sayfa</a>
   </nav>
   <a class="dil" href="en/infrastructure.html" hreflang="en" lang="en">English</a>
 </header>
@@ -117,42 +117,6 @@
   </div>
 </section>
 
-<section class="araclar" id="araclar" aria-labelledby="araclar-b">
-  <div class="kap">
-    <h2 id="araclar-b">Kullanılan araçlar</h2>
-    <p>Her araç tek bir işten sorumlu.</p>
-    <table class="arac-tablo" role="table" aria-labelledby="araclar-b">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Araç</th><th role="columnheader" scope="col">Ne yapıyor?</th><th role="columnheader" scope="col">Neden gerekli?</th></tr></thead>
-      <tbody role="rowgroup">
-        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Toplama ve taşıma</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">Ingestor ve Consumer bu dille yazıldı. Binance’i dinler, mesajları denetler ve kaydeder.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Toplama ve kaydetme kuralları bu projeye özel. Bu yüzden kodla yazıldı.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Mesajları sıraya koyar. Kafka ile aynı dili konuşur; bu sitede kısaca Kafka denir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Consumer kısa süre durursa işlemler kaybolmaz, sırada bekler.</td></tr>
-      </tbody>
-      <tbody role="rowgroup">
-        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Saklama</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">İşlemleri ve dakikalık fiyat özetlerini saklayan veritabanı.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Verinin kalıcı kopyası burada durur.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Her çiftin son fiyatını bellekte tutar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Son fiyat, milyonlarca satıra bakmadan okunur.</td></tr>
-      </tbody>
-      <tbody role="rowgroup">
-        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Düzenli işler</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Zamanı gelen işleri başlatır: dakikalık özetleri üretir, 7&nbsp;günden eski işlemleri siler.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kimsenin bu işleri elle başlatması gerekmez.</td></tr>
-      </tbody>
-      <tbody role="rowgroup">
-        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">İzleme</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Servislerden düzenli ölçüm toplar: mesaj sayısı, gecikme, bellek.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bir sorun olduğunu sayılar gösterir.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Alarm oluşunca e-posta gönderir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Ekrana sürekli bakmak gerekmez.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Ölçümleri ve fiyatları grafiğe döker.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Sistemin durumu tek ekranda görülür.</td></tr>
-      </tbody>
-      <tbody role="rowgroup">
-        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Kurulum ve yayın</th></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Her servisi kendi kutusunda çalıştırır. Hepsi tek dosyada tarif edilir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bütün sistem tek komutla açılır.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Boş bir Ubuntu sunucuyu hazırlar, Docker’ı da kurar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kurulum adımları akılda değil, dosyada durur.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Testleri ve denetimleri çalıştırır, yeni sürümü yayınlar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Hata, sunucuya gitmeden yakalanabilir.</td></tr>
-        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Yayınlanacak Docker imajlarını bilinen güvenlik açıkları için tarar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Düzeltmesi çıkmış ciddi bir açık varsa yayın durur.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
 <section class="yolculuk" id="yolculuk" aria-labelledby="yolculuk-b">
   <div class="kap">
     <h2 id="yolculuk-b">Tek bir işlemi takip et</h2>
@@ -292,49 +256,6 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </div>
 </section>
 
-<section class="yayin" id="yayin" aria-labelledby="yayin-b">
-  <div class="kap">
-    <h2 id="yayin-b">Kod nasıl yayına çıkıyor?</h2>
-    <p>Yeni bir sürüm on adımdan geçer. Numarayı verince GitHub’daki adımlar kendiliğinden çalışır. Sunucudakiler tek komutla başlar. Bir durum seç, nerede durduğunu gör.</p>
-    <fieldset class="secim-satir" id="yayin-durum" hidden>
-      <legend>Ne olsun?</legend>
-      <label><input type="radio" name="yayin" value="tamam" checked><span>Her şey yolunda</span></label>
-      <label><input type="radio" name="yayin" value="test"><span>Test hata verdi</span></label>
-      <label><input type="radio" name="yayin" value="tarama"><span>Güvenlik açığı çıktı</span></label>
-      <label><input type="radio" name="yayin" value="sunucu"><span>Yeni sürüm sunucuda bozuk çıktı</span></label>
-    </fieldset>
-    <div class="yayin-yol" id="yayin-adimlar">
-      <div>
-        <h3>GitHub’da <small>sürüm numarası gönderilince</small></h3>
-        <ol>
-          <li><h4>Sürüm numarası</h4><p>Kod ana dala alınır ve bir numara verilir: v1.0.0.</p><span class="hal"></span></li>
-          <li data-hata="test"><h4>Testler</h4><p>Kod, veritabanı sorguları ve alarm kuralları denenir.</p><span class="hal"></span></li>
-          <li><h4>Paketleme</h4><p>Ingestor ve Consumer birer Docker imajı olur.</p><span class="hal"></span></li>
-          <li data-hata="tarama"><h4>Güvenlik taraması</h4><p>İmajlarda bilinen açıklar aranır.</p><span class="hal"></span></li>
-          <li><h4>Yayın</h4><p>İmajlar GitHub’ın paket deposuna konur.</p><span class="hal"></span></li>
-        </ol>
-      </div>
-      <div>
-        <h3>Sunucuda <small><code translate="no">update.sh v1.0.0</code></small></h3>
-        <ol start="6">
-          <li><h4>Ön kontrol</h4><p>Sistem şu an sağlam mı? Değilse güncelleme başlamaz.</p><span class="hal"></span></li>
-          <li><h4>İndirme</h4><p>Sunucu yeni imajları kendisi çeker.</p><span class="hal"></span></li>
-          <li><h4>Yedek</h4><p>Veritabanının yedeği alınır.</p><span class="hal"></span></li>
-          <li><h4>Geçiş</h4><p>Servisler yeni sürümle açılır.</p><span class="hal"></span></li>
-          <li data-hata="sunucu"><h4>Son denetim</h4><p>Veri akıyor mu diye bakılır. En çok 3 kez denenir.</p><span class="hal"></span></li>
-        </ol>
-      </div>
-    </div>
-    <div class="yayin-sonuc" id="yayin-sonuc" role="status" data-gecti="Tamam" data-kaldi="Burada durdu" data-bekliyor="Sıra gelmedi">
-      <p data-durum="tamam">Yeni sürüm çalışıyor.</p>
-      <p data-durum="test" hidden>Yayın burada durur. İmaj yayınlanmaz, sunucu eski sürümle çalışmaya devam eder.</p>
-      <p data-durum="tarama" hidden>Düzeltmesi çıkmış ciddi bir açık varsa yayın durur. Sunucu eski sürümle çalışmaya devam eder.</p>
-      <p data-durum="sunucu" hidden>Betik kodu, ayarları ve imajları birlikte önceki sürüme döndürür. Bu sırada gelen veriler silinmez.</p>
-    </div>
-    <p class="not">GitHub sunucuya hiç bağlanmaz. Bu bölüm bir anlatımdır, gerçek bir yayın başlatmaz.</p>
-  </div>
-</section>
-
 <section class="kararlar" id="kararlar" aria-labelledby="kararlar-b">
   <div class="kap">
   <h2 id="kararlar-b">Arka planda işleyen kurallar</h2>
@@ -394,6 +315,87 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </details>
   </div>
 </section>
+
+<section class="araclar" id="araclar" aria-labelledby="araclar-b">
+  <div class="kap">
+    <h2 id="araclar-b">Kullanılan araçlar</h2>
+    <p>Her araç tek bir işten sorumlu.</p>
+    <table class="arac-tablo" role="table" aria-labelledby="araclar-b">
+      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Araç</th><th role="columnheader" scope="col">Ne yapıyor?</th><th role="columnheader" scope="col">Neden gerekli?</th></tr></thead>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Toplama ve taşıma</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Python</span></th><td role="cell">Ingestor ve Consumer bu dille yazıldı. Binance’i dinler, mesajları denetler ve kaydeder.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Toplama ve kaydetme kuralları bu projeye özel. Bu yüzden kodla yazıldı.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redpanda</span> <small>Kafka API</small></th><td role="cell">Mesajları sıraya koyar. Kafka ile aynı dili konuşur; bu sitede kısaca Kafka denir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Consumer kısa süre durursa işlemler kaybolmaz, sırada bekler.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Saklama</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">PostgreSQL</span> <small>15</small></th><td role="cell">İşlemleri ve dakikalık fiyat özetlerini saklayan veritabanı.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Verinin kalıcı kopyası burada durur.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Redis</span> <small>8</small></th><td role="cell">Her çiftin son fiyatını bellekte tutar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Son fiyat, milyonlarca satıra bakmadan okunur.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Düzenli işler</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Airflow</span> <small>2.11</small></th><td role="cell">Zamanı gelen işleri başlatır: dakikalık özetleri üretir, 7&nbsp;günden eski işlemleri siler.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kimsenin bu işleri elle başlatması gerekmez.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">İzleme</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Prometheus</span></th><td role="cell">Servislerden düzenli ölçüm toplar: mesaj sayısı, gecikme, bellek.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bir sorun olduğunu sayılar gösterir.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Alertmanager</span></th><td role="cell">Alarm oluşunca e-posta gönderir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Ekrana sürekli bakmak gerekmez.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Grafana</span></th><td role="cell">Ölçümleri ve fiyatları grafiğe döker.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Sistemin durumu tek ekranda görülür.</td></tr>
+      </tbody>
+      <tbody role="rowgroup">
+        <tr role="row" class="arac-grup"><th role="rowheader" scope="rowgroup" colspan="3">Kurulum ve yayın</th></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Docker Compose</span></th><td role="cell">Her servisi kendi kutusunda çalıştırır. Hepsi tek dosyada tarif edilir.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Bütün sistem tek komutla açılır.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Ansible</span></th><td role="cell">Boş bir Ubuntu sunucuyu hazırlar, Docker’ı da kurar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Kurulum adımları akılda değil, dosyada durur.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">GitHub Actions</span></th><td role="cell">Testleri ve denetimleri çalıştırır, yeni sürümü yayınlar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Hata, sunucuya gitmeden yakalanabilir.</td></tr>
+        <tr role="row"><th role="rowheader" scope="row"><span translate="no">Trivy</span></th><td role="cell">Yayınlanacak Docker imajlarını bilinen güvenlik açıkları için tarar.</td><td role="cell"><b class="arac-etiket" aria-hidden="true">Neden gerekli?</b> Düzeltmesi çıkmış ciddi bir açık varsa yayın durur.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="yayin" id="yayin" aria-labelledby="yayin-b">
+  <div class="kap">
+    <h2 id="yayin-b">Kod nasıl yayına çıkıyor?</h2>
+    <p>Yeni bir sürüm on adımdan geçer. Numarayı verince GitHub’daki adımlar kendiliğinden çalışır. Sunucudakiler tek komutla başlar. Bir durum seç, nerede durduğunu gör.</p>
+    <fieldset class="secim-satir" id="yayin-durum" hidden>
+      <legend>Ne olsun?</legend>
+      <label><input type="radio" name="yayin" value="tamam" checked><span>Her şey yolunda</span></label>
+      <label><input type="radio" name="yayin" value="test"><span>Test hata verdi</span></label>
+      <label><input type="radio" name="yayin" value="tarama"><span>Güvenlik açığı çıktı</span></label>
+      <label><input type="radio" name="yayin" value="sunucu"><span>Yeni sürüm sunucuda bozuk çıktı</span></label>
+    </fieldset>
+    <div class="yayin-yol" id="yayin-adimlar">
+      <div>
+        <h3>GitHub’da <small>sürüm numarası gönderilince</small></h3>
+        <ol>
+          <li><h4>Sürüm numarası</h4><p>Kod ana dala alınır ve bir numara verilir: v1.0.0.</p><span class="hal"></span></li>
+          <li data-hata="test"><h4>Testler</h4><p>Kod, veritabanı sorguları ve alarm kuralları denenir.</p><span class="hal"></span></li>
+          <li><h4>Paketleme</h4><p>Ingestor ve Consumer birer Docker imajı olur.</p><span class="hal"></span></li>
+          <li data-hata="tarama"><h4>Güvenlik taraması</h4><p>İmajlarda bilinen açıklar aranır.</p><span class="hal"></span></li>
+          <li><h4>Yayın</h4><p>İmajlar GitHub’ın paket deposuna konur.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+      <div>
+        <h3>Sunucuda <small><code translate="no">update.sh v1.0.0</code></small></h3>
+        <ol start="6">
+          <li><h4>Ön kontrol</h4><p>Sistem şu an sağlam mı? Değilse güncelleme başlamaz.</p><span class="hal"></span></li>
+          <li><h4>İndirme</h4><p>Sunucu yeni imajları kendisi çeker.</p><span class="hal"></span></li>
+          <li><h4>Yedek</h4><p>Veritabanının yedeği alınır.</p><span class="hal"></span></li>
+          <li><h4>Geçiş</h4><p>Servisler yeni sürümle açılır.</p><span class="hal"></span></li>
+          <li data-hata="sunucu"><h4>Son denetim</h4><p>Veri akıyor mu diye bakılır. En çok 3 kez denenir.</p><span class="hal"></span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="yayin-sonuc" id="yayin-sonuc" role="status" data-gecti="Tamam" data-kaldi="Burada durdu" data-bekliyor="Sıra gelmedi">
+      <p data-durum="tamam">Yeni sürüm çalışıyor.</p>
+      <p data-durum="test" hidden>Yayın burada durur. İmaj yayınlanmaz, sunucu eski sürümle çalışmaya devam eder.</p>
+      <p data-durum="tarama" hidden>Düzeltmesi çıkmış ciddi bir açık varsa yayın durur. Sunucu eski sürümle çalışmaya devam eder.</p>
+      <p data-durum="sunucu" hidden>Betik kodu, ayarları ve imajları birlikte önceki sürüme döndürür. Bu sırada gelen veriler silinmez.</p>
+    </div>
+    <p class="not">GitHub sunucuya hiç bağlanmaz. Bu bölüm bir anlatımdır, gerçek bir yayın başlatmaz.</p>
+  </div>
+</section>
+
 <section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
   <h2 id="sinirlar-b">Sistemin kapsamı</h2>
   <ul>
@@ -421,7 +423,7 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
 </main>
 
 <footer class="kap">
-  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="./">Piyasa</a></p>
+  <p><a href="https://github.com/Talha8273/Data_Platform">GitHub deposu</a> <a href="./">Ana sayfa</a></p>
   <p>Hazırlayan: <a href="https://github.com/Talha8273">Talha Cürmen</a>. Bu site çerez, izleyici veya analitik kullanmaz.</p>
 </footer>
 </body>

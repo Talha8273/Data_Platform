@@ -5,7 +5,7 @@
 | Dosya | İçerik |
 |---|---|
 | `index.html`, `en/index.html` | Ana sayfa: oynatılabilen fiyat kartları, fiyat paneli, dönem özeti, oynaklık, çift kıyaslama, korelasyon, yoğun saatler ve günlük tablo |
-| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, araçlar tablosu, bir işlemin adımları, kayıt hızı, yayın adımları, servis durdurma benzetimi, kurallar, kapsam |
+| `altyapi.html`, `en/infrastructure.html` | Tıklanabilir şema, bir işlemin adımları, kayıt hızı, servis durdurma benzetimi, kurallar, araçlar tablosu, yayın adımları, kapsam |
 | `js/kayit.js` | Ana sayfanın girişi: veriyi okur, seçimleri ve adresi yönetir, diğer bölümleri çizdirir |
 | `js/oynatici.js` | Fiyat kartları ve kaydı oynatma |
 | `js/fiyat.js`, `js/oynaklik.js`, `js/saatler.js` | Fiyat paneli, oynaklık ve yoğun saatler grafikleri |
