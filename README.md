@@ -7,6 +7,8 @@
 
 Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda Docker Compose ile çalışan veri platformu.
 
+**[Tanıtım sitesi](https://talha8273.github.io/Data_Platform/)**: sistemin nasıl çalıştığı ve toplanan verinin grafikleri.
+
 ![Grafana panosu: servis durumu, mesaj hızı, gecikme ve bekleyen mesajlar](docs/gorseller/grafana.png)
 
 ## Özellikler
@@ -112,8 +114,9 @@ ssh -L 3000:127.0.0.1:3000 -L 8080:127.0.0.1:8080 kullanici@sunucu
 ├── config/              Servis yapılandırmaları
 ├── ansible/             Sunucu kurulumu
 ├── scripts/             Güncelleme, yedek, sağlık kontrolü, denetimler
-├── tests/               SQL, betik ve alarm kuralı testleri
+├── tests/               SQL, betik, alarm kuralı ve site testleri
 ├── docs/                Belgeler
+├── site/                Tanıtım sitesi
 └── docker-compose.yml
 ```
 
@@ -135,6 +138,7 @@ SQL testleri `PG_TEST_DSN` tanımlı değilse atlanır. Tüm denetimler her pull
 - [İşletim kılavuzu](docs/isletim.md): yedek, geri yükleme, alarmlar, parola değişikliği
 - [Olaylar ve kesinti denemeleri](docs/olaylar.md): yaşanan sorun, inceleme ve dayanıklılık sonuçları
 - [Tasarım kararları](docs/tasarim.md): seçimlerin gerekçeleri ve bilinen sınırlamalar
+- [Tanıtım sitesi](docs/site.md): site dosyaları, veri yenileme ve hesaplar
 
 ## Lisans
 
