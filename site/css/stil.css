@@ -100,7 +100,9 @@ section[id], details[id] { scroll-margin-top: 1rem; }
 .ust a { padding-block: 0.5rem; text-decoration: none; }
 .ust a:hover { text-decoration: underline; }
 .ust nav { display: flex; flex-wrap: wrap; gap: 0 1.35rem; margin-left: auto; }
-.ad { font: 600 1.4rem/1.2 var(--baslik); }
+.ust .ad { display: flex; align-items: center; gap: 0.7rem; font: 600 clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem)/1.2 var(--baslik); }
+.ust .ad:hover { text-decoration: none; }
+.ad img { width: 1.25em; height: 1.25em; }
 .ust .dil { font-weight: 700; text-decoration: underline; }
 
 .acilis { display: grid; gap: 1rem; padding-block: clamp(1.5rem, 4vw, 3rem) 2rem; }
