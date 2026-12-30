@@ -109,7 +109,7 @@ sudo systemctl restart chrony
 sudo chronyc makestep
 ```
 
-Hyper-V üzerinde saat doğrudan ana makineden okunabilir. Bu yöntem duraklatma sonrasında saati saniyeler içinde düzeltir:
+Hyper-V üzerinde saat doğrudan ana makineden okunabilir. Bu yöntem duraklatma sonrasında saati kendiliğinden düzeltir, ancak birkaç dakika sürebilir ([olay kaydı](olaylar.md)):
 
 ```bash
 echo 'refclock PHC /dev/ptp_hyperv poll 3 dpoll -2 offset 0 stratum 2 prefer trust' | sudo tee /etc/chrony/conf.d/hyperv.conf
@@ -117,7 +117,7 @@ sudo systemctl restart chrony
 chronyc -n sources
 ```
 
-Listede `#* PHC0` satırı görünmelidir. Ana makinenin saati otomatik eşitlenmeli ve sanal makinede zaman eşitleme hizmeti açık olmalıdır.
+Listede `#* PHC0` satırı görünmelidir. Ana makinenin saati otomatik eşitlenmeli ve sanal makinede zaman eşitleme hizmeti açık olmalıdır. Diğer satırlardaki fark ana makinenin internet saatine göre kaymasıdır; 50 ms'nin altında olmalıdır.
 
 ## Disk kullanımı
 

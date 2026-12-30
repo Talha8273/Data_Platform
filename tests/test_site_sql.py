@@ -70,3 +70,13 @@ def test_speed_percentiles_and_distribution(db):
     speed = run(db, "hiz.sql")
     assert (speed["ortanca"]["toplam"], speed["p95"]["toplam"], speed["ortanca"]["varis"]) == (1000, 1900, 50)
     assert sum(row[2] for row in speed["dagilim"]) == speed["islem_sayisi"] == 100
+
+
+def test_speed_ignores_trades_recorded_with_a_late_clock(db):
+    db.execute("INSERT INTO stock_ticks SELECT 'BTCUSDT', i, 1, 1, t, t + late, t + late + interval '500 ms' "
+               "FROM (SELECT i, '2026-01-01 00:00+00'::timestamptz + i * interval '1 second' AS t, "
+               "CASE WHEN i > 60 THEN interval '-47 minutes' ELSE interval '100 ms' END AS late "
+               "FROM generate_series(1, 100) i) s")
+    speed = run(db, "hiz.sql")
+    assert speed["islem_sayisi"] == 60
+    assert (speed["ortanca"]["toplam"], speed["p95"]["toplam"]) == (600, 600)

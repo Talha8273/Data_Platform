@@ -21,6 +21,26 @@
 
 **Çıkarılan ders:** Bağlantı hatasında önce ağ yolu denetlenir. Güncelleme öncesindeki ön kontrol, ağ sorununun yeni sürümün hatası sanılmasını önledi.
 
+## 30 Aralık 2026: Veri boşlukları ve geri kalan saat
+
+**Etki:** Gün içinde 70, 48 ve 63 dakikalık üç veri boşluğu oluştu. Ayrıca 763.110 işlemin 47.591'i (%6) yanlış alınma saatiyle kaydedildi. Fiyatlar ve mumlar etkilenmedi; bunlar Binance'in işlem saatini kullanır.
+
+**Belirti:** Sağlık kontrolü "mum boşluğu var" uyarısı verdi.
+
+**İnceleme**
+
+| Bakılan | Sonuç | Anlamı |
+|---|---|---|
+| Prometheus'ta `ws_connected` | Boşluklarda hiç ölçüm yok | Bağlantı kopmadı, sunucu çalışmıyordu |
+| `ingest_time - event_time` | En çok 62 dakika eksi | Sunucu saati geri kalmıştı |
+| `journalctl -u chrony` | `System clock was stepped by 3740 seconds` | Saat sonradan düzeltildi |
+
+**Neden:** Sanal makine duraklatıldı. Devam ettiğinde saati kaldığı yerden ilerledi; `chrony` farkı bir seferde 3,5, bir seferde 4,5 dakika sonra düzeltti.
+
+**Çözüm:** Ana makinenin fişe takılıyken uykuya geçmesi kapatılır. Kayıt hızı sorgusu, alınma saati işlemden 2 saniyeden fazla önce görünen satırları saymaz.
+
+**Çıkarılan ders:** Süre ölçümü saatin doğruluğuna bağlıdır. Olamayacak değerler (eksi süre) sonuca katılmadan önce araştırılır.
+
 ## Kesinti denemeleri
 
 Denemeler, sahte veri akışıyla çalışan ayrı bir kopyada yapıldı.

@@ -11,6 +11,7 @@ sureler AS (
            extract(epoch FROM consumed_at - ingest_time) * 1000 AS yazma
     FROM stock_ticks
     WHERE event_time >= (SELECT bitis FROM sinir) - interval '7 days'
+      AND ingest_time >= event_time - interval '2 seconds'
 ),
 yuvarlak AS (
     SELECT event_time,
