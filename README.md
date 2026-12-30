@@ -9,7 +9,7 @@ Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda
 
 **[Tanıtım sitesi](https://talha8273.github.io/Data_Platform/)**: sistemin nasıl çalıştığı ve toplanan verinin grafikleri.
 
-![Grafana panosu: servis durumu, mesaj hızı, gecikme ve bekleyen mesajlar](docs/gorseller/grafana.png)
+![Grafana panosu: servis durumu, mesaj hızı, gecikme ve bekleyen mesajlar](site/gorseller/grafana.png)
 
 ## Özellikler
 

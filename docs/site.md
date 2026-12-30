@@ -27,7 +27,7 @@
 | `veri/piyasa.json` | Grafiklerin verisi |
 | `sql/ozet.sql` | Bu veriyi üreten sorgu |
 | `veri/hiz.json`, `sql/hiz.sql` | Kayıt hızı bölümünün verisi ve sorgusu |
-| `veri/saglik.json`, `scripts/saglik_verisi.py` | Sağlık panosunun verisi ve bu veriyi Prometheus'tan alan betik |
+| `veri/saglik.json`, `scripts/health_data.py` | Sağlık panosunun verisi ve bu veriyi Prometheus'tan alan betik |
 | `yazi/` | Barlow yazı tipi (SIL Open Font License) |
 
 Türkçe sayfada yapılan metin değişikliği İngilizce sayfaya da yazılır. `tests/test_site_pages.py` iki dilin aynı yapıda olduğunu, bağlantıların ve modüllerin var olduğunu, güvenlik kuralının (CSP) durduğunu denetler; `tests/test_site_sql.py` sorguları sınar.
@@ -57,14 +57,14 @@ curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/s
 Sağlık panosunun verisi Prometheus'tan gelir. Betik yalnızca sunucunun kendi içindeki `127.0.0.1:9090` adresini okur:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/scripts/saglik_verisi.py | python3 - > ~/saglik.json
+curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/scripts/health_data.py | python3 - > ~/saglik.json
 ```
 
 Prometheus ölçümleri varsayılan olarak 15 gün saklar; daha eskisi alınamaz.
 
 Dosyalar `site/veri/` klasörüne konur. İçindeki `ornek` değeri `true` ise sayfada "Örnek veri" yazar; sorgu bu değeri `false` üretir.
 
-Hesapları denemek için örnek veri de üretilebilir: `python3 scripts/ornek_veri.py`, `site/veri/` içindeki gerçek dosyaların üzerine yazar; deneme bitince `git restore site/veri` ile geri alınır. Aynı komut hep aynı dosyayı verir. Örnek veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
+Hesapları denemek için örnek veri de üretilebilir: `python3 scripts/sample_data.py`, `site/veri/` içindeki gerçek dosyaların üzerine yazar; deneme bitince `git restore site/veri` ile geri alınır. Aynı komut hep aynı dosyayı verir. Örnek veri 28 Eylül - 27 Aralık 2026 arasını (91 gün) kesintisiz kapsar. İçine cevabı bilinen değerler konmuştur, sayfadaki hesaplar bunlarla karşılaştırılır:
 
 | Çift | 1 gün | 1 hafta | 1 ay | 3 ay | Bütün kayıt | En düşük / en yüksek (3 ay) |
 |---|---|---|---|---|---|---|
@@ -95,7 +95,6 @@ Hacim, işlem sayısının sabit bir tutarla çarpımıdır: BTC 800 USDT, ETH 5
 - **Yüzde değişim grafiği:** `kapanış / önceki dilimin kapanışı - 1`. İki günden uzun sürede dilim 1 gün, kısa sürede 1 saattir. Önceki dilim yoksa sütun çizilmez.
 - **Uzun süre:** 45 günden uzun aralıkta grafikler günlük çizilir ve bir günden kısa boşluklar taranmaz.
 - **Saatlere göre yoğunluk:** İşlem sayısı, o saatte verisi olan dakikaya bölünür. Verisi 30 dakikadan az olan saat kullanılmaz. Ortanca en az 3 gün varsa çizilir.
-
 - **Sağlık panosu:** Değerler 2 dakikada bir alınır. Gelen ve yazılan, son 2 dakikanın saniyelik ortalamasıdır. Gecikme, mesajın Ingestor'a gelişinden kaydın onaylanmasına kadar geçen sürenin son 5 dakikadaki p95 değeridir ve ölçüm aralıklarından (1, 2, 5 saniye) tahmin edilir, yani yaklaşıktır. Kayıt hızı bölümü ise süreyi Binance'teki işlem anından ölçer, bu yüzden iki değer aynı değildir. Prometheus'un ölçümü olmayan süre boşluk sayılır; sunucu açıkken Binance bağlı değilse ve mesaj gelmiyorsa o süre de boşluktur. Ortancanın 3 katını aşan gecikme grafiğin tepesinde üçgenle gösterilir, gerçek değeri imleçle okunur. Ölçüm 300 saniyede biter; oraya dayanan değer "5 dakikadan uzun" yazılır. Yorumdaki "olağan" değer ortancadır.
 - **Fiyat kartları:** Sayfa kaydın son anıyla açılır. Oynatılacak dönem seçilir; hepsi kaydın son anında biter. Yüzde, seçilen dönemin başındaki fiyata göredir ve fiyat panelindeki aynı dönemle eşittir. Hacim, gösterilen andan önceki 24 saatin toplamıdır; kaydın ilk 24 saatinde "–" yazılır. Çizgilerin dikey ölçeği her kartta ayrıdır. Kayıt kapalıyken son bilinen fiyat soluk gösterilir.
 

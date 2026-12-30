@@ -9,7 +9,7 @@ A data platform that ingests, stores and monitors Binance's live trade stream, r
 
 **[Project website](https://talha8273.github.io/Data_Platform/en/)**: how the system works, with charts of the collected data.
 
-![Grafana dashboard: service status, message rate, latency and pending messages](docs/gorseller/grafana.png)
+![Grafana dashboard: service status, message rate, latency and pending messages](site/gorseller/grafana.png)
 
 ## Features
 

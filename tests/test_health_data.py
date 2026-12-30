@@ -3,18 +3,18 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC = importlib.util.spec_from_file_location("saglik_verisi", ROOT / "scripts" / "saglik_verisi.py")
-saglik = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(saglik)
+SPEC = importlib.util.spec_from_file_location("health_data", ROOT / "scripts" / "health_data.py")
+health = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(health)
 
 
 def series(**values):
-    return {name: values.get(name, {}) for name in saglik.SORGULAR}
+    return {name: values.get(name, {}) for name in health.QUERIES}
 
 
 def test_rows_gaps_and_missing_values():
     up = {1200: 1.0, 1320: 1.0, 1440: 1.0, 1800: 1.0}
-    result = saglik.ozetle(series(
+    result = health.summarize(series(
         gelen={1200: 10.04, 1800: 3.26}, yazilan={1200: 10.0}, gecikme={1200: 1.234},
         bekleyen={1200: 7.0}, binance={1200: 1.0, 1320: 1.0, 1440: 0.0},
         ingestor=up, consumer=up, prometheus=up, cadvisor=up,
@@ -29,14 +29,14 @@ def test_rows_gaps_and_missing_values():
 
 
 def test_no_measurements():
-    result = saglik.ozetle(series())
+    result = health.summarize(series())
     assert result["satirlar"] == [] and result["baslangic"] is None
 
 
 def test_page_reads_the_same_columns():
     text = (ROOT / "site" / "js" / "pano.js").read_text()
-    assert f"[t, {', '.join(saglik.HANELER)}, ...durum]" in text
-    assert "[" + ", ".join(f'"{name}"' for name in saglik.DURUMLAR) + "]" in text
+    assert f"[t, {', '.join(health.DECIMALS)}, ...durum]" in text
+    assert "[" + ", ".join(f'"{name}"' for name in health.STATUSES) + "]" in text
 
 
 def test_queries_use_known_metrics():
@@ -44,4 +44,4 @@ def test_queries_use_known_metrics():
     metrics = ("market_messages", "consumer_rows_inserted", "consumer_e2e_latency_seconds", "consumer_lag_messages",
                "ws_connected")
     for name in metrics:
-        assert name in source and any(name in query for query in saglik.SORGULAR.values())
+        assert name in source and any(name in query for query in health.QUERIES.values())
