@@ -460,29 +460,80 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
 <section class="kararlar" id="sorunlar" aria-labelledby="sorunlar-b">
   <div class="kap">
   <h2 id="sorunlar-b">Problems along the way</h2>
-  <details class="acilir">
-    <summary>The network blocked Binance</summary>
+  <p class="olay-giris">Three problems from the live system. Each one lists the impact, the order of the investigation, the root cause and what is still unsolved.</p>
+  <details class="acilir olay">
+    <summary>The network blocked Binance <small>25 December 2026</small></summary>
     <dl>
-      <div><dt>What happened</dt><dd>On 25 December 2026 the server was started on another network and no new trades arrived.</dd></div>
-      <div><dt>How it was found</dt><dd>An alert fired. The log showed a TLS error, and a plain request to the same address was redirected to the network’s warning page. The code was fine.</dd></div>
-      <div><dt>What changed</dt><dd>Code cannot fix a network block. The health check now says clearly when Binance cannot be reached.</dd></div>
+      <div><dt>Impact</dt><dd>No new trades arrived. Stored data was not affected.</dd></div>
+      <div><dt>Root cause</dt><dd>The server had been shut down and started on another network. A content filter on that network cut off Binance. Nothing was wrong with the code or the server.</dd></div>
+      <div><dt>What changed</dt><dd>When no data arrives, the health check also tries Binance’s address and says the network may be blocking it. Once the network is open, the Ingestor reconnects by itself and the missing candles are filled in from Binance’s history.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>How was it investigated?</h3>
+        <ol>
+          <li><b>Alert:</b> Two alerts fired: no data was arriving and the connection was down.</li>
+          <li><b>Was it the new release?</b> No. An update was being tried at the time; its pre-check saw the error and the script stopped without changing anything.</li>
+          <li><b>Was the internet down?</b> No. Other sites opened and Binance’s address resolved.</li>
+          <li><b>What happened on the way?</b> A plain request to the same address was redirected to the network’s warning page instead of reaching Binance.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>Ingestor  WRONG_VERSION_NUMBER
+Google    200
+Binance   307</code></pre>
+    </div>
+    <p class="olay-risk"><b>Remaining risk:</b> Code cannot fix a network block. No live data arrives on a blocked network, and the history can only be downloaded after the network changes.</p>
+    <p class="kaynak">See the code: <a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/smoke_test.sh"><span translate="no">smoke_test.sh</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/services/ingestor/market_ingestor/stream.py"><span translate="no">stream.py</span></a></p>
   </details>
-  <details class="acilir">
-    <summary>The server clock fell an hour behind</summary>
+  <details class="acilir olay">
+    <summary>The server clock fell an hour behind <small>30 December 2026</small></summary>
     <dl>
-      <div><dt>What happened</dt><dd>On 30 December 2026 the computer woke from sleep and the virtual server’s clock carried on from where it had stopped. 47,591 trades were stored with the wrong arrival time.</dd></div>
-      <div><dt>How it was found</dt><dd>While looking into a data gap, some trades appeared to arrive before they happened. The clock log showed a 62-minute correction.</dd></div>
-      <div><dt>What changed</dt><dd>The recording speed calculation skips these trades. Prices were not affected, because Binance sets their time.</dd></div>
+      <div><dt>Impact</dt><dd>Of 763,110 trades recorded in 12 hours, 47,591 (6%) were stored with the wrong arrival time; the largest error was 62 minutes. Prices and candles are correct, because Binance sets the time of each trade.</dd></div>
+      <div><dt>Root cause</dt><dd>The virtual server was paused, and when it resumed its clock carried on from where it had stopped. The time service corrected the error twice, after about 3.5 and 4.3 minutes.</dd></div>
+      <div><dt>What changed</dt><dd>The virtual server is now set to shut down and start together with the computer. The recording speed query skips trades that seem to arrive more than 2 seconds before they happened; a test covers this.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>How was it investigated?</h3>
+        <ol>
+          <li><b>First clue:</b> While looking into a data gap, the moment data came back and the moment metrics came back were a few minutes apart.</li>
+          <li><b>Is the clock wrong?</b> The trade time was subtracted from the arrival time. The result can never be negative; it went as low as minus 62 minutes.</li>
+          <li><b>When was it corrected?</b> The time service’s log showed a single correction of 3,740 seconds.</li>
+          <li><b>What was affected?</b> Every calculation that uses the arrival time was checked. Only recording speed was affected.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>System clock wrong
+  by 3740.490462 seconds
+System clock was stepped
+  by 3740.490462 seconds</code></pre>
+    </div>
+    <p class="olay-risk"><b>Remaining risk:</b> If the computer sleeps, the clock can fall behind for a few minutes again. Why the correction took minutes was not established. The host computer’s clock was also found to be 0.8 seconds ahead; an error that small cannot be filtered out, so the recording speed on this page is approximate and will be measured again.</p>
+    <p class="kaynak">See the code: <a href="https://github.com/Talha8273/Data_Platform/blob/main/site/sql/hiz.sql"><span translate="no">hiz.sql</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/tests/test_site_sql.py"><span translate="no">test_site_sql.py</span></a></p>
   </details>
-  <details class="acilir">
-    <summary>Shutdowns split the recording</summary>
+  <details class="acilir olay">
+    <summary>Shutdowns split the recording <small>30 December 2026</small></summary>
     <dl>
-      <div><dt>What happened</dt><dd>The server runs on a personal computer. Every time the computer was shut down or slept, the charts had a gap.</dd></div>
-      <div><dt>How it was found</dt><dd>The health check counted the gaps. Metrics showed that the connection had not dropped; the server had stopped.</dd></div>
-      <div><dt>What changed</dt><dd>Every 30&nbsp;minutes Airflow looks for missing minutes and fills them in from Binance’s history. Filled candles are marked as such.</dd></div>
+      <div><dt>Impact</dt><dd>The server runs on a personal computer. On 30 December alone there were gaps of 70, 48 and 63 minutes, and every shutdown added another.</dd></div>
+      <div><dt>Root cause</dt><dd>A server that is off cannot receive data, and Binance’s live stream does not replay the past. Nothing was filling in the missing part.</dd></div>
+      <div><dt>What changed</dt><dd>Every 30&nbsp;minutes Airflow looks for missing minutes and fills them in from Binance’s history. Tested on the live server: no gaps remain in the 90-day recording.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>How was it investigated?</h3>
+        <ol>
+          <li><b>Symptom:</b> The health check warned about candle gaps.</li>
+          <li><b>Did the connection drop?</b> No. The metric would have said “not connected”; instead there were no metrics at all. The server itself had stopped.</li>
+          <li><b>Did Airflow miss them?</b> No. Airflow 3 first ran after the last gap. Even when Airflow is late, it builds the candles afterwards from the raw trades.</li>
+          <li><b>Testing the fix:</b> In tests the job was interrupted, run twice and given a minute that had no trades. The unfinished part was completed on the next run.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>17:20  connected
+17:30  no metrics
+18:10  no metrics
+18:20  connected</code></pre>
+    </div>
+    <p class="olay-risk"><b>Remaining risk:</b> Individual trades do not come back; only 1-minute candles are filled in. The database marks which candles came from history. The lasting fix is a server that never shuts down.</p>
+    <p class="kaynak">See the code: <a href="https://github.com/Talha8273/Data_Platform/blob/main/dags/market_backfill_dag.py"><span translate="no">market_backfill_dag.py</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/tests/test_backfill.py"><span translate="no">test_backfill.py</span></a></p>
   </details>
   <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">All incident reports (Turkish)</a></p>
   </div>

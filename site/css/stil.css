@@ -479,6 +479,14 @@ pre code { font: 400 0.95rem/1.55 ui-monospace, "Cascadia Mono", Menlo, Consolas
 .kararlar h2 { margin-bottom: 1.75rem; }
 .kararlar .acilir { margin-top: 0.75rem; }
 .kararlar .acilir + .kaynak { padding: 1.25rem 0 0; }
+.kararlar .olay-giris { margin: -1rem 0 1.5rem; }
+.olay summary small { display: inline-block; margin-left: 0.5rem; color: var(--soluk); font: 400 1rem/1.4 "Barlow", system-ui, sans-serif; }
+.olay-inceleme { display: grid; gap: 1.25rem 2rem; padding: 0 1.25rem 1.35rem; }
+.olay-inceleme > * { min-width: 0; }
+.olay-inceleme h3 { margin-bottom: 0.5rem; }
+.olay-inceleme ol { display: grid; gap: 0.5rem; margin: 0; padding-left: 1.3rem; max-width: 72ch; }
+.olay-inceleme pre { align-self: start; }
+.olay-risk { max-width: none; margin: 0 1.25rem 1.1rem; padding: 0.9rem 1.1rem; border-radius: 8px; background: var(--acik); }
 .kararlar dl { display: grid; gap: 1rem 2rem; padding: 0 1.25rem 1.35rem; }
 dt { font-weight: 700; }
 .kararlar dt { color: var(--akis); }
@@ -530,6 +538,7 @@ footer a { display: inline-block; padding-block: 0.4rem; margin-right: 1.5rem; }
   .yol-liste pre { grid-area: 1 / 2 / 3 / 3; }
   .parcalar dl { grid-template-columns: repeat(2, 1fr); }
   .kararlar dl { grid-template-columns: repeat(3, 1fr); }
+  .olay-inceleme { grid-template-columns: 3fr 2fr; }
   .istasyonlar { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
   .istasyonlar li { min-height: 13rem; padding: 5.25rem 0 0; }
   .yigin { max-width: 9rem; }

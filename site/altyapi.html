@@ -462,29 +462,80 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
 <section class="kararlar" id="sorunlar" aria-labelledby="sorunlar-b">
   <div class="kap">
   <h2 id="sorunlar-b">Yaşanan sorunlar</h2>
-  <details class="acilir">
-    <summary>Ağ, Binance’i engelledi</summary>
+  <p class="olay-giris">Canlı sistemde yaşanan üç sorun. Her birinde etki, inceleme sırası, kök neden ve hâlâ çözülmemiş kısım yazar.</p>
+  <details class="acilir olay">
+    <summary>Ağ, Binance’i engelledi <small>25 Aralık 2026</small></summary>
     <dl>
-      <div><dt>Ne oldu</dt><dd>25 Aralık 2026’da sunucu başka bir ağda açıldı ve yeni işlem gelmedi.</dd></div>
-      <div><dt>Nasıl bulundu</dt><dd>Alarm çaldı. Günlükte TLS hatası vardı; aynı adrese şifresiz istek gönderilince ağın uyarı sayfası çıktı. Kodda hata yoktu.</dd></div>
-      <div><dt>Ne değişti</dt><dd>Ağ engeli koddan çözülemez. Sağlık kontrolü artık Binance’e ulaşılamadığını açıkça söyler.</dd></div>
+      <div><dt>Etki</dt><dd>Yeni işlem gelmedi. Kaydedilmiş veri etkilenmedi.</dd></div>
+      <div><dt>Kök neden</dt><dd>Sunucu kapatılıp başka bir ağda açılmıştı. O ağdaki içerik filtresi Binance’i kesiyordu. Kodda ve sunucuda hata yoktu.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Sağlık kontrolü, veri gelmediğinde Binance adresini de dener ve “ağ engelliyor olabilir” yazar. Ağ açılınca Ingestor kendiliğinden bağlanır, aradaki mumlar geçmiş kayıttan tamamlanır.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>Nasıl incelendi?</h3>
+        <ol>
+          <li><b>Alarm:</b> Veri gelmediğini ve bağlantının koptuğunu bildiren iki alarm çaldı.</li>
+          <li><b>Yeni sürüm mü?</b> Hayır. O sırada güncelleme deneniyordu; ön kontrol hatayı gördü ve betik hiçbir şeyi değiştirmeden durdu.</li>
+          <li><b>İnternet mi kesik?</b> Hayır. Başka siteler açılıyor, Binance’in adresi de çözülüyordu.</li>
+          <li><b>Yolda ne oluyor?</b> Aynı adrese şifresiz istek gönderilince Binance yerine ağın uyarı sayfasına yönlendirme geldi.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>Ingestor  WRONG_VERSION_NUMBER
+Google    200
+Binance   307</code></pre>
+    </div>
+    <p class="olay-risk"><b>Kalan risk:</b> Ağ engeli koddan çözülemez. Engelli ağda canlı veri alınmaz; geçmiş kayıt da aynı nedenle ancak ağ değişince indirilir.</p>
+    <p class="kaynak">Kodu gör: <a href="https://github.com/Talha8273/Data_Platform/blob/main/scripts/smoke_test.sh"><span translate="no">smoke_test.sh</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/services/ingestor/market_ingestor/stream.py"><span translate="no">stream.py</span></a></p>
   </details>
-  <details class="acilir">
-    <summary>Sunucunun saati bir saat geri kaldı</summary>
+  <details class="acilir olay">
+    <summary>Sunucunun saati bir saat geri kaldı <small>30 Aralık 2026</small></summary>
     <dl>
-      <div><dt>Ne oldu</dt><dd>30 Aralık 2026’da bilgisayar uykudan uyandı, sanal sunucunun saati kaldığı yerden devam etti. 47.591 işlemin alınma saati yanlış yazıldı.</dd></div>
-      <div><dt>Nasıl bulundu</dt><dd>Veri boşluğu incelenirken bazı işlemler gerçekleşmeden önce alınmış görünüyordu. Saat günlüğü 62 dakikalık düzeltmeyi gösterdi.</dd></div>
-      <div><dt>Ne değişti</dt><dd>Kayıt hızı hesabı bu işlemleri saymaz. Fiyatlar etkilenmedi, çünkü saatlerini Binance verir.</dd></div>
+      <div><dt>Etki</dt><dd>12 saatte kaydedilen 763.110 işlemin 47.591’i (%6) yanlış alınma saatiyle yazıldı; en büyük fark 62 dakika. Fiyatlar ve mumlar doğru, çünkü işlemin saatini Binance verir.</dd></div>
+      <div><dt>Kök neden</dt><dd>Sanal sunucu duraklatıldı ve devam edince saati kaldığı yerden ilerledi. Saat eşitleyici farkı iki kez, yaklaşık 3,5 ve 4,3 dakika sonra düzeltti.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Sanal sunucu artık bilgisayarla birlikte kapanıp açılacak şekilde ayarlı. Kayıt hızı sorgusu, gerçekleşmeden 2 saniyeden fazla önce alınmış görünen işlemleri saymaz; bunun testi var.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>Nasıl incelendi?</h3>
+        <ol>
+          <li><b>İlk iz:</b> Veri boşluğu incelenirken, verinin yeniden geldiği an ile ölçümlerin başladığı an birkaç dakika tutmadı.</li>
+          <li><b>Saat mi yanlış?</b> Alınma saatinden işlem saati çıkarıldı. Sonuç eksi olamaz; en çok 62 dakika eksi çıktı.</li>
+          <li><b>Ne zaman düzeldi?</b> Saat eşitleyicinin günlüğü, tek seferde 3.740 saniyelik düzeltmeyi gösterdi.</li>
+          <li><b>Neler etkilendi?</b> Alınma saatini kullanan hesaplar tarandı. Yalnız kayıt hızı etkileniyordu.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>System clock wrong
+  by 3740.490462 seconds
+System clock was stepped
+  by 3740.490462 seconds</code></pre>
+    </div>
+    <p class="olay-risk"><b>Kalan risk:</b> Bilgisayar uyursa saat yine birkaç dakika geri kalabilir. Düzeltmenin neden dakikalar sürdüğü kesin bulunamadı. Ana bilgisayarın saati de 0,8 saniye ileride çıktı; bu kadar küçük kayma ayıklanamaz, bu yüzden bu sayfadaki kayıt hızı yaklaşıktır ve yeniden ölçülecektir.</p>
+    <p class="kaynak">Kodu gör: <a href="https://github.com/Talha8273/Data_Platform/blob/main/site/sql/hiz.sql"><span translate="no">hiz.sql</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/tests/test_site_sql.py"><span translate="no">test_site_sql.py</span></a></p>
   </details>
-  <details class="acilir">
-    <summary>Sunucu kapanınca kayıt bölündü</summary>
+  <details class="acilir olay">
+    <summary>Sunucu kapanınca kayıt bölündü <small>30 Aralık 2026</small></summary>
     <dl>
-      <div><dt>Ne oldu</dt><dd>Sunucu kişisel bir bilgisayarda çalışır. Bilgisayar her kapandığında ya da uyuduğunda grafiklerde boşluk oluştu.</dd></div>
-      <div><dt>Nasıl bulundu</dt><dd>Sağlık kontrolü boşlukları saydı. Ölçümler, bağlantının kopmadığını, sunucunun durduğunu gösterdi.</dd></div>
-      <div><dt>Ne değişti</dt><dd>Airflow eksik dakikaları 30&nbsp;dakikada bir arar ve Binance’in geçmiş kaydından tamamlar. Tamamlanan mumlar ayrıca işaretlenir.</dd></div>
+      <div><dt>Etki</dt><dd>Sunucu kişisel bir bilgisayarda çalışır. Yalnız 30 Aralık’ta 70, 48 ve 63 dakikalık üç boşluk oluştu; her kapanışta yenisi ekleniyordu.</dd></div>
+      <div><dt>Kök neden</dt><dd>Kapalı sunucu veri alamaz ve Binance’in canlı akışı geçmişi yeniden göndermez. Eksik kısmı tamamlayan bir iş yoktu.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Airflow 30&nbsp;dakikada bir eksik dakikaları arar ve Binance’in geçmiş kaydından tamamlar. Canlı sunucuda denendi: 90&nbsp;günlük kayıtta boşluk kalmadı.</dd></div>
     </dl>
+    <div class="olay-inceleme">
+      <div>
+        <h3>Nasıl incelendi?</h3>
+        <ol>
+          <li><b>Belirti:</b> Sağlık kontrolü mum boşluğu uyarısı verdi.</li>
+          <li><b>Bağlantı mı koptu?</b> Hayır. Kopsaydı ölçüm “bağlı değil” derdi; oysa boşluklarda hiç ölçüm yoktu. Sunucunun kendisi durmuştu.</li>
+          <li><b>Airflow mu kaçırdı?</b> Hayır. Airflow 3’ün ilk çalışması son boşluktan sonraydı. Airflow geç kalsa bile mumları ham işlemlerden sonradan üretir.</li>
+          <li><b>Çözüm denemesi:</b> Testlerde görev yarıda kesildi, tekrar çalıştırıldı ve işlemsiz dakikayla sınandı. Yarım kalan iş sonraki çalışmada tamamlandı.</li>
+        </ol>
+      </div>
+      <pre tabindex="0"><code>17:20  bağlı
+17:30  ölçüm yok
+18:10  ölçüm yok
+18:20  bağlı</code></pre>
+    </div>
+    <p class="olay-risk"><b>Kalan risk:</b> Tek tek işlemler geri gelmez, yalnız 1 dakikalık mumlar tamamlanır. Hangi mumun geçmiş kayıttan geldiği veritabanında işaretlidir. Kalıcı çözüm, hiç kapanmayan bir sunucudur.</p>
+    <p class="kaynak">Kodu gör: <a href="https://github.com/Talha8273/Data_Platform/blob/main/dags/market_backfill_dag.py"><span translate="no">market_backfill_dag.py</span></a>, <a href="https://github.com/Talha8273/Data_Platform/blob/main/tests/test_backfill.py"><span translate="no">test_backfill.py</span></a></p>
   </details>
   <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Olay kayıtlarının tamamı</a></p>
   </div>

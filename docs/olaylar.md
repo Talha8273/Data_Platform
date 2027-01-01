@@ -35,9 +35,11 @@
 | `ingest_time - event_time` | En çok 62 dakika eksi | Sunucu saati geri kalmıştı |
 | `journalctl -u chrony` | `System clock was stepped by 3740 seconds` | Saat sonradan düzeltildi |
 
-**Neden:** Sanal makine duraklatıldı. Devam ettiğinde saati kaldığı yerden ilerledi; `chrony` farkı bir seferde 3,5, bir seferde 4,5 dakika sonra düzeltti.
+**Neden:** Sanal makine duraklatıldı. Devam ettiğinde saati kaldığı yerden ilerledi; `chrony` farkı bir seferde 3,5, bir seferde 4,3 dakika sonra düzeltti.
 
-**Çözüm:** Ana makinenin fişe takılıyken uykuya geçmesi kapatılır. Kayıt hızı sorgusu, alınma saati işlemden 2 saniyeden fazla önce görünen satırları saymaz. Eksik mumlar `market_backfill` göreviyle Binance'in geçmiş kaydından tamamlanır.
+**Çözüm:** Sanal makine, ana makineyle birlikte kapanıp açılacak şekilde ayarlandı (`AutomaticStopAction ShutDown`, `AutomaticStartAction Start`). Kayıt hızı sorgusu, alınma saati işlemden 2 saniyeden fazla önce görünen satırları saymaz. Eksik mumlar `market_backfill` göreviyle Binance'in geçmiş kaydından tamamlanır.
+
+**Kalan risk:** Ana makine uyursa saat yine geri kalabilir. `chrony` düzeltmesinin neden dakikalar sürdüğü kesin bulunamadı. Ana makinenin saati internet saatinden 0,8 saniye ileride çıktı; bu kadar küçük kayma sorguyla ayıklanamadığı için kayıt hızı yeniden ölçülecektir. Tek tek işlemler geri gelmez, yalnızca mumlar tamamlanır.
 
 **Çıkarılan ders:** Süre ölçümü saatin doğruluğuna bağlıdır. Olamayacak değerler (eksi süre) sonuca katılmadan önce araştırılır.
 
