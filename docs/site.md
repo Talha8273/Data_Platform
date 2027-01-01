@@ -54,6 +54,8 @@ Kayıt hızı ayrı bir dosyadır ve `stock_ticks` tablosundaki son 7 günden ge
 curl -fsSL https://raw.githubusercontent.com/Talha8273/Data_Platform/main/site/sql/hiz.sql | docker exec -i dp-postgres psql -U grafana_reader -d postgres -v ON_ERROR_STOP=1 -qAt > ~/hiz.json
 ```
 
+`ozet.sql`, v1.5.0 ile gelen `source` alanını kullanır. Geçmiş kayıttan tamamlanan mumların sayısı `tamamlanan_mum` değerinde verilir ve sayfada yazılır; işlem sayısı ve hacim bu mumları da içerir.
+
 Sağlık panosunun verisi Prometheus'tan gelir. Betik yalnızca sunucunun kendi içindeki `127.0.0.1:9090` adresini okur:
 
 ```bash

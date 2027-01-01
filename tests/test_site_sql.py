@@ -11,7 +11,7 @@ DSN = os.getenv("PG_TEST_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="PG_TEST_DSN tanımlı değil")
 
 ROOT = Path(__file__).resolve().parent.parent
-CREATE_SQL = next(n.value.value for n in ast.parse((ROOT / "dags" / "market_candles_dag.py").read_text()).body
+CREATE_SQL = next(n.value.value for n in ast.parse((ROOT / "dags" / "common" / "candles.py").read_text()).body
                   if isinstance(n, ast.Assign) and n.targets[0].id == "CREATE_SQL")
 
 

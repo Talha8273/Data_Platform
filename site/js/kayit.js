@@ -199,7 +199,8 @@ async function basla() {
   }
   for (const e of document.querySelectorAll("[data-ornek]")) e.hidden = !veri.ornek;
   for (const e of document.querySelectorAll("[data-bosluk]")) e.hidden = !veri.bosluklar.length;
-  bul("aralik").textContent = METIN.aralik(gunUzun(veri.baslangic), gunUzun(veri.bitis - 60), sayi(veri.mum_sayisi), sayi(veri.islem_sayisi));
+  bul("aralik").textContent = METIN.aralik(gunUzun(veri.baslangic), gunUzun(veri.bitis - 60), sayi(veri.mum_sayisi), sayi(veri.islem_sayisi))
+    + (veri.tamamlanan_mum ? METIN.tamamlanan(sayi(veri.tamamlanan_mum)) : "");
   await document.fonts.ready;
   oynaticiKur({ kartSecildi, gunSecildi });
   secimiKur();

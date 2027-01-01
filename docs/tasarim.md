@@ -26,6 +26,10 @@ Her servis kendi klasöründe bir Python paketidir ve `python -m` ile başlar. O
 - Her sembol kendi son mumundan 15 dakika geriden başlanarak yeniden hesaplanır. Kesinti sonrası boşluklar bir sonraki çalışmada dolar ve bir sembolün gecikmesi diğerini etkilemez.
 - Tamamlanmamış dakika yazılmaz.
 - Geriye dönük hesap 6 günle sınırlıdır. Ham veri 7 gün saklandığından, silme sınırındaki eksik dakikalar tamamlanmış mumların üzerine yazılamaz.
+- Sunucu kapalıyken oluşan boşlukları `market_backfill` görevi 30 dakikada bir Binance'in herkese açık geçmiş mumlarından tamamlar. Boşluk, hiçbir sembolün mumu olmayan dakikadır; tek sembolün işlemsiz dakikası boşluk sayılmaz.
+- Boşluğun iki ucundaki dakikalar yarım kaydedilmiş olabileceği için onlar da yenilenir.
+- `source` alanı mumun kaynağını gösterir: `live` platformun topladığı işlemlerden, `binance` geçmiş kayıttan gelir. `market_candles_1m`, `binance` kaynaklı mumun üzerine yazmaz.
+- Her 1.000 dakika tüm sembollerle tek transaction'da yazılır. Görev yarıda kalırsa kalan kısım yine boşluk olarak görünür ve sonraki çalışmada tamamlanır.
 
 ## Saklama
 

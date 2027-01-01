@@ -44,6 +44,7 @@
     <a href="#kararlar">Kurallar</a>
     <a href="#araclar">Araçlar</a>
     <a href="#yayin">Yayın</a>
+    <a href="#sorunlar">Sorunlar</a>
     <a href="./">Ana sayfa</a>
   </nav>
 </header>
@@ -458,11 +459,42 @@ WHERE symbol = 'BTCUSDT'</code></pre></li>
   </div>
 </section>
 
+<section class="kararlar" id="sorunlar" aria-labelledby="sorunlar-b">
+  <div class="kap">
+  <h2 id="sorunlar-b">Yaşanan sorunlar</h2>
+  <details class="acilir">
+    <summary>Ağ, Binance’i engelledi</summary>
+    <dl>
+      <div><dt>Ne oldu</dt><dd>25 Aralık 2026’da sunucu başka bir ağda açıldı ve yeni işlem gelmedi.</dd></div>
+      <div><dt>Nasıl bulundu</dt><dd>Alarm çaldı. Günlükte TLS hatası vardı; aynı adrese şifresiz istek gönderilince ağın uyarı sayfası çıktı. Kodda hata yoktu.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Ağ engeli koddan çözülemez. Sağlık kontrolü artık Binance’e ulaşılamadığını açıkça söyler.</dd></div>
+    </dl>
+  </details>
+  <details class="acilir">
+    <summary>Sunucunun saati bir saat geri kaldı</summary>
+    <dl>
+      <div><dt>Ne oldu</dt><dd>30 Aralık 2026’da bilgisayar uykudan uyandı, sanal sunucunun saati kaldığı yerden devam etti. 47.591 işlemin alınma saati yanlış yazıldı.</dd></div>
+      <div><dt>Nasıl bulundu</dt><dd>Veri boşluğu incelenirken bazı işlemler gerçekleşmeden önce alınmış görünüyordu. Saat günlüğü 62 dakikalık düzeltmeyi gösterdi.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Kayıt hızı hesabı bu işlemleri saymaz. Fiyatlar etkilenmedi, çünkü saatlerini Binance verir.</dd></div>
+    </dl>
+  </details>
+  <details class="acilir">
+    <summary>Sunucu kapanınca kayıt bölündü</summary>
+    <dl>
+      <div><dt>Ne oldu</dt><dd>Sunucu kişisel bir bilgisayarda çalışır. Bilgisayar her kapandığında ya da uyuduğunda grafiklerde boşluk oluştu.</dd></div>
+      <div><dt>Nasıl bulundu</dt><dd>Sağlık kontrolü boşlukları saydı. Ölçümler, bağlantının kopmadığını, sunucunun durduğunu gösterdi.</dd></div>
+      <div><dt>Ne değişti</dt><dd>Airflow eksik dakikaları 30&nbsp;dakikada bir arar ve Binance’in geçmiş kaydından tamamlar. Tamamlanan mumlar ayrıca işaretlenir.</dd></div>
+    </dl>
+  </details>
+  <p class="kaynak"><a href="https://github.com/Talha8273/Data_Platform/blob/main/docs/olaylar.md">Olay kayıtlarının tamamı</a></p>
+  </div>
+</section>
+
 <section class="sinirlar kap" id="sinirlar" aria-labelledby="sinirlar-b">
   <h2 id="sinirlar-b">Sistemin kapsamı</h2>
   <ul>
     <li>Her şey tek sunucuda. Sunucu durursa sistemin tamamı durur.</li>
-    <li>Sunucu kapalıyken yapılan işlemler sonradan alınmaz.</li>
+    <li>Sunucu kapalıyken yapılan işlemler tek tek alınmaz; yalnızca 1 dakikalık özetleri tamamlanır.</li>
     <li>Yedekler aynı sunucuda durur; başka bir makineye elle kopyalanmalıdır.</li>
   </ul>
 </section>

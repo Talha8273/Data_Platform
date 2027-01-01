@@ -119,6 +119,30 @@ chronyc -n sources
 
 Listede `#* PHC0` satırı görünmelidir. Ana makinenin saati otomatik eşitlenmeli ve sanal makinede zaman eşitleme hizmeti açık olmalıdır. Diğer satırlardaki fark ana makinenin internet saatine göre kaymasıdır; 50 ms'nin altında olmalıdır.
 
+## Ağ engeli
+
+Bazı ağlar Binance'e erişimi keser. Sağlık kontrolü bu durumda "Binance'e ulaşılamıyor" yazar. Sunucuda denetlemek için:
+
+```bash
+curl -sS -m 10 -o /dev/null -w '%{http_code}\n' https://stream.binance.com:9443/
+```
+
+`404` bağlantının açık olduğunu gösterir; `000` engeli veya internet kesintisini. Yeniden başlatmak gerekmez: açık bir ağa geçilince Ingestor kendiliğinden bağlanır, aradaki mumlar geçmiş kayıttan tamamlanır.
+
+## Eksik mumları tamamlama
+
+`market_backfill` görevi boşlukları kendiliğinden tamamlar. İlk kayıttan önceki günler de istenirse, örneğin son 90 gün:
+
+```bash
+docker exec dp-airflow airflow dags trigger market_backfill --conf '{"history_days": 90}'
+```
+
+Kaynağa göre mum sayısı:
+
+```bash
+docker exec dp-postgres psql -U postgres -c "SELECT source, count(*), min(bucket), max(bucket) FROM candles_1m GROUP BY 1"
+```
+
 ## Disk kullanımı
 
 Saniyede yaklaşık 45 işlemde `stock_ticks` günde 0,8 GB, 7 günde yaklaşık 6 GB yer kaplar. Container günlükleri 3 × 10 MB ile sınırlıdır.

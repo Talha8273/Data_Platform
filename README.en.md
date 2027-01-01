@@ -15,7 +15,7 @@ A data platform that ingests, stores and monitors Binance's live trade stream, r
 
 - **Streaming:** WebSocket trades flow through Kafka into PostgreSQL and Redis.
 - **Reliability:** Trades are stored once even if delivered twice; invalid messages go to a dead-letter queue (DLQ).
-- **Batch processing:** Airflow builds 1-minute OHLCV candles and enforces data retention.
+- **Batch processing:** Airflow builds 1-minute OHLCV candles, fills gaps left by downtime from Binance's history and enforces data retention.
 - **Monitoring:** Prometheus alerts, email notifications and two ready-made Grafana dashboards: system health and market.
 - **Releases:** Vulnerability-scanned images, one-command updates and automatic rollback on failure.
 - **Provisioning:** An Ansible playbook that sets up an empty Ubuntu server.
@@ -70,7 +70,7 @@ flowchart LR
 
 - Everything runs on one server; there is no high availability.
 - Messages waiting in the ingestor are dropped if Kafka is down for more than 30 seconds. An alert reports the loss.
-- Trades made while the server is off are not recovered.
+- Individual trades made while the server is off are not recovered; only their 1-minute candles are filled in from Binance's history.
 - Backups are kept on the same server and must be copied elsewhere manually.
 
 ## Quick start

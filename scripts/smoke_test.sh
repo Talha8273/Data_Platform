@@ -13,6 +13,7 @@ MAX_CANDLE_AGE=900
 MAX_BACKUP_AGE_MINUTES=1560
 MAX_TICK_HISTORY_DAYS=9
 MAX_DISK_PERCENT=80
+BINANCE_URL="https://stream.binance.com:9443/"
 WARMUP_SECONDS=900
 MIN_FREE_MEMORY_MB=500
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
@@ -92,6 +93,15 @@ check_services() {
   done
 }
 
+flow_just_started() {
+  [ "$(query_db "SELECT count(*) FROM stock_ticks WHERE symbol = '$REFERENCE_SYMBOL'
+                 AND event_time BETWEEN now() - interval '25 minutes' AND now() - interval '15 minutes'")" = 0 ]
+}
+
+binance_reachable() {
+  [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$BINANCE_URL")" != 000 ]
+}
+
 check_ticks() {
   local age
   age=$(query_db "SELECT coalesce(extract(epoch FROM now() - max(event_time))::int, 999999)
@@ -102,6 +112,8 @@ check_ticks() {
     fail "sunucu saati ${age#-} sn geri: docs/isletim.md, Sunucu saati"
   elif [ "$age" -lt "$MAX_TICK_AGE" ]; then
     pass "canlı veri geliyor (son $REFERENCE_SYMBOL işlemi ${age#-} sn önce)"
+  elif ! binance_reachable; then
+    fail "Binance'e ulaşılamıyor, ağ engelliyor olabilir (son işlem $age sn önce): docs/isletim.md, Ağ engeli"
   else
     fail "yeni veri gelmiyor (son $REFERENCE_SYMBOL işlemi $age sn önce)"
   fi
@@ -112,6 +124,8 @@ check_candles() {
   age=$(query_db "SELECT coalesce(extract(epoch FROM now() - max(bucket))::int, 999999) FROM candles_1m")
   if is_integer "$age" && [ "$age" -lt "$MAX_CANDLE_AGE" ]; then
     pass "mumlar güncel (son mum $age sn önce)"
+  elif flow_just_started; then
+    warn "veri akışı yeni başladı; mumlar birkaç dakika içinde üretilir"
   else
     fail "mumlar güncel değil (son mum: ${age:-okunamadı} sn önce)"
   fi

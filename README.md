@@ -15,7 +15,7 @@ Binance'in canlı işlem akışını toplayan, saklayan ve izleyen, tek sunucuda
 
 - **Akış:** WebSocket verisi Kafka üzerinden PostgreSQL ve Redis'e aktarılır.
 - **Dayanıklılık:** İşlemler tekrar gelse bile bir kez kaydedilir; hatalı mesajlar DLQ'ya ayrılır.
-- **Toplu işleme:** Airflow, 1 dakikalık OHLCV mumlarını üretir ve saklama süresini uygular.
+- **Toplu işleme:** Airflow, 1 dakikalık OHLCV mumlarını üretir, kapalı kalınan süreyi Binance'in geçmiş kaydından tamamlar ve saklama süresini uygular.
 - **İzleme:** Prometheus alarmları, e-posta bildirimi ve iki hazır Grafana panosu: sistem sağlığı ve piyasa.
 - **Yayınlama:** Taranmış imajlar, tek komutla güncelleme ve hata durumunda otomatik geri dönüş.
 - **Kurulum:** Boş bir Ubuntu sunucuyu hazırlayan Ansible playbook'u.

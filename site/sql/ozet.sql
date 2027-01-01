@@ -2,7 +2,7 @@ SET default_transaction_read_only = on;
 SET statement_timeout = '60s';
 
 WITH mumlar AS (
-    SELECT symbol, bucket, open, high, low, close, volume, trades
+    SELECT symbol, bucket, open, high, low, close, volume, trades, source
     FROM candles_1m
     WHERE bucket >= (SELECT max(bucket) FROM candles_1m) - interval '100 days'
 ),
@@ -59,6 +59,7 @@ SELECT json_build_object(
     'baslangic', (SELECT extract(epoch FROM min(bucket))::bigint FROM dakikalar),
     'bitis', (SELECT extract(epoch FROM max(bucket))::bigint + 60 FROM dakikalar),
     'mum_sayisi', (SELECT count(*) FROM veri),
+    'tamamlanan_mum', (SELECT count(*) FROM veri WHERE source <> 'live'),
     'islem_sayisi', (SELECT coalesce(sum(trades), 0) FROM veri),
     'bosluklar', (
         SELECT coalesce(json_agg(json_build_array(

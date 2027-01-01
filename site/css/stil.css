@@ -478,6 +478,7 @@ pre code { font: 400 0.95rem/1.55 ui-monospace, "Cascadia Mono", Menlo, Consolas
 .kararlar { padding-block: clamp(3rem, 6vw, 5rem); }
 .kararlar h2 { margin-bottom: 1.75rem; }
 .kararlar .acilir { margin-top: 0.75rem; }
+.kararlar .acilir + .kaynak { padding: 1.25rem 0 0; }
 .kararlar dl { display: grid; gap: 1rem 2rem; padding: 0 1.25rem 1.35rem; }
 dt { font-weight: 700; }
 .kararlar dt { color: var(--akis); }

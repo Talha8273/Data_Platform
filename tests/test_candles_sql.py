@@ -9,8 +9,9 @@ psycopg = pytest.importorskip("psycopg")
 DSN = os.getenv("PG_TEST_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="PG_TEST_DSN tanımlı değil")
 
-DAG = Path(__file__).resolve().parent.parent / "dags" / "market_candles_dag.py"
-SQL = {n.targets[0].id: n.value.value for n in ast.parse(DAG.read_text()).body
+DAGS = Path(__file__).resolve().parent.parent / "dags"
+SQL = {n.targets[0].id: n.value.value
+       for name in ("common/candles.py", "market_candles_dag.py") for n in ast.parse((DAGS / name).read_text()).body
        if isinstance(n, ast.Assign) and n.targets[0].id.endswith("_SQL")}
 
 
@@ -63,3 +64,11 @@ def test_half_purged_minute_does_not_overwrite_candle(db):
     ticks(db, "OLD", 7 * 1440, 1, per_min=2)
     db.execute(SQL["UPSERT_SQL"])
     assert candles(db, "OLD") == [(60,)]
+
+
+def test_minutes_filled_from_history_are_kept(db):
+    ticks(db, "BTC", 10, 10)
+    db.execute("INSERT INTO candles_1m VALUES ('BTC', date_trunc('minute', now()) - interval '5 minutes', "
+               "1, 1, 1, 1, 1, 42, 'binance')")
+    db.execute(SQL["UPSERT_SQL"])
+    assert candles(db, "BTC") == [(6,)] * 5 + [(42,)] + [(6,)] * 4

@@ -37,7 +37,7 @@
 
 **Neden:** Sanal makine duraklatıldı. Devam ettiğinde saati kaldığı yerden ilerledi; `chrony` farkı bir seferde 3,5, bir seferde 4,5 dakika sonra düzeltti.
 
-**Çözüm:** Ana makinenin fişe takılıyken uykuya geçmesi kapatılır. Kayıt hızı sorgusu, alınma saati işlemden 2 saniyeden fazla önce görünen satırları saymaz.
+**Çözüm:** Ana makinenin fişe takılıyken uykuya geçmesi kapatılır. Kayıt hızı sorgusu, alınma saati işlemden 2 saniyeden fazla önce görünen satırları saymaz. Eksik mumlar `market_backfill` göreviyle Binance'in geçmiş kaydından tamamlanır.
 
 **Çıkarılan ders:** Süre ölçümü saatin doğruluğuna bağlıdır. Olamayacak değerler (eksi süre) sonuca katılmadan önce araştırılır.
 

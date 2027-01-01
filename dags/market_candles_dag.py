@@ -1,7 +1,7 @@
 """stock_ticks tablosundaki işlemlerden 1 dakikalık OHLCV mumları üretir.
 
 Her sembol, son mumundan 15 dakika geriden başlanarak yeniden hesaplanır. Görev
-tekrar çalıştırılabilir ve kesintiler sonrasındaki boşlukları doldurur.
+tekrar çalıştırılabilir. market_backfill ile tamamlanan mumlara dokunmaz.
 """
 import logging
 from datetime import datetime, timedelta
@@ -9,23 +9,10 @@ from datetime import datetime, timedelta
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
 
+from common.candles import ensure_table
 from common.database import connect, table_exists
 
 log = logging.getLogger(__name__)
-
-CREATE_SQL = """
-CREATE TABLE IF NOT EXISTS candles_1m (
-    symbol TEXT NOT NULL,
-    bucket TIMESTAMPTZ NOT NULL,
-    open NUMERIC NOT NULL,
-    high NUMERIC NOT NULL,
-    low NUMERIC NOT NULL,
-    close NUMERIC NOT NULL,
-    volume NUMERIC NOT NULL,
-    trades INTEGER NOT NULL,
-    PRIMARY KEY (symbol, bucket)
-)
-"""
 
 UPSERT_SQL = """
 WITH RECURSIVE symbols AS (
@@ -62,6 +49,7 @@ WHERE s.symbol IS NOT NULL
 ON CONFLICT (symbol, bucket) DO UPDATE SET
     open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
     close = EXCLUDED.close, volume = EXCLUDED.volume, trades = EXCLUDED.trades
+WHERE candles_1m.source = 'live'
 """
 
 
@@ -69,7 +57,7 @@ def build_candles():
     with connect() as conn, conn.cursor() as cursor:
         if not table_exists(cursor, "stock_ticks"):
             return
-        cursor.execute(CREATE_SQL)
+        ensure_table(cursor)
         cursor.execute(UPSERT_SQL)
         log.info("candles_1m: %d mum yazıldı.", cursor.rowcount)
 
