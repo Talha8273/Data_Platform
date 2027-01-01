@@ -3,7 +3,7 @@ export const yerel = tr ? "tr-TR" : "en-GB";
 export const METIN = tr ? {
   aralik: (a, b, mum, islem) => `Kayıt ${a} ile ${b} arasını kapsar (Türkiye saati). ${mum} adet 1 dakikalık mum, ${islem} işlemden üretildi. Canlı veri değildir.`,
   hiz: "işlem/dk",
-  tamamlanan: (n) => ` Mumların ${n} tanesi sunucu kapalıyken kaçırıldı ve Binance’in geçmiş kaydından tamamlandı.`,
+  tamamlanan: (n) => ` Mumların ${n} tanesi Binance’in geçmiş kaydından alındı, kalanını platform canlı topladı.`,
   uykuda: "Veri yok: sunucu kapalı ya da bağlantı kesik.",
   beri: (g) => `${g} gününden beri`,
   saniye: (s) => `${s} saniye`,
@@ -112,7 +112,7 @@ export const METIN = tr ? {
 } : {
   aralik: (a, b, mum, islem) => `The recording runs from ${a} to ${b} (Türkiye time, UTC+3). It holds ${mum} one-minute candles built from ${islem} trades. This is not live data.`,
   hiz: "trades/min",
-  tamamlanan: (n) => ` ${n} of these candles were missed while the server was off and were filled in from Binance’s history.`,
+  tamamlanan: (n) => ` ${n} of these candles come from Binance’s history; the platform recorded the rest live.`,
   uykuda: "No data: the server is off or the connection is down.",
   beri: (g) => `since ${g}`,
   saniye: (s) => `${s} seconds`,
